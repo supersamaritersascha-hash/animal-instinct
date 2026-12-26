@@ -34,7 +34,7 @@ function prepareAudio() {
 }
 addEventListener("pointerdown", prepareAudio);
 addEventListener("keydown", prepareAudio);
-async function playSample(idx, level = 1) {
+async function playSample(idx, level = 1, rate = 1) {
   if (!noise) return;
   prepareAudio();
   const buffer = await sampleCache[idx];
@@ -42,8 +42,8 @@ async function playSample(idx, level = 1) {
   const node = audio.createBufferSource(),
     gain = audio.createGain();
   node.buffer = buffer;
-  node.playbackRate.value = 0.965 + Math.random() * 0.065;
-  gain.gain.value = [0.81, 0.58, 0.86, 0.54, 0.42][idx] * level;
+  node.playbackRate.value = rate * (0.965 + Math.random() * 0.065);
+  gain.gain.value = ([0.81, 0.58, 0.86, 0.54, 0.42][idx] ?? 0.22) * level;
   node.connect(gain);
   gain.connect(audio.destination);
   node.start();

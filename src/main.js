@@ -1,11 +1,6 @@
-async function boot() {
-  sky.src = "data:image/png;base64,@@sky";
-  sheet.src = "data:image/png;base64,@@face";
-  await Promise.all([
-    sky.decode(),
-    sheet.decode(),
-    document.fonts.load("20px hud"),
-  ]);
+const rearSheet = new Image(),
+  backs = [];
+function sliceAtlas(sheet, faces) {
   let a = canvas(sheet.width, sheet.height),
     g = a.getContext("2d", { willReadFrequently: true });
   g.drawImage(sheet, 0, 0);
@@ -31,6 +26,19 @@ async function boot() {
     );
     faces.push(f);
   }
+}
+async function boot() {
+  sky.src = "data:image/png;base64,@@sky";
+  sheet.src = "data:image/png;base64,@@face";
+  rearSheet.src = "data:image/png;base64,@@rear";
+  await Promise.all([
+    sky.decode(),
+    rearSheet.decode(),
+    sheet.decode(),
+    document.fonts.load("20px hud"),
+  ]);
+  sliceAtlas(sheet, faces);
+  sliceAtlas(rearSheet, backs);
   resize();
   floor();
   reset();

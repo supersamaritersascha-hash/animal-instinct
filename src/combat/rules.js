@@ -9,20 +9,35 @@ function propAt(x, y) {
     (o) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.d,
   );
 }
-// Adjacent solid objects protect only their own side of a target.
-function cover(a, b) {
-  let dx = a.x - b.x,
-    dy = a.y - b.y,
-    penalty = 0;
-  for (let [x, y, d] of [
-    [Math.sign(dx), 0, abs(dx)],
-    [0, Math.sign(dy), abs(dy)],
+// Geometric cover is directional. The HUD, AI and hit preview use the same edges.
+function edges(b) {
+  if (!Number.isInteger(b.x) || !Number.isInteger(b.y)) return [];
+  const out = [];
+  for (const [dx, dy] of [
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
   ]) {
-    if (!d || d < max(abs(dx), abs(dy)) * 0.55) continue;
-    let t = propAt(b.x + x, b.y + y)?.t;
-    if (t && t !== 5) penalty = max(penalty, t <= 2 ? 40 : 22);
+    const t = propAt(b.x + dx, b.y + dy)?.t;
+    if (t >= 1 && t <= 4) out.push({ dx, dy, value: t <= 2 ? 40 : 22 });
   }
-  return penalty;
+  return out.sort((a, b) => b.value - a.value);
+}
+function protects(e, a, b) {
+  const x = a.x - b.x,
+    y = a.y - b.y;
+  return (x || y) && x * e.dx + y * e.dy >= max(abs(x), abs(y)) * 0.55;
+}
+function cover(a, b) {
+  return edges(b).find((e) => protects(e, a, b))?.value || 0;
+}
+function coverName(value) {
+  return value === 40 ? "Volldeckung" : value === 22 ? "Halbdeckung" : "";
+}
+function coverInfo(f) {
+  const kinds = [...new Set(edges(f).map((e) => coverName(e.value)))];
+  return kinds.length ? " · " + kinds.join(" + ") : "";
 }
 function lineBlocked(a, b) {
   let steps = Math.ceil(dist(a, b) * 6);
@@ -82,7 +97,11 @@ function describe(q) {
     chance +
     " %" +
     (hits > 1 ? " je Treffer" : "") +
-    (armor ? " · Deckung −" + armor + " %" : "") +
+    (armor
+      ? " · " + coverName(armor) + " −" + armor + " %"
+      : u.w >= 2 && edges(v).length
+        ? " · Flanke offen"
+        : "") +
     (u.w === 0 ? (q.push ? " · Rückstoß" : " · Blockiert") : "") +
     "  |  " +
     (u.w > 1 ? u.ap + " AP · Zug endet" : q.cost + " AP")
@@ -132,6 +151,7 @@ function perform(q) {
   }
   motion = {
     ...q,
+    primed: u.w >= 2 && v && v === marked && u.raise > 0.92,
     push: null,
     t: 0,
     walk: 0,
@@ -142,7 +162,7 @@ function perform(q) {
   marked = null;
   until = 0;
   cards();
-  sfx(360, 0.08, 0.04);
+  if (!q.p.length) sfx(360, 0.08, 0.04);
 }
 function reloadGun(u) {
   if (

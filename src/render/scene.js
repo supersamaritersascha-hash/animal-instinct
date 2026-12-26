@@ -1,3 +1,37 @@
+function moving(v) {
+  return (
+    motion &&
+    ((motion.u === v && motion.p.length) ||
+      (motion.target === v && motion.push && motion.push.t < 0.2))
+  );
+}
+function shield(x, y, level) {
+  c.save();
+  c.translate(round(x), round(y));
+  const fill = level === 40 ? "#70e1ff" : "#e7f2fe";
+  poly(ink, -10, -8, 0, -11, 10, -8, 9, 4, 0, 12, -9, 4);
+  poly(fill, -8, -6, 0, -9, 8, -6, 7, 3, 0, 9, -7, 3);
+  if (level < 40) poly("#10273e", -6, -5, 0, -7, 6, -5, 6, 0, -6, 0);
+  if (!level) {
+    poly("#10273e", -6, -1, 6, -1, 5, 2, 0, 6, -5, 2);
+    line(ink, 5, -8, 8, 8, -8);
+    line("#ff8050", 3, -8, 8, 8, -8);
+  }
+  c.restore();
+}
+function drawEdges(v, col) {
+  const [x, y] = pos(v);
+  for (const { dx, dy, value } of edges(v)) {
+    const h = dx - dy,
+      k = dx + dy;
+    for (let n of value === 40 ? [1, 0.8] : [1]) {
+      let ax = x + h * 28 * n,
+        ay = y + k * 12 * n;
+      line(ink, 4, ax - h * 18, ay + k * 8, ax + h * 18, ay - k * 8);
+      line(col, 2, ax - h * 18, ay + k * 8, ax + h * 18, ay - k * 8);
+    }
+  }
+}
 let last = 0;
 function frame(now) {
   let dt = min(0.05, (now - last) / 1000);
@@ -41,7 +75,8 @@ function frame(now) {
   const focus = marked || hot;
   if (focus && !busy()) {
     let [x, y] = pos(focus);
-    if (focus.i < 4) note = names[focus.i] + " · " + weapons[focus.w];
+    if (focus.i < 4)
+      note = names[focus.i] + " · " + weapons[focus.w] + coverInfo(focus);
     else {
       const q = plan(u, focus),
         color = q.error ? red : q.target ? yellow : cyan;
@@ -56,10 +91,24 @@ function frame(now) {
         tile("#ff67466e", a, b, 0.9);
         line(red, 3, x, y, a, b);
       }
+      if (!q.error && !q.target) drawEdges(focus, "#ebffff");
       if (q.target && u.w >= 2) {
         const [a, b] = pos(u);
         c.setLineDash([6, 5]);
-        line("#ffce4599", 2, a, b - 29, x, y - 29);
+        const direction = Math.sign(x - a) || u.dir;
+        const [mx, my] =
+          marked && u.raise === 1
+            ? gunTip(
+                { ...u, dir: direction },
+                {
+                  target: focus,
+                  p: [],
+                  t: 0.17,
+                  angle: Math.atan2(y - b, abs(x - a)),
+                },
+              )
+            : [a, b - 34];
+        line("#ffce4599", 2, mx, my, x, y - 34 + focus.duck * 12);
         c.setLineDash([]);
       }
       if (!training) {
@@ -78,13 +127,15 @@ function frame(now) {
           }
         }
       } else if (q.target) note = names[focus.i] + " · " + weapons[u.w];
+      if (!q.error && !q.target) note += coverInfo(focus);
     }
   }
-  let msg = now < until ? notice : note;
+  let msg = now < until && !marked ? notice : note;
   if ($("label").textContent !== msg) $("label").textContent = msg;
   for (let v of people) {
     if (!v.hp) continue;
     let [x, y] = pos(v);
+    if (!moving(v)) drawEdges(v, v.i < 4 ? cyan : red);
     oval("#040d1cb3", x, y + 1, 29, 11);
     oval("#030a18b0", x, y + 1, 20, 7);
     if ((phase === "enemy" ? activeAI : u) === v) {
@@ -130,6 +181,14 @@ function frame(now) {
     let [x, y] = pos(v),
       sel = v === (phase === "enemy" ? activeAI : u);
     y -= [97, 92, 99, 94, 77, 82, 96, 92][v.i];
+    y += round(v.duck * 13 + abs(v.lean) * 3);
+    const side = moving(v) ? [] : edges(v);
+    if (side.length) {
+      const vs = !training && v.i >= 4 && u.w >= 2 && focus === v && !busy();
+      const effective = vs ? cover(u, v) : side[0].value;
+      const blockedShot = vs && lineBlocked(u, v);
+      shield(x + 36, y, blockedShot ? 40 : effective);
+    }
     let col = sel ? yellow : v.i < 4 ? cyan : red;
     if (!training) {
       const bar = 44;

@@ -7,6 +7,7 @@ const json = (p) =>
 const assets = {
   sky: "environment/harbor.png",
   face: "characters/torso.png",
+  rear: "characters/rear.png",
   normal: "fonts/BarlowCondensed_700Bold.ttf",
   display: "fonts/BarlowCondensed_700Bold_Italic.ttf",
 };
@@ -22,6 +23,7 @@ const parts = [
   "controls",
   "render/draw",
   "render/pier",
+  "render/pose",
   "render/actors",
   "combat/actions",
   "render/effects",
@@ -36,7 +38,17 @@ const js = [
   read("src/combat/route.js").replace(/^export /, ""),
   "const samples=" +
     JSON.stringify(
-      ["bat", "blade", "shotgun", "rifle", "reload"].map((name) =>
+      [
+        "bat",
+        "blade",
+        "shotgun",
+        "rifle",
+        "reload",
+        "step0",
+        "step1",
+        "step2",
+        "step3",
+      ].map((name) =>
         readFileSync("assets/audio/" + name + ".wav").toString("base64"),
       ),
     ) +

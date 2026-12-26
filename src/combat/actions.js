@@ -42,13 +42,14 @@ function strike(m) {
     } else tip("Rückstoß blockiert", 900);
   }
   if (w >= 2) {
+    const [mx, my] = gunTip(u, m);
     for (let j = 0; j < (w === 2 ? 5 : 1); j++)
       fx.push({
         type: 1,
-        x: x + 41 * cos(theta),
-        y: y - 32 + 41 * sin(theta),
+        x: mx,
+        y: my,
         a: a + (landed ? 0 : 42) + (Math.random() - 0.5) * 12,
-        b: b - (landed ? 30 : 70) + (Math.random() - 0.5) * 15,
+        b: b - (landed ? 34 - 12 * v.duck : 70) + (Math.random() - 0.5) * 15,
         t: 0,
         life: 0.097,
         col,
@@ -69,7 +70,7 @@ function strike(m) {
     fx.push({
       type: 3,
       x: a,
-      y: b - 29,
+      y: b - 34 + 12 * v.duck,
       vx: (Math.random() - 0.5) * 240,
       vy: Math.random() * 240 - 175,
       t: 0,
@@ -84,6 +85,7 @@ function update(dt) {
   fx = fx.filter((f) => (f.t += dt) < f.life);
   for (let u of people) if (u.down) u.down = min(1, u.down + dt * 2.35);
   advance(dt);
+  for (const u of people) settle(u, dt);
   let m = motion;
   if (!m) return;
   let { u, p, target: v } = m;
@@ -94,11 +96,18 @@ function update(dt) {
   if (p.length) {
     let f = m.from,
       b = p[0],
-      s = min(1, (m.t += dt) / (dist(f, b) * 0.145)),
+      s = min(1, (m.t += dt) / (dist(f, b) * 0.185)),
       prev = m.walk;
-    m.walk += dt * 22;
-    if (Math.floor(prev / PI) !== Math.floor(m.walk / PI))
-      sfx(98, 0.14, 0.08, 0.56);
+    m.walk = ((m.steps || 0) + s) * PI;
+    // The advancing foot plants just before the end of each stride.
+    if (Math.floor(prev / PI + 0.16) !== Math.floor(m.walk / PI + 0.16)) {
+      const heavy = [0, 2, 6].includes(u.i);
+      playSample(
+        5 + ((u.foot++ + u.i) % 4),
+        heavy ? 1.14 : 0.86,
+        heavy ? 0.88 : 1.04,
+      );
+    }
     u.x = f.x + (b.x - f.x) * s;
     u.y = f.y + (b.y - f.y) * s;
     if (pos(b)[0] !== pos(f)[0]) u.dir = Math.sign(pos(b)[0] - pos(f)[0]);
@@ -115,6 +124,7 @@ function update(dt) {
       camera();
     }
     if (s === 1) {
+      m.steps = (m.steps || 0) + 1;
       m.from = p.shift();
       m.t = 0;
       if (!p.length && !v) resolve();
@@ -122,7 +132,7 @@ function update(dt) {
   } else if (v) {
     let [x, y] = pos(u),
       [a, b] = pos(v);
-    u.dir = a < x ? -1 : 1;
+    if (a !== x) u.dir = a < x ? -1 : 1;
     m.angle = Math.atan2(b - y, abs(a - x));
     m.t += dt;
     if (m.t > [[0.42], [0.22, 0.43], [0.24], [0.22, 0.33, 0.44]][u.w][m.hits]) {

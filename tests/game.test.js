@@ -30,9 +30,9 @@ test("Freie Startfelder", () => {
         ),
     );
 });
-test("Offlineversion enthält beide Bilder, beide Schriften und gültiges JavaScript", () => {
+test("Offlineversion enthält alle drei Bilder, beide Schriften und gültiges JavaScript", () => {
   const html = readFileSync("dist/index.html", "utf8");
-  assert.equal(html.match(/base64,/g).length, 4);
+  assert.equal(html.match(/base64,/g).length, 5);
   assert.ok(!html.includes("@@"));
   new Function(html.split("<script>")[1].split("</script>")[0]);
 });

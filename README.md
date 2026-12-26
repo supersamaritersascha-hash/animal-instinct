@@ -17,13 +17,14 @@ Agent mit 1–4 auswählen. Ein Klick auf ein Feld bewegt ihn sofort. Türkis ko
 - `src/main.js` lädt die Grafiken und startet das Spiel. Die Dateien in `src/render` zeichnen Pier, Figuren und Effekte.
 - `src/combat` enthält Wegsuche und Aktionen. Derzeit teilen sich die meisten Skripte einen Zustand in `src/state.js`. Die Ladereihenfolge steht in `build.js`.
 - `maps/pier09.json` enthält Startfelder, Hindernisse und Lampen. In `data/catalog.json` stehen die Namen und Waffentexte. Die Reihenfolge entspricht den IDs in der Spiellogik.
-- `assets` enthält die beiden Pixelgrafiken, fünf geschnittene WAV-Effekte und die Schriften Barlow Condensed mit OFL-Lizenz.
+- `assets` enthält die Hafenansicht, zwei Figurenbögen, neun geschnittene WAV-Effekte und die Schriften Barlow Condensed mit OFL-Lizenz.
 - [Spielkonzept und nächste Schritte](docs/Design.md)
 
 Der optionale Browsertest läuft nach dem Build mit Python, Playwright und Chromium über `python tests/browser.py`. Die Umgebungsvariable CHROMIUM kann auf einen vorhandenen Browser zeigen.
 
 ## Versionen
 
+- v0.2.1 ergänzt Rückenansichten beim Schießen, kompaktere Armhaltungen, vier Stiefelgeräusche und animierte Deckung mit Schilden.
 - v0.2.0 ergänzt das erste Rundengefecht, vier Gegnerprofile, neue Oberkörper und Waffengeräusche.
 
 - v0.1.0 enthält den ursprünglichen HTML-Prototyp.

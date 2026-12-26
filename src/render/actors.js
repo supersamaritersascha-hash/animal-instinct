@@ -27,7 +27,25 @@ function limb(x, y, j, k, w, color, edge) {
 }
 function sprite(u) {
   let { i, w } = u,
-    m = motion?.u === u ? motion : null,
+    preview = !motion && u.w >= 2 && people[selected] === u && marked,
+    m =
+      motion?.u === u
+        ? motion
+        : preview
+          ? {
+              target: marked,
+              p: [],
+              t: 0.17 * u.raise,
+              angle: Math.atan2(
+                pos(marked)[1] - pos(u)[1],
+                abs(pos(marked)[0] - pos(u)[0]),
+              ),
+            }
+          : null,
+    facing =
+      preview && pos(marked)[0] !== pos(u)[0]
+        ? Math.sign(pos(marked)[0] - pos(u)[0])
+        : u.dir,
     walking = m && m.p.length,
     step = walking ? m.walk : 0,
     t = m && !walking ? m.t : 0,
@@ -35,35 +53,27 @@ function sprite(u) {
     gun = w >= 2,
     hit = u.hurt > 0,
     acc = tint[i],
-    fat = [1.11, 1, 1.14, 1, 0.86, 0.92, 1.06, 1][i],
+    fat = bodyScale[i],
     sway = round(sin(time * 3 + i * 8)),
-    gait = sin(step),
-    bob = walking ? round(abs(cos(step)) * 3) : sway;
+    gait = walking ? -cos(step) : 0,
+    bob = walking ? round(abs(sin(step)) * 3) : sway;
+  const pose = gunPose(u, m),
+    duck = u.duck,
+    wall = u.lean * facing;
   let swing = 0,
-    aim = 0,
-    recoil = 0,
+    aim = pose.lift,
+    recoil = pose.kick,
     tilt = 0,
     lean = 0;
-  if (A) {
-    if (gun) {
-      aim = clamp(min(t * 7, (0.78 - t) * 5), 0, 1);
-      recoil = max(
-        0,
-        ...(w === 2 ? [0.24] : [0.22, 0.33, 0.44]).map((v) =>
-          t < v ? 0 : 1 - (t - v) * 11,
-        ),
-      );
-      tilt = m.angle * aim;
-    } else {
-      let a =
-        w === 1
-          ? clamp((t - 0.12) * 8, 0, 1) - clamp((t - 0.32) * 8, 0, 1)
-          : clamp((t - 0.28) * 6, 0, 1);
-      aim = clamp(min(t * 6, (0.79 - t) * 4), 0, 1);
-      swing = a * aim;
-      lean = round(8 * swing - 3 * aim);
-      tilt = m.angle * aim;
-    }
+  if (A && !gun) {
+    let a =
+      w === 1
+        ? clamp((t - 0.12) * 8, 0, 1) - clamp((t - 0.32) * 8, 0, 1)
+        : clamp((t - 0.28) * 6, 0, 1);
+    aim = clamp(min(t * 6, (0.79 - t) * 4), 0, 1);
+    swing = a * aim;
+    lean = round(8 * swing - 3 * aim);
+    tilt = (m.angle || 0) * aim;
   }
   c = fc;
   c.clearRect(0, 0, 160, 134);
@@ -80,46 +90,77 @@ function sprite(u) {
     c.rotate(-u.hurt * 0.34);
     c.translate(-u.hurt * 6, 0);
   }
+  const sink = round(13 * duck + 3 * abs(wall));
   if (i === 3 || i === 4 || i === 5) {
     let y = -7 + round(gait * 4 + sway);
-    limb(-4, -21, -20, -9, 7, skin[i], skin[i]);
+    limb(-4, -21 + sink, -20, -9, 7, skin[i], skin[i]);
     line(ink, 6, -20, -9, -30, y, -37, y - 6);
     line(skin[i], 3, -20, -9, -30, y, -37, y - 6);
   }
   for (let j of [1, -1]) {
-    let x = j * 10 + round(gait * 10 * j) + round(swing * 5 * j),
-      y = -1 - (walking ? round(max(0, j * cos(step)) * 8) : 0),
-      k = j * 6 + round(gait * 5 * j) + 3;
-    limb(j * 7, -21 + bob, k, -13 + y * 0.35, 12, "#354a64", "#61718a");
-    limb(k, -13 + y * 0.35, x, y - 2, 9, "#16263d", "#425470");
+    const footBend = duck * (j === 1 ? 4 : -6);
+    let x = j * 10 + round(gait * 7 * j + swing * 4 * j + footBend),
+      y = -1 - (walking ? round(max(0, j * sin(step)) * 8) : 0),
+      k =
+        j * 7 +
+        round(gait * 5 * j) +
+        3 +
+        round(duck * (j === 1 ? 10 : 6) + wall * 2),
+      knee = -13 + y * 0.35 + duck * (j === 1 ? 2 : 10);
+    limb(j * 7 + wall * 4, -21 + bob + sink, k, knee, 12, "#354a64", "#61718a");
+    limb(k, knee, x, y - 2, 9, "#16263d", "#425470");
     rect(ink, x - 5, y - 4, 14, 7);
     rect("#34435b", x - 4, y - 4, 11, 3);
     rect("#92a4bc", x + 2, y - 4, 4, 1);
-    rect("#0a1427", k - 4, -15 + y * 0.35, 9, 7);
-    rect("#556277", k - 3, -14 + y * 0.35, 6, 3);
+    rect("#0a1427", k - 4, knee - 2, 9, 7);
+    rect("#556277", k - 3, knee - 1, 6, 3);
   }
-  c.translate(lean + (walking ? 2 : 0) - round(recoil * 4), bob);
-  c.rotate(walking ? 0.1 : lean * 0.018 - recoil * 0.07);
-  // The neck and shoulder armour share a single silhouette with the head.
-  c.imageSmoothingEnabled = true;
+  const walkLean = walking ? 0.085 : 0;
+  c.translate(
+    lean +
+      (walking ? 2 : 0) +
+      pose.lift * 2 -
+      recoil * 1.4 +
+      wall * 8 -
+      duck * 4,
+    bob + sink,
+  );
+  c.translate(0, -18);
+  c.rotate(walkLean + lean * 0.018 + 0.225 * duck + 0.17 * wall);
+  c.translate(0, 18);
   const wide = [59, 57, 62, 56, 52, 53, 60, 55][i];
-  c.drawImage(faces[i], -round(wide * 0.51), -75, wide, 59);
-  c.imageSmoothingEnabled = false;
-  const reload = m?.reload ? sin((PI * t) / 0.85) : 0;
-  let X = 16 + round(aim * 4) + round(swing * 6),
-    Y = -25 + reload * 5 - round(aim * 5) + round(swing * 6),
+  const body = () => {
+    c.imageSmoothingEnabled = true;
+    c.drawImage(
+      pose.rear ? backs[i] : faces[i],
+      -round(wide * 0.51),
+      -75,
+      wide,
+      59,
+    );
+    c.imageSmoothingEnabled = false;
+  };
+  if (!pose.rear) body();
+  const X = gun ? pose.gx : 6 + round(swing * 7 + aim * 2),
+    Y = gun ? pose.gy : -27 - round(aim * 6) + round(swing * 5),
     ang = gun
-      ? 0.18 * (1 - aim) - reload * 0.78 + tilt - recoil * 0.13
-      : -0.83 -
+      ? pose.pitch
+      : -0.91 -
         aim * (w === 1 ? 0.93 : 1.55) +
         swing * (w === 1 ? 2.75 : 3.17) +
-        tilt;
-  let ex = X + round(cos(ang) * (gun ? 12 : 5)),
-    ey = Y + round(sin(ang) * (gun ? 12 : 5));
-  limb(15, -32, ex, ey, 7, skin[i], "#9cabb6");
+        tilt,
+    span = gun ? pose.length : 1;
+  // The supporting hand stays on the pump during its return stroke.
+  const pump = w === 2 ? round(max(0, 1 - abs(t - 0.49) * 10) * 6) : 0;
+  const ex = X + cos(ang) * (gun ? 15 - pump : 5) * span - sin(ang) * 3,
+    ey = Y + sin(ang) * (gun ? 15 - pump : 5) * span + cos(ang) * 3;
+  const rear = pose.rear,
+    shoulder = rear ? 17 : -15;
+  if (!rear) limb(14, -34, ex, ey, 7, skin[i], "#9cabb6");
   c.save();
   c.translate(X, Y);
   c.rotate(ang);
+  c.scale(span, 1);
   c.lineCap = "butt";
   if (gun) {
     rect(ink, -12, -5, 40, 9);
@@ -132,8 +173,8 @@ function sprite(u) {
     rect(acc, 1, -2, 4, 2);
     if (w === 2) {
       rect("#bf6936", -11, -3, 9, 4);
-      rect("#a25634", 10 - round(max(0, 1 - abs(t - 0.49) * 10) * 6), 0, 12, 4);
-      rect("#ffc36b", 12, 0, 7, 1);
+      rect("#a25634", 10 - pump, 0, 12, 4);
+      rect("#ffc36b", 12 - pump, 0, 7, 1);
     } else {
       rect(ink, 0, -9, 11, 5);
       rect("#48627a", 1, -8, 8, 2);
@@ -180,29 +221,64 @@ function sprite(u) {
     rect(red, -9, -2, 3, 4);
   }
   c.restore();
-  rect(ink, ex - 3, ey - 2, 7, 7);
-  rect("#465466", ex - 2, ey, 5, 3);
-  const elbow = -10 + round(swing * 7 + gait * 2),
-    yy = -21 + round(gait * 3) - round(aim * 5);
-  limb(-16, -32, elbow, yy, 10, skin[i], skin[i]);
-  line("#08122a81", 4, -13, -31, elbow + 3, yy);
-  line("#ffffff55", 2, -20, -31, elbow - 4, yy - 2);
-  line("#070e2077", 2, -19, -34, -13, -36);
-  limb(elbow, yy, X, Y, 9, i < 4 ? "#263651" : "#522436", "#657086");
-  limb(X - 4, Y, X, Y, 8, "#20293e", "#7c8fa1");
-  line("#a7c7d088", 1, elbow + 2, yy - 4, X - 6, Y - 4);
-  line("#071126", 2, X - 9, Y - 4, X - 7, Y + 4);
-  line("#63728f", 2, X - 7, Y - 4, X - 5, Y + 3);
+  const glove = (x, y) => {
+    rect(ink, x - 4, y - 4, 9, 9);
+    rect("#53667a", x - 3, y - 3, 7, 5);
+    rect("#9eabb2", x - 2, y - 3, 5, 1);
+    rect("#1c2b42", x - 2, y, 5, 3);
+  };
+  if (!(rear && span < 0.72)) glove(ex, ey);
+  if (gun && sin(ang) > 0.68 && aim > 0.7) {
+    // From the front the bore is visible beyond the gloved support hand.
+    const ax = X + 30 * span * cos(ang) + sin(ang),
+      ay = Y + 30 * span * sin(ang) - cos(ang);
+    line(ink, 8, ax - 8 * cos(ang), ay - 8 * sin(ang), ax, ay);
+    line("#626f83", 4, ax - 8 * cos(ang), ay - 8 * sin(ang), ax, ay);
+    oval(ink, ax, ay, 5, 4);
+    oval("#adbccd", ax, ay, 4, 3);
+    oval(ink, ax, ay, 2.5, 2);
+  }
+  if (rear) body();
+  // A bent arm reaches the grip with two short segments. In rear views
+  // the trigger hand passes behind the right shoulder and the stock.
+  const hx = rear ? X + 4 : X,
+    hy = Y + 3,
+    sx = shoulder,
+    sy = -33,
+    dx = hx - sx,
+    elbow = rear ? 24 + aim : sx + 0.4 * dx - aim,
+    yy = rear ? -26 - 4 * aim : max(sy, hy) + 4 + round(gait * 1.7) - aim;
+  limb(sx, sy, elbow, yy, 10, skin[i], skin[i]);
+  line("#08122a81", 3, sx + 2, sy + 1, elbow + 2, yy);
+  line("#ffffff55", 2, sx - 3, sy, elbow - 3, yy - 2);
+  limb(elbow, yy, hx, hy, 8, i < 4 ? "#263651" : "#522436", "#657086");
   line(acc, 2, elbow - 1, yy - 3, elbow + 1, yy + 3);
-  line("#11172a", 2, elbow + 4, yy - 3, elbow + 5, yy + 3);
-  rect(ink, X - 4, Y - 3, 9, 8);
-  rect("#617289", X - 3, Y - 2, 6, 4);
+  if (!rear) {
+    line("#11172a", 2, hx - 6, hy - 3, hx - 5, hy + 4);
+    glove(hx, hy);
+  } else {
+    glove(hx, hy);
+    // Rim of the shoulder overlaps the forearm.
+    c.imageSmoothingEnabled = true;
+    c.drawImage(
+      backs[i],
+      123,
+      78,
+      56,
+      43,
+      -round(wide * 0.51) + (wide * 123) / 180,
+      -75 + (59 * 78) / 180,
+      (wide * 56) / 180,
+      (59 * 43) / 180,
+    );
+    c.imageSmoothingEnabled = false;
+  }
   c.restore();
   c = ctx;
   let [x, y] = pos(u);
   c.save();
   c.translate(round(x), round(y));
-  c.scale(u.dir * fat * 1.12, fat * 1.1);
+  c.scale(facing * fat * 1.12, fat * 1.1);
   c.imageSmoothingEnabled = false;
   c.drawImage(fig, -75, -111);
   c.restore();

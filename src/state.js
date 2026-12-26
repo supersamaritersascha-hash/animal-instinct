@@ -65,6 +65,10 @@ function reset(free = training) {
     w: [0, 1, 2, 3, 3, 1, 2, 3][i],
     dir: i < 4 ? 1 : -1,
     hurt: 0,
+    duck: 0,
+    lean: 0,
+    raise: 0,
+    foot: 0,
     down: 0,
     ap: i < 4 ? 2 : 0,
     hp: health[i],
@@ -73,6 +77,7 @@ function reset(free = training) {
   }));
   selected = 0;
   motion = null;
+  for (const u of people) settle(u, 1);
   fx = [];
   shake = 0;
   home();

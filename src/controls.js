@@ -6,7 +6,11 @@ function point(x, y) {
       .sort((a, b) => pos(b)[1] - pos(a)[1])
       .find((v) => {
         let [i, j] = pos(v);
-        return abs(a - i) < 25 && b > j - (v.i < 4 ? 82 : 73) && b < j + 6;
+        return (
+          abs(a - i - (j - b > 25 ? v.lean * 12 : 0)) < 26 &&
+          b > j - (v.i < 4 ? 82 : 73) + v.duck * 13 &&
+          b < j + 6
+        );
       });
   if (u) return u;
   let f = {

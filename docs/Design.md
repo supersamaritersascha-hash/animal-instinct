@@ -22,7 +22,9 @@ Als Sekundärausrüstung sind Pistole, Messer, Sanitätsausrüstung, Drohne, Sch
 
 Finn läuft fünf, alle anderen Agenten vier Schritte pro AP. Nahkampf kostet zusätzlich einen AP, trifft sicher und kann bei zwei AP in direkter Nachbarschaft wiederholt werden. Die Schrotflinte fasst zwei Ladungen, das Gewehr drei Salven. Nachladen kostet einen AP. Jeder Schuss oder Feuerstoß verbraucht alle verbliebenen AP. Jeder der drei Treffer eines Feuerstoßes wird einzeln gewürfelt.
 
-Kisten und Fässer geben auf der zugewandten Seite 22 Prozentpunkte Deckung. Die Gegenstände sind in dieser Phase unzerstörbar. Container unterbrechen die Sichtlinie. Blickrichtung der Figur und Beleuchtung sind rein visuell.
+Kisten und Fässer geben auf der zugewandten Seite 22 Prozentpunkte Deckung. Die Gegenstände sind in dieser Phase unzerstörbar. Container unterbrechen die direkte Sichtlinie. An einer Ecke mit freier Sicht können sie die Trefferchance um 40 Prozentpunkte senken.
+
+Ein halber Schild zeigt die Hocke an niedriger Deckung, ein voller die angelehnte Haltung am Container. Die Markierungen an den Feldkanten zeigen die geschützten Seiten. Beim Anvisieren mit einer Schusswaffe zeigt das Zielsymbol die tatsächliche Wirkung aus Schussrichtung. Ein durchgestrichener Schild kennzeichnet eine offene Flanke. Beim Angriff richtet sich die Figur auf, anschließend kehrt sie in die Deckung zurück. Blickrichtung der Figur und Beleuchtung sind rein visuell.
 
 ## Weitere Meilensteine
 
