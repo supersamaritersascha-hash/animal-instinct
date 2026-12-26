@@ -1,0 +1,30 @@
+export function route(a, b, adj, blocked) {
+  let q = [{ x: a.x, y: a.y, p: [] }],
+    seen = new Set([a.x * 20 + a.y]);
+  for (let f of q) {
+    if (Math.hypot(f.x - b.x, f.y - b.y) < (adj ? 1.1 : 0.1)) return f.p;
+    for (let [dx, dy] of [
+      [1, 0],
+      [0, -1],
+      [-1, 0],
+      [0, 1],
+      [1, 1],
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+    ]) {
+      let x = f.x + dx,
+        y = f.y + dy,
+        key = x * 20 + y;
+      if (
+        seen.has(key) ||
+        blocked(x, y) ||
+        (dx * dy && (blocked(f.x, y) || blocked(x, f.y)))
+      )
+        continue;
+      seen.add(key);
+      q.push({ x, y, p: f.p.concat({ x, y }) });
+    }
+  }
+  return null;
+}

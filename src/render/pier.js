@@ -1,0 +1,225 @@
+function floor() {
+  ground = canvas(1500, 800);
+  c = ground.getContext("2d");
+  c.translate(750, 390);
+  for (let i = 0; i < 12; i++)
+    for (let j = 0; j < 12; j++) {
+      let [x, y] = pos({ x: i, y: j });
+      for (let d of [1, -1])
+        if ((d === 1 ? i : j) === 11) {
+          c.save();
+          c.translate(x, y);
+          c.transform(d, -0.42857, 0, 1, 0, 24);
+          rect("#0c1528", 0, 0, 57, 51);
+          rect("#223046", 0, 1, 55, 12);
+          rect("#19293d", 1, 14, 54, 30);
+          rect("#3d5367", 0, 1, 55, 2);
+          rect("#060f21", 2, 27, 52, 15);
+          for (let a = 0; a < 5; a++) rect("#36465a", 3 + a * 10, 16, 6, 6);
+          rect("#ffd374", 21, 9, 14, 3);
+          c.restore();
+        }
+      tile("#15243a", x, y);
+      tile(
+        ["#374a60", "#3c5064", "#37495f", "#33465d", "#374c63"][
+          (rand() * 5) | 0
+        ],
+        x,
+        y,
+        0.975,
+      );
+      line("#58708880", 1, x - 53, y, x, y - 23, x + 54, y);
+      for (let k = 0; k < 110; k++) {
+        let a = rand() - 0.5,
+          b = rand() - 0.5;
+        rect(
+          rand() < 0.5 ? "#07162f35" : "#c5deff20",
+          x + (a - b) * 51,
+          y + (a + b) * 22,
+          rand() * 4 + 1,
+          rand() * 2,
+        );
+      }
+      if (rand() < 0.29)
+        for (let k = 0; k < 12; k++)
+          rect(
+            "#152b45a0",
+            x + rand() * 25 - 20,
+            y + rand() * 11 - 6,
+            rand() * 17 + 6,
+            3,
+          );
+      if ((i + j) % 3 === 1) {
+        rect("#1a2e47", x - 24, y - 1, 4, 2);
+        rect("#6f8ba6", x - 23, y, 2, 1);
+      }
+      if (i === 11 || j === 11 || !i || !j) {
+        for (let d of [1, -1])
+          for (let t of [1, -1])
+            if ((d === t ? i : j) === (t === 1 ? 11 : 0)) {
+              c.save();
+              c.translate(x, y);
+              c.transform(d, (-t * 3) / 7, 0, t, 0, t * 24);
+              rect("#111f31", 0, -8, 56, 8);
+              for (let k = 0; k < 4; k++)
+                poly(
+                  "#d99935",
+                  14 * k,
+                  -7,
+                  14 * k + 8,
+                  -7,
+                  14 * k + 4,
+                  -1,
+                  14 * k - 4,
+                  -1,
+                );
+              rect("#9babb0", 0, -1, 56, 1);
+              c.restore();
+            }
+      }
+    }
+  for (let d of [-1, 1]) {
+    c.save();
+    c.transform(d, 3 / 7, 0, 1, 0, -184);
+    for (let n = 0; n < 460; n += 36) {
+      rect("#f9c5738c", n, 0, 25, 3);
+      rect("#f9c5737a", n, 122, 26, 3);
+    }
+    c.restore();
+  }
+  c.save();
+  c.transform(1, 0.428, -1, 0.428, -29, 133);
+  c.fillStyle = "#bad0d66b";
+  c.font = "64px hud";
+  c.fillText("09", 0, 0);
+  rect("#bac9d369", 0, 4, 59, 3);
+  c.restore();
+  for (let [x, y, t, w = 1, d = 1] of pier.cargo) {
+    let [a, b] = pos({ x: x + (w - 1) / 2, y: y + (d - 1) / 2 });
+    let obj = { x, y, t, w, d, a, b, z: b + (w + d - 2) * 12 };
+    props.push(obj);
+    if (t > 2)
+      oval("#060e2088", a, b + 4, t === 3 ? 32 : 21, t === 3 ? 13 : 10);
+    else {
+      c.save();
+      c.translate(a, b + 4);
+      c.scale(d > 1 ? -1 : 1, 1);
+      poly("#060e2088", -112, -22, 54, 49, 114, 23, -54, -49);
+      c.restore();
+    }
+  }
+  for (let [x, y] of pier.lights) {
+    let [a, b] = pos({ x, y });
+    props.push({ x, y, w: 1, d: 1, a, b, z: b, t: 5 });
+    glow("#ffb34495", a, b, 144, 61);
+    for (let k = 0; k < 50; k++)
+      rect(
+        "#ffd27343",
+        a + rand() * 50 - 28,
+        b + rand() * 58 - 26,
+        rand() * 19,
+        1,
+      );
+  }
+  glow("#4bf8ff42", -315, -49, 274, 150);
+  glow("#ff444431", 300, 50, 294, 158);
+  c = ctx;
+}
+function prop({ a, b, t, d }) {
+  c.save();
+  c.translate(a, b);
+  if (t === 5) {
+    rect(ink, -6, -12, 12, 16);
+    rect("#485064", -4, -14, 8, 12);
+    rect(ink, -3, -97, 6, 94);
+    rect("#718399", -2, -92, 2, 84);
+    rect("#0a1222", -19, -102, 38, 14);
+    rect("#ad5835", -17, -100, 34, 10);
+    rect("#fff4ab", -15, -99, 30, 7);
+    rect("#a27142", -1, -99, 2, 8);
+    glow("#ff882eb5", 0, -96, 65);
+    glow("#ffd96998", 0, -95, 30);
+    poly("#ffde7820", -14, -90, 14, -90, 67, 0, -67, 0);
+    c.restore();
+    return;
+  }
+  if (t === 4) {
+    oval(ink, 0, 0, 16, 7);
+    rect("#6f1e32", -15, -30, 30, 30);
+    rect("#ca3438", -12, -30, 16, 30);
+    rect("#fb6545", -9, -30, 4, 30);
+    for (let y of [-27, -15, -3]) {
+      oval("#171628", 0, y, 16, 6);
+      oval("#ad4340", 0, y - 2, 16, 6);
+      if (y === -27) {
+        oval("#ff835d", 0, y - 3, 15, 5);
+        oval("#621a28", 4, y - 4, 4, 2);
+      }
+    }
+    poly(yellow, -3, -20, 3, -14, -3, -8, -9, -14);
+    rect(ink, -4, -17, 2, 4);
+    c.restore();
+    return;
+  }
+  let crate = t === 3,
+    L = crate ? 24 : 161,
+    D = crate ? 24 : 49,
+    h = crate ? 27 : 54;
+  let pal = [
+    ["#b68758", "#6d463b", "#453042", "#ebbc7b"],
+    ["#b95142", "#8d3434", "#532238", "#eb7954"],
+    ["#398c9f", "#226077", "#163c57", "#78c1c6"],
+  ][crate ? 0 : t];
+  if (d > 1) c.scale(-1, 1);
+  c.translate((D - L) / 2, (-(D + L) * 3) / 14);
+  c.save();
+  c.transform(1, 3 / 7, -1, 3 / 7, 0, -h);
+  rect(pal[0], 0, 0, L, D);
+  for (let i = 4; i < L - 3; i += 8) {
+    rect(pal[1], i, 2, 3, D - 4);
+    rect(pal[3], i + 3, 2, 1, D - 4);
+  }
+  rect(pal[3], 0, 0, L, 2);
+  c.restore();
+  for (let j = 0; j < 2; j++) {
+    let w = j ? D : L;
+    c.save();
+    c.translate(j ? L : -D, ((j ? L : D) * 3) / 7 - h);
+    c.transform(j ? -1 : 1, 3 / 7, 0, 1, 0, 0);
+    rect(pal[2], 0, 0, w, h);
+    rect(pal[1], 2, 2, w - 4, h - 6);
+    for (let i = 4; i < w - 3; i += 8) {
+      rect(pal[2], i, 3, 4, h - 8);
+      rect(pal[0], i + 4, 3, 1, h - 8);
+    }
+    if (crate) {
+      line(pal[0], 4, 2, 3, w - 3, h - 4);
+      line(pal[0], 4, 2, h - 4, w - 3, 3);
+      rect("#f5d399", 4, 6, 7, 5);
+    } else if (j) {
+      for (let k of [6, 17, 31, 42]) {
+        rect("#0a192d", k, 2, 4, h - 6);
+        rect("#91a4ac", k, 4, 2, h - 10);
+      }
+      rect(yellow, 24, 16, 11, 6);
+    } else {
+      c.fillStyle = "#efeee19e";
+      c.font = "bold 19px monospace";
+      c.save();
+      if (d > 1) {
+        c.translate(103, 0);
+        c.scale(-1, 1);
+      }
+      c.fillText(t === 1 ? "K-09" : "NORTH", 15, 30);
+      c.restore();
+      rect("#e3d8b8", 124, 8, 23, 11);
+      for (let m = 0; m < 3; m++)
+        rect("#292532", 127, 10 + m * 3, 10 + m * 3, 1);
+    }
+    rect(pal[3], 0, 0, w, 2);
+    rect(ink, 0, h - 4, w, 4);
+    if (j) rect("#09132942", 0, 0, w, h);
+    c.restore();
+  }
+  c.restore();
+}

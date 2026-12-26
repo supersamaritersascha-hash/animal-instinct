@@ -1,0 +1,24 @@
+{
+  "names": [
+    "Rocco",
+    "Finn",
+    "Bruno",
+    "Viktor",
+    "Ratte",
+    "Wiesel",
+    "Keiler",
+    "Wolf"
+  ],
+  "weapons": [
+    "Schläger",
+    "Katana",
+    "Schrotflinte",
+    "Sturmgewehr"
+  ],
+  "info": [
+    "Schwerer Schwung · stößt das Ziel ein Feld zurück, wenn Platz ist.",
+    "Schneller Ausfallschritt mit zwei präzisen Hieben.",
+    "Ein kräftiger Schuss mit Streuung und Pumpbewegung.",
+    "Kurzer Feuerstoß mit drei Schüssen."
+  ]
+}

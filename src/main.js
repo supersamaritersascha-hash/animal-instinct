@@ -1,0 +1,39 @@
+async function boot() {
+  sky.src = "data:image/png;base64,@@sky";
+  sheet.src = "data:image/png;base64,@@face";
+  await Promise.all([
+    sky.decode(),
+    sheet.decode(),
+    document.fonts.load("20px hud"),
+  ]);
+  let a = canvas(sheet.width, sheet.height),
+    g = a.getContext("2d", { willReadFrequently: true });
+  g.drawImage(sheet, 0, 0);
+  let im = g.getImageData(0, 0, a.width, a.height),
+    p = im.data;
+  for (let k = 0; k < p.length; k += 4) {
+    if (p[k] > 135 && p[k + 1] < 65 && p[k + 2] > 130) p[k + 3] = 0;
+    else if (p[k + 2] > 110 && p[k + 1] < 45 && p[k] > 100) p[k + 3] = 0;
+  }
+  g.putImageData(im, 0, 0);
+  for (let i = 0; i < 8; i++) {
+    let f = canvas(180, 180);
+    f.getContext("2d").drawImage(
+      a,
+      ((i % 4) * a.width) / 4,
+      ((i >> 2) * a.height) / 2,
+      a.width / 4,
+      a.height / 2,
+      0,
+      0,
+      180,
+      180,
+    );
+    faces.push(f);
+  }
+  resize();
+  floor();
+  reset();
+  requestAnimationFrame(frame);
+}
+boot();
