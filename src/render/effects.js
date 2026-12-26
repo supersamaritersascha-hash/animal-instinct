@@ -4,6 +4,16 @@ function effects() {
       r = t / f.life;
     c.save();
     c.globalAlpha = 1 - r;
+    if (type === 4) {
+      c.globalAlpha = min(1, 2 * (1 - r));
+      c.font = "bold 19px hud";
+      c.textAlign = "center";
+      c.strokeStyle = ink;
+      c.lineWidth = 4;
+      c.fillStyle = col;
+      c.strokeText(f.text, x, y - 37 * r);
+      c.fillText(f.text, x, y - 37 * r);
+    }
     if (type === 1) {
       glow("#ffb224", x, y, 47);
       line("#ffe490", 2, x, y, f.a, f.b);

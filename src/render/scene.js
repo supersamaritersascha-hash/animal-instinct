@@ -21,7 +21,7 @@ function frame(now) {
   );
   c.scale(k, k);
   c.drawImage(ground, -750, -390);
-  hot = mouse && !drag && !motion ? point(...mouse) : null;
+  hot = mouse && !drag && !busy() ? point(...mouse) : null;
   if (grid)
     for (let i = 0; i < 12; i++)
       for (let j = 0; j < 12; j++) {
@@ -31,53 +31,63 @@ function frame(now) {
   let note = "",
     u = people[selected];
   V.style.cursor = drag ? "grabbing" : hot?.i != null ? "pointer" : "crosshair";
-  if (hot) {
-    let [x, y] = pos(hot),
-      enemy = hot.i >= 4,
-      walk = hot.i == null,
-      route = walk || (enemy && u.w < 2) ? path(u, hot, enemy) : [];
-    if (walk || enemy) {
-      tile(
-        !route ? "#fe4c5033" : enemy ? "#fa3b585e" : "#57fae649",
-        x,
-        y,
-        0.95,
-      );
-      line(
-        route ? (enemy ? red : cyan) : "#f85767",
-        2,
-        x - 54,
-        y,
-        x,
-        y - 23,
-        x + 54,
-        y,
-        x,
-        y + 23,
-        x - 54,
-        y,
-      );
-      if (route)
-        for (let f of route) {
-          let [a, b] = pos(f);
-          oval(cyan, a, b, 4, 2);
+  if (!busy() && !training)
+    for (const f of reach) {
+      let [x, y] = pos(f);
+      tile(f.cost === 1 ? "#1ae4d628" : "#ffc23718", x, y, 0.95);
+      if (f.cost === 1) oval("#53e6dc93", x, y, 3, 1.5);
+      else rect("#ffd45d90", x - 2, y - 1, 4, 2);
+    }
+  const focus = marked || hot;
+  if (focus && !busy()) {
+    let [x, y] = pos(focus);
+    if (focus.i < 4) note = names[focus.i] + " · " + weapons[focus.w];
+    else {
+      const q = plan(u, focus),
+        color = q.error ? red : q.target ? yellow : cyan;
+      tile(q.error ? "#fa455136" : "#ffdc753a", x, y, 0.97);
+      line(color, 2, x - 54, y, x, y - 23, x + 54, y, x, y + 23, x - 54, y);
+      for (const f of q.p || []) {
+        const [a, b] = pos(f);
+        oval(cyan, a, b, 4, 2);
+      }
+      if (q.push) {
+        let [a, b] = pos(q.push);
+        tile("#ff67466e", a, b, 0.9);
+        line(red, 3, x, y, a, b);
+      }
+      if (q.target && u.w >= 2) {
+        const [a, b] = pos(u);
+        c.setLineDash([6, 5]);
+        line("#ffce4599", 2, a, b - 29, x, y - 29);
+        c.setLineDash([]);
+      }
+      if (!training) {
+        note = describe(q) + (marked ? " · Ziel erneut anklicken" : "");
+        if (!q.error && !q.target && q.cost < u.ap) {
+          const future = { ...u, x: focus.x, y: focus.y, ap: u.ap - q.cost };
+          const shots = living(false).filter((v) => !plan(future, v).error);
+          note +=
+            " · " +
+            shots.length +
+            (shots.length === 1 ? " Ziel" : " Ziele") +
+            " danach";
+          for (let v of shots) {
+            let [a, b] = pos(v);
+            tile("#ff506230", a, b, 0.92);
+          }
         }
-      if (enemy)
-        note =
-          names[hot.i] +
-          "  /  " +
-          (route
-            ? ["Wuchtschlag", "Doppelschnitt", "Schrotschuss", "Feuerstoß"][u.w]
-            : "Weg versperrt");
-    } else note = names[hot.i] + "  /  " + weapons[hot.w];
+      } else if (q.target) note = names[focus.i] + " · " + weapons[u.w];
+    }
   }
   let msg = now < until ? notice : note;
   if ($("label").textContent !== msg) $("label").textContent = msg;
   for (let v of people) {
+    if (!v.hp) continue;
     let [x, y] = pos(v);
     oval("#040d1cb3", x, y + 1, 29, 11);
     oval("#030a18b0", x, y + 1, 20, 7);
-    if (u === v) {
+    if ((phase === "enemy" ? activeAI : u) === v) {
       glow("#ffc6307a", x, y, 55, 26);
       line(yellow, 3, x - 43, y, x, y - 18, x + 43, y, x, y + 18, x - 43, y);
     } else {
@@ -89,7 +99,11 @@ function frame(now) {
     }
   }
   let items = props
-    .concat(people.map((v) => ({ v, z: pos(v)[1] })))
+    .concat(
+      people
+        .filter((v) => v.hp || v.down < 1)
+        .map((v) => ({ v, z: pos(v)[1] })),
+    )
     .sort((a, b) => a.z - b.z);
   for (let o of items)
     if (o.v) sprite(o.v);
@@ -112,10 +126,40 @@ function frame(now) {
     }
   effects();
   for (let v of people) {
+    if (!v.hp) continue;
     let [x, y] = pos(v),
-      sel = v === u;
+      sel = v === (phase === "enemy" ? activeAI : u);
     y -= [97, 92, 99, 94, 77, 82, 96, 92][v.i];
     let col = sel ? yellow : v.i < 4 ? cyan : red;
+    if (!training) {
+      const bar = 44;
+      rect(ink, x - 24, y - 5, 48, 10);
+      rect("#402638", x - 22, y - 3, bar, 6);
+      rect(col, x - 22, y - 3, (bar * v.hp) / v.maxHp, 6);
+      for (let j = 1; j < v.maxHp; j++)
+        rect("#08112575", x - 22 + (j * bar) / v.maxHp, y - 3, 1, 6);
+      if (v === marked) {
+        line(
+          yellow,
+          2,
+          x - 25,
+          y - 7,
+          x + 25,
+          y - 7,
+          x + 25,
+          y + 7,
+          x - 25,
+          y + 7,
+          x - 25,
+          y - 7,
+        );
+      }
+      if (v.i < 4)
+        for (let j = 0; j < v.ap; j++)
+          rect("#fff6cb", x - 21 + j * 11, y + 6, 9, 2);
+      if (!sel) continue;
+      y -= 11;
+    }
     if (sel) {
       y += sin(time * 4) * 2;
       poly(ink, x - 12, y - 8, x + 12, y - 8, x, y + 4);

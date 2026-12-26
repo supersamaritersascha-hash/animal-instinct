@@ -32,11 +32,10 @@ button(
 button(
   "nav",
   "reset",
-  "Training zurücksetzen (R)",
+  "Neu starten (R)",
   "M3 5V11H9M3 11A9 9 0 1 1 5 18",
   () => {
-    reset();
-    tip("Training zurückgesetzt");
+    confirmReset(training);
   },
 );
 button(
@@ -46,8 +45,10 @@ button(
   "M12 2A10 10 0 1 0 12.01 2M9 9A3 3 0 1 1 13 12Q12 12 12 14M12 17V17.2",
   () =>
     popup(
-      "Freies Training",
-      "<p>Am Pier kannst du alle vier Agenten und ihre Waffen ausprobieren. Die Wachen reagieren auf Treffer und bleiben zum Üben stehen. Es gibt noch keine Runden oder Lebenspunkte.</p><p>Wähle einen Agenten mit <em>1–4</em> oder per Klick. Klicke auf den Boden zum Laufen oder auf einen Gegner zum Angreifen. Im Nahkampf läuft dein Agent automatisch heran.</p><p><em>Leertaste</em> greift das nächste Ziel an. Mit <em>W</em> wechselst du die Primärwaffe. Ziehe die Karte zum Verschieben und zoome mit dem Mausrad oder ±.</p><p><em>G</em> Raster &nbsp; · &nbsp; <em>C</em> Zentrieren &nbsp; · &nbsp; <em>R</em> Zurücksetzen</p>",
+      training ? "Freies Training" : "Pier 09 · Hafen sichern",
+      !training
+        ? "<p>Schalte alle vier Wachen aus. Jeder Agent erhält pro Runde zwei Aktionspunkte (AP). Türkise Felder kosten einen, goldene zwei AP. Finn läuft fünf Schritte pro AP, die anderen vier.</p><p>Klicke einen Gegner für die Vorschau an. Ein zweiter Klick oder die Leertaste bestätigt, Esc bricht ab. Im Nahkampf kostet der Angriff einen AP plus Anlauf. Schüsse beenden den Agentenzug. Pro Salve wird eine Ladung verbraucht.</p><p>Kisten und Fässer zwischen dir und dem Schützen geben auf dem Nachbarfeld 22 Prozentpunkte Deckung. Container blockieren Schüsse. Die Flinte reicht sechs Felder weit, das Gewehr zehn. Nachladen kostet einen AP.</p><p>1–4 Agent · N Nachladen · E Zug beenden · G Raster · C Zentrieren · R Neustart</p>"
+        : "<p>Am Pier kannst du alle vier Agenten und ihre Waffen ausprobieren. Die Wachen reagieren auf Treffer und bleiben zum Üben stehen. Es gibt noch keine Runden oder Lebenspunkte.</p><p>Wähle einen Agenten mit <em>1–4</em> oder per Klick. Klicke auf den Boden zum Laufen oder auf einen Gegner zum Angreifen. Im Nahkampf läuft dein Agent automatisch heran.</p><p><em>Leertaste</em> greift das nächste Ziel an. Mit <em>W</em> wechselst du die Primärwaffe. Ziehe die Karte zum Verschieben und zoome mit dem Mausrad oder ±.</p><p><em>G</em> Raster &nbsp; · &nbsp; <em>C</em> Zentrieren &nbsp; · &nbsp; <em>R</em> Zurücksetzen</p>",
     ),
 );
 button("zoom", "plus", "Vergrößern", "M5 12H19M12 5V19", () => zoom(1.25));
@@ -72,7 +73,8 @@ function popup(title, body) {
 $("weapon").innerHTML =
   icon("M3 7H20L16 3M21 17H4L8 21") + "<span>Waffe</span>";
 $("weapon").onclick = () => {
-  if (motion) return;
+  if (busy()) return;
+  if (!training) return reloadGun(people[selected]);
   let u = people[selected];
   popup(
     names[selected] + " · Primärwaffe",
@@ -106,19 +108,99 @@ $("hit").innerHTML =
   icon("M12 4A8 8 0 1 0 12.01 4M12 1V7M12 17V23M1 12H7M17 12H23M12 12H12.1") +
   "<span>ANGRIFF</span>";
 $("hit").onclick = () => {
-  if (motion) return;
-  let u = people[selected],
-    a = people
-      .slice(4)
-      .map((v) => ({ v, p: path(u, v, true) }))
-      .filter((e) => u.w >= 2 || e.p)
+  if (busy()) return;
+  if (marked) return command(marked);
+  const u = people[selected],
+    target = living(false)
+      .filter((v) => !plan(u, v).error)
       .sort((a, b) =>
-        u.w < 2 ? a.p.length - b.p.length : dist(u, a.v) - dist(u, b.v),
-      );
-  if (a.length) command(a[0].v);
-  else tip("Kein Ziel erreichbar");
+        u.w < 2
+          ? path(u, a, true).length - path(u, b, true).length
+          : dist(u, a) - dist(u, b),
+      )[0];
+  if (target) return command(target);
+  tip(
+    !training && u.w > 1 && !u.ammo
+      ? "Magazin leer · N zum Nachladen"
+      : "Kein Ziel erreichbar · Bewege dich näher heran",
+  );
 };
+$("end").onclick = endTurn;
+$("mode").onclick = () => confirmReset(!training);
+function confirmReset(free) {
+  const mode = free ? "Training" : "Gefecht";
+  popup(
+    mode + " starten?",
+    '<p>Der aktuelle Durchgang wird zurückgesetzt.</p><button id="yes">' +
+      mode +
+      " starten</button>",
+  );
+  $("yes").onclick = () => reset(free);
+}
+button(
+  "nav",
+  "log",
+  "Gefechtsprotokoll",
+  "M4 3H20V21H4ZM8 8H16M8 12H16M8 16H13",
+  () => {
+    popup(
+      "Gefechtsprotokoll",
+      historyLog.length
+        ? "<section>" +
+            historyLog.map((t) => "<div>" + t + "</div>").join("") +
+            "</section>"
+        : "<p>Noch keine Angriffe in diesem Gefecht.</p>",
+    );
+  },
+);
+const swapHtml = $("weapon").innerHTML;
+function refreshActions() {
+  const u = people[selected],
+    gun = u.w >= 2;
+  $("weapon").hidden = !training && !gun;
+  $("weapon").innerHTML = training
+    ? swapHtml
+    : icon("M4 10A8 8 0 1 1 5 17M4 4V10H10") + "<span>Nachladen</span>";
+  $("weapon").title = training ? "Waffe wechseln (W)" : "Nachladen · 1 AP (N)";
+  $("weapon").disabled =
+    busy() || (!training && (!u.ap || u.ammo === capacity[u.w]));
+  $("hit").disabled = busy() || (!training && !u.ap);
+  $("hit").querySelector("span").textContent = training
+    ? "ANGRIFF"
+    : marked
+      ? "ANGRIFF"
+      : "ZIELEN";
+  $("hit").title = marked
+    ? "Angriff bestätigen (Leertaste)"
+    : "Nächstes Ziel (Leertaste)";
+  $("log").hidden = training;
+  $("end").hidden = training;
+  $("end").disabled = busy();
+  $("mode").textContent = training ? "Gefecht" : "Training";
+  $("turn").innerHTML = training
+    ? "FREIES TRAINING"
+    : "RUNDE " +
+      turn +
+      " &nbsp; / &nbsp; <strong>" +
+      (phase === "player"
+        ? "DEIN ZUG"
+        : phase === "enemy"
+          ? "SYNDIKAT"
+          : "ENDE") +
+      "</strong> &nbsp; · &nbsp; " +
+      living(false).length +
+      (living(false).length === 1 ? " FEIND" : " FEINDE");
+  $("turn").classList.toggle("enemy", phase === "enemy");
+  $("location").querySelector("small").textContent = training
+    ? "FREIES TRAINING"
+    : "HAFEN SICHERN";
+}
 function cards() {
+  reach =
+    training || busy() || !people[selected].ap
+      ? []
+      : rangeFor(people[selected], people[selected].ap * stride[selected]);
+  refreshActions();
   let panel = $("squad");
   panel.replaceChildren();
   for (let i = 0; i < 4; i++) {
@@ -137,12 +219,37 @@ function cards() {
         "</small></span>",
     );
     b.className = "agent" + (i === selected ? " sel" : "");
+    const u = people[i];
+    if (!training) {
+      b.disabled = !u.hp || !u.ap || phase !== "player";
+      const text = b.querySelector("span");
+      text.querySelector("small").textContent = !u.hp ? "K. o." : weapons[u.w];
+      text.insertAdjacentHTML(
+        "beforeend",
+        '<small class="vitals">' +
+          u.hp +
+          " LP &nbsp; " +
+          u.ap +
+          " AP" +
+          (u.w > 1 ? " &nbsp; " + u.ammo + "/" + capacity[u.w] : "") +
+          "</small>",
+      );
+    }
+    b.title =
+      names[i] +
+      " · " +
+      weapons[u.w] +
+      (u.w > 1 && !training
+        ? " · " + u.ammo + " von " + capacity[u.w] + " Ladungen"
+        : "");
     b.onclick = () => choose(i);
     panel.append(b);
   }
 }
 function choose(i) {
-  if (motion) return;
+  if (busy() || !people[i].hp) return;
+  if (!training && !people[i].ap) return tip("Keine AP mehr");
+  marked = null;
   selected = i;
   cards();
   sfx(510, 0.095, 0.058, 0.2);

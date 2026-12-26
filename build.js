@@ -6,7 +6,7 @@ const json = (p) =>
   JSON.stringify(JSON.parse(read(p))).replaceAll("<", "\\u003c");
 const assets = {
   sky: "environment/harbor.png",
-  face: "characters/heads.png",
+  face: "characters/torso.png",
   normal: "fonts/BarlowCondensed_700Bold.ttf",
   display: "fonts/BarlowCondensed_700Bold_Italic.ttf",
 };
@@ -15,6 +15,8 @@ const parts = [
   "state",
   "camera",
   "audio",
+  "combat/rules",
+  "combat/turns",
   "hud",
   "movement",
   "controls",
@@ -32,6 +34,13 @@ const js = [
   "const {names,weapons,info}=" + json("data/catalog.json") + ";",
   "const pier=" + json("maps/pier09.json") + ";",
   read("src/combat/route.js").replace(/^export /, ""),
+  "const samples=" +
+    JSON.stringify(
+      ["bat", "blade", "shotgun", "rifle", "reload"].map((name) =>
+        readFileSync("assets/audio/" + name + ".wav").toString("base64"),
+      ),
+    ) +
+    ";",
   body,
 ].join("\n");
 let html = read("src/index.html")

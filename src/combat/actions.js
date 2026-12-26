@@ -5,15 +5,34 @@ function strike(m) {
     w = u.w,
     theta = Math.atan2(b - y, a - x),
     col = w === 1 ? cyan : yellow;
-  v.hurt = 1;
-  v.dir = a > x ? -1 : 1;
-  shake = w === 0 ? 6 : w === 2 ? 5 : 2;
-  sfx(
-    [91, 680, 68, 124][w],
-    [0.39, 0.23, 0.48, 0.21][w],
-    0.34,
-    [0.54, 0.9, 0.82, 0.84][w],
-  );
+  const landed = training || Math.random() * 100 < m.chance;
+  const actual = min(v.hp, m.damage);
+  playSample(w);
+  if (w === 2)
+    setTimeout(() => {
+      if (noise) playSample(4, 0.48);
+    }, 290);
+  if (landed) {
+    v.hurt = 1;
+    v.dir = a > x ? -1 : 1;
+    if (!training) {
+      const loss = min(v.hp, m.damage);
+      m.total += loss;
+      v.hp -= loss;
+      if (!v.hp && !v.down) v.down = 0.001;
+    }
+  }
+  if (!training && actual)
+    fx.push({
+      type: 4,
+      x: a + (m.hits - 1) * 13,
+      y: b - 80 - 9 * m.hits,
+      t: 0,
+      life: 0.95,
+      col: landed ? (v.i < 4 ? red : yellow) : "#eef3ff",
+      text: landed ? "−" + actual : "Daneben",
+    });
+  shake = w === 0 ? 5 : w === 2 ? 4 : 1.6;
   if (w === 0) {
     let dx = v.x - u.x,
       dy = v.y - u.y;
@@ -28,8 +47,8 @@ function strike(m) {
         type: 1,
         x: x + 41 * cos(theta),
         y: y - 32 + 41 * sin(theta),
-        a: a + (Math.random() - 0.5) * 12,
-        b: b - 30 + (Math.random() - 0.5) * 15,
+        a: a + (landed ? 0 : 42) + (Math.random() - 0.5) * 12,
+        b: b - (landed ? 30 : 70) + (Math.random() - 0.5) * 15,
         t: 0,
         life: 0.097,
         col,
@@ -45,6 +64,7 @@ function strike(m) {
       life: 0.2,
       col,
     });
+  if (!landed) return;
   for (let j = 0; j < 20; j++)
     fx.push({
       type: 3,
@@ -62,13 +82,19 @@ function update(dt) {
   shake = max(0, shake - dt * 43);
   people.forEach((u) => (u.hurt = max(0, u.hurt - dt * 4)));
   fx = fx.filter((f) => (f.t += dt) < f.life);
+  for (let u of people) if (u.down) u.down = min(1, u.down + dt * 2.35);
+  advance(dt);
   let m = motion;
   if (!m) return;
   let { u, p, target: v } = m;
+  if (m.reload) {
+    if ((m.t += dt) > 0.85) resolve();
+    return;
+  }
   if (p.length) {
     let f = m.from,
       b = p[0],
-      s = min(1, (m.t += dt) / (dist(f, b) * 0.19)),
+      s = min(1, (m.t += dt) / (dist(f, b) * 0.145)),
       prev = m.walk;
     m.walk += dt * 22;
     if (Math.floor(prev / PI) !== Math.floor(m.walk / PI))
@@ -91,7 +117,7 @@ function update(dt) {
     if (s === 1) {
       m.from = p.shift();
       m.t = 0;
-      if (!p.length && !v) motion = null;
+      if (!p.length && !v) resolve();
     }
   } else if (v) {
     let [x, y] = pos(u),
@@ -109,6 +135,6 @@ function update(dt) {
       v.x = q.x + q.dx * l;
       v.y = q.y + q.dy * l;
     }
-    if (m.t > 0.81) motion = null;
+    if (m.t > 0.81) resolve();
   }
 }

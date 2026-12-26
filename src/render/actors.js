@@ -71,6 +71,11 @@ function sprite(u) {
   c.translate(75, 111);
   c.lineCap = "round";
   c.lineJoin = "round";
+  if (u.down) {
+    c.globalAlpha = 1 - u.down;
+    c.translate(0, -6 * sin(u.down * PI));
+    c.rotate(-u.down * 1.45);
+  }
   if (hit) {
     c.rotate(-u.hurt * 0.34);
     c.translate(-u.hurt * 6, 0);
@@ -82,11 +87,11 @@ function sprite(u) {
     line(skin[i], 3, -20, -9, -30, y, -37, y - 6);
   }
   for (let j of [1, -1]) {
-    let x = j * 7 + round(gait * 10 * j) + round(swing * 5 * j),
+    let x = j * 10 + round(gait * 10 * j) + round(swing * 5 * j),
       y = -1 - (walking ? round(max(0, j * cos(step)) * 8) : 0),
       k = j * 6 + round(gait * 5 * j) + 3;
-    limb(j * 4, -21 + bob, k, -13 + y * 0.35, 9, "#354a64", "#61718a");
-    limb(k, -13 + y * 0.35, x, y - 2, 7, "#16263d", "#425470");
+    limb(j * 7, -21 + bob, k, -13 + y * 0.35, 12, "#354a64", "#61718a");
+    limb(k, -13 + y * 0.35, x, y - 2, 9, "#16263d", "#425470");
     rect(ink, x - 5, y - 4, 14, 7);
     rect("#34435b", x - 4, y - 4, 11, 3);
     rect("#92a4bc", x + 2, y - 4, 4, 1);
@@ -95,39 +100,23 @@ function sprite(u) {
   }
   c.translate(lean + (walking ? 2 : 0) - round(recoil * 4), bob);
   c.rotate(walking ? 0.1 : lean * 0.018 - recoil * 0.07);
-  c.save();
-  c.scale(fat, 1);
-  rect(ink, -15, -40, 28, 21);
-  rect("#19293f", -13, -39, 24, 17);
-  rect("#485a71", -11, -39, 22, 6);
-  rect("#293d58", -10, -33, 20, 10);
-  for (let j = 0; j < 3; j++) {
-    rect("#0a1322", -6 + j * 6, -31, 6, 10);
-    rect("#4f6271", -5 + j * 6, -30, 4, 6);
-    rect("#9bafae", -5 + j * 6, -29, 4, 1);
-  }
-  rect(ink, -12, -23, 24, 5);
-  rect("#b3935f", 0, -22, 5, 3);
-  rect(ink, -16, -41, 10, 19);
-  rect("#35506a", -15, -40, 7, 12);
-  rect(acc, -15, -38, 7, 2);
-  rect(acc, -7, -41, 20, 4);
-  c.restore();
-  let hw = [44, 45, 46, 49, 39, 39, 44, 44][i],
-    hh = [40, 42, 41, 43, 39, 41, 40, 43][i];
+  // The neck and shoulder armour share a single silhouette with the head.
+  c.imageSmoothingEnabled = true;
+  const wide = [59, 57, 62, 56, 52, 53, 60, 55][i];
+  c.drawImage(faces[i], -round(wide * 0.51), -75, wide, 59);
   c.imageSmoothingEnabled = false;
-  c.drawImage(faces[i], round(-hw * 0.45) + 2, -hh - 33 + sway, hw, hh);
-  let X = 12 + round(aim * 4) + round(swing * 6),
-    Y = -26 - round(aim * 5) + round(swing * 6),
+  const reload = m?.reload ? sin((PI * t) / 0.85) : 0;
+  let X = 16 + round(aim * 4) + round(swing * 6),
+    Y = -25 + reload * 5 - round(aim * 5) + round(swing * 6),
     ang = gun
-      ? 0.2 * (1 - aim) + tilt - recoil * 0.13
+      ? 0.18 * (1 - aim) - reload * 0.78 + tilt - recoil * 0.13
       : -0.83 -
         aim * (w === 1 ? 0.93 : 1.55) +
         swing * (w === 1 ? 2.75 : 3.17) +
         tilt;
   let ex = X + round(cos(ang) * (gun ? 12 : 5)),
     ey = Y + round(sin(ang) * (gun ? 12 : 5));
-  limb(8, -35, ex, ey, 7, skin[i], "#9cabb6");
+  limb(15, -32, ex, ey, 7, skin[i], "#9cabb6");
   c.save();
   c.translate(X, Y);
   c.rotate(ang);
@@ -193,25 +182,19 @@ function sprite(u) {
   c.restore();
   rect(ink, ex - 3, ey - 2, 7, 7);
   rect("#465466", ex - 2, ey, 5, 3);
-  let elbow = -6 + round(swing * 9),
-    yy = -21 + round(gait * 3) - round(aim * 3);
-  limb(-10, -35, elbow, yy, 9, skin[i], skin[i]);
-  limb(elbow, yy, X, Y, 7, "#273b52", "#70869d");
-  rect(ink, -16, -39, 13, 12);
-  rect("#536984", -15, -38, 11, 8);
-  rect("#9ac4d6", -14, -38, 9, 2);
-  rect(acc, -15, -33, 10, 3);
-  rect("#151c30", -13, -35, 7, 1);
-  rect("#c5edf7", -13, -38, 3, 2);
-  if (i === 2 || i === 6) {
-    rect(ink, -19, -41, 14, 9);
-    rect("#41546c", -18, -40, 12, 7);
-    rect(acc, -18, -40, 12, 2);
-    rect("#b7c9d6", -16, -36, 2, 2);
-  }
-  if (i === 0 || i === 4) {
-    poly(acc, -12, -42, -23, -43 + sway, -29, -39 + sway, -19, -40, -10, -37);
-  }
+  const elbow = -10 + round(swing * 7 + gait * 2),
+    yy = -21 + round(gait * 3) - round(aim * 5);
+  limb(-16, -32, elbow, yy, 10, skin[i], skin[i]);
+  line("#08122a81", 4, -13, -31, elbow + 3, yy);
+  line("#ffffff55", 2, -20, -31, elbow - 4, yy - 2);
+  line("#070e2077", 2, -19, -34, -13, -36);
+  limb(elbow, yy, X, Y, 9, i < 4 ? "#263651" : "#522436", "#657086");
+  limb(X - 4, Y, X, Y, 8, "#20293e", "#7c8fa1");
+  line("#a7c7d088", 1, elbow + 2, yy - 4, X - 6, Y - 4);
+  line("#071126", 2, X - 9, Y - 4, X - 7, Y + 4);
+  line("#63728f", 2, X - 7, Y - 4, X - 5, Y + 3);
+  line(acc, 2, elbow - 1, yy - 3, elbow + 1, yy + 3);
+  line("#11172a", 2, elbow + 4, yy - 3, elbow + 5, yy + 3);
   rect(ink, X - 4, Y - 3, 9, 8);
   rect("#617289", X - 3, Y - 2, 6, 4);
   c.restore();

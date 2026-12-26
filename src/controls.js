@@ -2,7 +2,7 @@ function point(x, y) {
   let a = (x - ox) / (sc * mag),
     b = (y - oy) / (sc * mag),
     u = people
-      .slice()
+      .filter((v) => v.hp > 0)
       .sort((a, b) => pos(b)[1] - pos(a)[1])
       .find((v) => {
         let [i, j] = pos(v);
@@ -48,6 +48,8 @@ onkeydown = (e) => {
     id = {
       g: "grid",
       w: "weapon",
+      n: "weapon",
+      e: "end",
       r: "reset",
       c: "center",
       " ": "hit",
@@ -55,6 +57,11 @@ onkeydown = (e) => {
       "-": "minus",
       "?": "help",
     }[k];
+  if (k === "escape") {
+    marked = null;
+    cards();
+    return;
+  }
   if (id) {
     e.preventDefault();
     if (!e.repeat) $(id).click();

@@ -40,7 +40,24 @@ let W,
   hot = null,
   notice = "",
   until = 0;
-function reset() {
+let training = false,
+  phase = "player",
+  turn = 1,
+  marked = null,
+  delay = 0,
+  activeAI = null,
+  reach = [],
+  historyLog = [];
+function reset(free = training) {
+  training = free;
+  phase = "player";
+  turn = 1;
+  activeAI = null;
+  delay = 0;
+  marked = null;
+  historyLog = [];
+  until = 0;
+  if (dlg.open) dlg.close();
   people = pier.units.map(([x, y], i) => ({
     x,
     y,
@@ -48,6 +65,11 @@ function reset() {
     w: [0, 1, 2, 3, 3, 1, 2, 3][i],
     dir: i < 4 ? 1 : -1,
     hurt: 0,
+    down: 0,
+    ap: i < 4 ? 2 : 0,
+    hp: health[i],
+    maxHp: health[i],
+    ammo: capacity[[0, 1, 2, 3, 3, 1, 2, 3][i]],
   }));
   selected = 0;
   motion = null;

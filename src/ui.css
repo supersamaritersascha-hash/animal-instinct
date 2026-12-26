@@ -400,3 +400,260 @@ dialog .exit {
     gap: 3px;
   }
 }
+[hidden] {
+  display: none !important;
+}
+#turn {
+  position: absolute;
+  left: 2.4vw;
+  top: 76px;
+  background: #071321ee;
+  color: #cddeeb;
+  font: 16px hud;
+  letter-spacing: 1.2px;
+  border-left: 3px solid var(--cyan);
+  padding: 7px 13px;
+  pointer-events: none;
+}
+#turn strong,
+.agent .vitals {
+  color: var(--cyan);
+}
+#turn.enemy {
+  border-color: #ff6574;
+}
+#turn.enemy strong {
+  color: #ff6574;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+  filter: saturate(0.38);
+}
+.agent .vitals {
+  font: 14px hud;
+  letter-spacing: 0.3px;
+}
+#end {
+  font: 19px slash;
+  text-transform: uppercase;
+  background: #103640;
+  border: 1px solid #45c8bd;
+  color: #86ffeb;
+}
+#end:hover {
+  background: #1b5053;
+}
+#hit {
+  padding: 0 15px;
+}
+#mode {
+  font-size: 16px;
+}
+#label {
+  text-align: center;
+  max-width: 96vw;
+}
+dialog section {
+  max-height: 30vh;
+  overflow: auto;
+  line-height: 1.5;
+}
+@media (min-width: 901px) and (max-width: 1060px) {
+  .agent {
+    width: 14vw;
+  }
+  .agent canvas {
+    width: 33%;
+  }
+  .agent small {
+    font-size: 13px;
+  }
+  #end,
+  #hit,
+  #weapon {
+    padding: 0 8px;
+  }
+  #panel {
+    gap: 5px;
+  }
+}
+@media (max-width: 900px), (max-height: 620px) {
+  #turn {
+    top: 48px;
+    font-size: 13px;
+  }
+  .agent .vitals {
+    font-size: 11px;
+    margin: 0;
+  }
+  .agent canvas {
+    width: 32%;
+  }
+  #actions button {
+    padding: 0 7px;
+    font-size: 15px;
+  }
+  #weapon span {
+    display: none;
+  }
+}
+@media (max-width: 780px) {
+  #hit span {
+    display: none;
+  }
+  #end {
+    max-width: 74px;
+  }
+}
+@media (max-width: 700px) {
+  #brand {
+    font-size: 19px;
+  }
+  #mode {
+    padding: 3px;
+    font-size: 13px;
+  }
+  #panel {
+    flex-direction: column;
+    gap: 4px;
+  }
+  #actions button {
+    height: 36px;
+    font-size: 15px;
+    padding: 0 10px;
+  }
+  #weapon span,
+  #hit span {
+    display: inline;
+  }
+  #end {
+    max-width: none;
+  }
+  .agent {
+    width: 23vw;
+    height: 67px;
+  }
+  .agent canvas {
+    width: 33px;
+  }
+  .agent .vitals {
+    display: block;
+    font: 12px hud;
+  }
+  #tips {
+    bottom: 119px;
+  }
+  #label {
+    font-size: 15px;
+  }
+  #turn {
+    font-size: 12px;
+  }
+  #zoom {
+    right: 1vw;
+  }
+}
+@media (max-height: 500px) {
+  #panel {
+    flex-direction: row;
+  }
+  .agent {
+    width: 14vw;
+    height: 49px;
+  }
+  .agent canvas {
+    width: 28px;
+  }
+  .agent span {
+    font-size: 13px;
+  }
+  .agent .vitals {
+    font-size: 10px;
+  }
+  .agent small,
+  #hints,
+  #hit span,
+  #weapon span {
+    display: none;
+  }
+  #tips {
+    bottom: 61px;
+  }
+  #turn {
+    top: 44px;
+  }
+}
+.agent span {
+  min-width: 0;
+}
+.agent .vitals {
+  font-size: clamp(11px, 1vw, 14px);
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.agent small {
+  line-height: 1.04;
+}
+.agent canvas {
+  width: 37%;
+}
+.agent.sel .vitals {
+  color: #ffdc76;
+}
+@media (min-width: 701px) and (max-width: 1180px) {
+  .agent canvas {
+    width: 30%;
+  }
+  .agent {
+    padding: 0 4px;
+    gap: 3px;
+  }
+  .agent.sel {
+    padding: 0 3px;
+  }
+  .agent small {
+    font-size: 12px;
+  }
+  .agent span {
+    font-size: 18px;
+  }
+  #actions button {
+    padding: 0 8px;
+  }
+  #weapon span {
+    display: none;
+  }
+}
+@media (max-width: 820px) and (min-width: 701px) {
+  .agent canvas {
+    width: 24%;
+  }
+  .agent .vitals {
+    font-size: 10px;
+  }
+}
+@media (max-width: 700px) {
+  .agent canvas {
+    width: 32px;
+  }
+  #brand {
+    font-size: clamp(15px, 4vw, 20px);
+  }
+  #nav {
+    gap: 2px;
+  }
+  #nav button {
+    min-width: 24px;
+    padding: 2px;
+  }
+  #nav svg {
+    width: 16px;
+  }
+  #turn {
+    top: 46px;
+  }
+  .agent .vitals {
+    font-size: 10px;
+  }
+}
