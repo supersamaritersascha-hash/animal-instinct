@@ -12,7 +12,8 @@ function strike(m) {
     setTimeout(() => {
       if (noise) playSample(4, 0.48);
     }, 290);
-  if (landed) {
+  if (landed && m.object) destroy(m, v, v.t === 3 ? "crate" : "barrel");
+  else if (landed) {
     v.hurt = 1;
     v.dir = a > x ? -1 : 1;
     if (!training) {
@@ -22,7 +23,7 @@ function strike(m) {
       if (!v.hp && !v.down) v.down = 0.001;
     }
   }
-  if (!training && actual)
+  if (!m.object && !training && actual)
     fx.push({
       type: 4,
       x: a + (m.hits - 1) * 13,
@@ -32,12 +33,19 @@ function strike(m) {
       col: landed ? (v.i < 4 ? red : yellow) : "#eef3ff",
       text: landed ? "−" + actual : "Daneben",
     });
-  shake = w === 0 ? 5 : w === 2 ? 4 : 1.6;
-  if (w === 0) {
+  if (!m.object) shake = w === 0 ? 5 : w === 2 ? 4 : 1.6;
+  if (w === 0 && !m.object) {
     let dx = v.x - u.x,
       dy = v.y - u.y;
-    if (!blocked(v.x + dx, v.y + dy)) {
-      m.push = { x: v.x, y: v.y, dx, dy, t: 0 };
+    if (m.destination) {
+      m.push = {
+        x: v.x,
+        y: v.y,
+        dx,
+        dy,
+        t: 0,
+        drop: high(v) && !high(m.destination),
+      };
       tip("Rückstoß  ·  1 Feld", 920);
     } else tip("Rückstoß blockiert", 900);
   }
@@ -89,6 +97,12 @@ function update(dt) {
   let m = motion;
   if (!m) return;
   let { u, p, target: v } = m;
+  if (m.grenade) {
+    m.t += dt;
+    if (m.t >= 0.74 && !m.report) destroy(m, m.to, m.grenade);
+    if (m.t >= 1.15) resolve();
+    return;
+  }
   if (m.reload) {
     if ((m.t += dt) > 0.85) resolve();
     return;
@@ -96,9 +110,13 @@ function update(dt) {
   if (p.length) {
     let f = m.from,
       b = p[0],
-      s = min(1, (m.t += dt) / (dist(f, b) * 0.185)),
+      climb = high(f) !== high(b),
+      s = min(1, (m.t += dt) / (climb ? 0.72 : dist(f, b) * 0.185)),
       prev = m.walk;
-    m.walk = ((m.steps || 0) + s) * PI;
+    m.climb = climb;
+    const h = climb ? clamp((s - 0.14) / 0.72, 0, 1) : s;
+    u.lift = heightAt(f) * (1 - h) + heightAt(b) * h;
+    m.walk = ((m.steps || 0) + s * (climb ? 3 : 1)) * PI;
     // The advancing foot plants just before the end of each stride.
     if (Math.floor(prev / PI + 0.16) !== Math.floor(m.walk / PI + 0.16)) {
       const heavy = [0, 2, 6].includes(u.i);
@@ -108,8 +126,11 @@ function update(dt) {
         heavy ? 0.88 : 1.04,
       );
     }
-    u.x = f.x + (b.x - f.x) * s;
-    u.y = f.y + (b.y - f.y) * s;
+    const shift = climb
+      ? 0.45 * min(1, s * 5) + 0.1 * s + 0.45 * max(0, s * 5 - 4)
+      : s;
+    u.x = f.x + (b.x - f.x) * shift;
+    u.y = f.y + (b.y - f.y) * shift;
     if (pos(b)[0] !== pos(f)[0]) u.dir = Math.sign(pos(b)[0] - pos(f)[0]);
     let [xx, yy] = pos(u),
       k = mag * sc;
@@ -124,9 +145,19 @@ function update(dt) {
       camera();
     }
     if (s === 1) {
-      m.steps = (m.steps || 0) + 1;
+      m.climb = false;
+      delete u.lift;
+      u.x = b.x;
+      u.y = b.y;
+      m.steps = (m.steps || 0) + (climb ? 3 : 1);
       m.from = p.shift();
       m.t = 0;
+      ignite(u);
+      if (!u.hp) {
+        m.report = "Im Feuer ausgeschaltet";
+        return resolve();
+      }
+      if (interrupt(m)) return;
       if (!p.length && !v) resolve();
     }
   } else if (v) {
@@ -135,7 +166,10 @@ function update(dt) {
     if (a !== x) u.dir = a < x ? -1 : 1;
     m.angle = Math.atan2(b - y, abs(a - x));
     m.t += dt;
-    if (m.t > [[0.42], [0.22, 0.43], [0.24], [0.22, 0.33, 0.44]][u.w][m.hits]) {
+    if (
+      m.hits < m.hitsPlanned &&
+      m.t > [[0.42], [0.22, 0.43], [0.24], [0.22, 0.33, 0.44]][u.w][m.hits]
+    ) {
       strike(m);
       m.hits++;
     }
@@ -144,6 +178,14 @@ function update(dt) {
         l = 1 - (1 - min(1, (q.t += dt) * 5)) ** 3;
       v.x = q.x + q.dx * l;
       v.y = q.y + q.dy * l;
+      v.lift =
+        heightAt(q) * (1 - l) + heightAt(m.destination) * l + sin(l * PI) * 11;
+      if (l === 1) {
+        delete v.lift;
+        m.push = null;
+        if (q.drop && v.hp) m.total += wound(v, 3);
+        if (v.hp) ignite(v);
+      }
     }
     if (m.t > 0.81) resolve();
   }

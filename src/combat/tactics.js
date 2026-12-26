@@ -1,0 +1,184 @@
+const gear = { frag: "Splittergranate", smoke: "Rauchgranate" };
+const sameTile = (a, b) => a && b && a.x === b.x && a.y === b.y;
+const burning = (f) => fires.some((v) => sameTile(v, f));
+const destructible = (o) => o?.t === 3 || o?.t === 4;
+function cancelAim() {
+  mode = null;
+  aimTile = null;
+  marked = null;
+}
+function selectGrenade(kind) {
+  const u = people[selected];
+  if (busy() || training || !stock[kind] || !u.ap) return;
+  const toggle = mode === kind;
+  cancelAim();
+  if (!toggle) mode = kind;
+  until = 0;
+  cards();
+}
+function throwError(u, f) {
+  if (!u.ap || !stock[mode]) return "Keine Granate oder AP übrig";
+  if (dist(u, f) > 6) return "Wurfweite überschritten · maximal 6 Felder";
+  const obj = propAt(f.x, f.y);
+  if (obj && !high(f) && !destructible(obj)) return "Kein freies Wurfziel";
+}
+function aimGrenade(f) {
+  const u = people[selected],
+    error = throwError(u, f);
+  if (error) {
+    aimTile = null;
+    refreshActions();
+    return tip(error);
+  }
+  until = 0;
+  if (!sameTile(aimTile, f)) {
+    aimTile = { x: f.x, y: f.y };
+    refreshActions();
+    return;
+  }
+  u.ap--;
+  stock[mode]--;
+  u.dir = Math.sign(pos(f)[0] - pos(u)[0]) || u.dir;
+  motion = { u, p: [], t: 0, grenade: mode, to: aimTile };
+  cancelAim();
+  cards();
+  sfx(240, 0.12, 0.04);
+}
+// All fields affected by the blast, including any secondary barrels.
+// A unit takes the strongest hit once, including in overlapping explosions.
+function blast(f, kind, attack = null) {
+  const centers = [f],
+    tiles = new Map(),
+    objects = new Set(),
+    damage = new Map();
+  for (const center of centers) {
+    for (let x = max(0, center.x - 1); x <= min(11, center.x + 1); x++)
+      for (let y = max(0, center.y - 1); y <= min(11, center.y + 1); y++) {
+        const here = { x, y },
+          o = propAt(x, y);
+        if (high(center) !== high(here) || (!high(here) && o?.t <= 2)) continue;
+        const key = x * 20 + y;
+        tiles.set(key, here);
+        if (kind === "smoke") continue;
+        if (destructible(o) && !objects.has(o)) {
+          objects.add(o);
+          if (o.t === 4 && (kind === "frag" || !sameTile(o, f)))
+            centers.push(o);
+        }
+        const v = people.find(
+          (v) =>
+            v.hp &&
+            sameTile(attack?.u === v ? (attack.p.at(-1) ?? v) : v, here),
+        );
+        if (v)
+          damage.set(
+            v,
+            max(damage.get(v) || 0, center === f && kind === "frag" ? 4 : 6),
+          );
+      }
+  }
+  return { centers, tiles: [...tiles.values()], objects, damage };
+}
+function warning(area) {
+  const allies = [],
+    enemies = [];
+  for (const [v, n] of area.damage)
+    (v.i < 4 ? allies : enemies).push(names[v.i] + " −" + min(n, v.hp));
+  return (
+    (area.centers.length > 1 ? " · Kettenreaktion" : "") +
+    (enemies.length ? " · " + enemies.join(", ") : "") +
+    (allies.length ? " · ACHTUNG! " + allies.join(", ") : "")
+  );
+}
+function wound(v, n) {
+  const loss = min(v.hp, n);
+  v.hurt = 1;
+  if (training) return 0;
+  v.hp -= loss;
+  if (!v.hp) {
+    v.down = 0.001;
+    v.ap = 0;
+    v.watch = false;
+  }
+  const [x, y] = pos(v);
+  fx.push({
+    type: 4,
+    x,
+    y: y - 83,
+    t: 0,
+    life: 1.15,
+    text: "−" + loss,
+    col: v.i < 4 ? red : yellow,
+  });
+  return loss;
+}
+function ignite(v) {
+  if (!burning(v) || training) return;
+  const n = wound(v, 2);
+  historyLog.unshift(
+    "R" + turn + "   Feuer · " + names[v.i] + " −" + n + " LP",
+  );
+  tip(names[v.i] + " · Feuer −" + n + " LP", 950);
+}
+function destroy(m, f, kind) {
+  if (kind === "crate") {
+    props = props.filter((o) => o !== f);
+    f.hp = 0;
+    m.report = "Holzkiste zerstört";
+    return;
+  }
+  const area = blast(f, kind);
+  if (kind === "smoke") {
+    clouds = area.tiles;
+    m.report = "Rauch schützt bis zur nächsten Runde";
+    sfx(75, 0.75, 0.14, 1);
+    return;
+  }
+  m.report = (kind === "frag" ? gear.frag : "Ölfass") + warning(area);
+  for (const o of area.objects) {
+    o.hp = 0;
+    if (o.t === 4) fires.push({ x: o.x, y: o.y, expires: turn + 2 });
+  }
+  props = props.filter((o) => !area.objects.has(o));
+  for (const [v, n] of area.damage) wound(v, n);
+  for (const center of area.centers) {
+    const [x, y] = pos(center);
+    fx.push({ type: 5, x, y, t: 0, life: 0.67 });
+    for (let j = 0; j < 36; j++)
+      fx.push({
+        type: 3,
+        x,
+        y: y - 8,
+        vx: (Math.random() - 0.5) * 410,
+        vy: Math.random() * 245 - 255,
+        t: 0,
+        life: 0.38 + Math.random() * 0.49,
+        col: [yellow, "#ff6337", "#ffecbd", ink][j % 4],
+      });
+  }
+  shake = 10;
+  playSample(9, 3.8);
+}
+function overwatch() {
+  const u = people[selected];
+  if (busy() || training || u.w < 2 || !u.ap || !u.ammo) return;
+  cancelAim();
+  u.ap = 0;
+  u.watch = true;
+  motion = { u, p: [], report: "Feuerüberwachung aktiv" };
+  resolve();
+}
+// Suspend the enemy's route rather than issuing another move or charging AP twice.
+function interrupt(move) {
+  if (phase !== "enemy" || move.u.i < 4 || !move.u.hp) return false;
+  for (const u of living(true)) {
+    if (!u.watch) continue;
+    const q = plan({ ...u, ap: 1 }, move.u);
+    if (q.error) continue;
+    u.watch = false;
+    perform({ ...q, u, cost: 0, chance: max(1, q.chance - 15), resume: move });
+    tip(names[u.i] + " · Reaktionsfeuer", 850);
+    return true;
+  }
+  return false;
+}

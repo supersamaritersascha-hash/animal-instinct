@@ -1,8 +1,14 @@
-export function route(a, b, adj, blocked) {
+export function route(a, b, adj, blocked, step = () => true, limit = Infinity) {
   let q = [{ x: a.x, y: a.y, p: [] }],
     seen = new Set([a.x * 20 + a.y]);
   for (let f of q) {
-    if (Math.hypot(f.x - b.x, f.y - b.y) < (adj ? 1.1 : 0.1)) return f.p;
+    if (
+      b &&
+      (!adj || step(f, b)) &&
+      Math.hypot(f.x - b.x, f.y - b.y) < (adj ? 1.1 : 0.1)
+    )
+      return f.p;
+    if (f.p.length >= limit) continue;
     for (let [dx, dy] of [
       [1, 0],
       [0, -1],
@@ -19,12 +25,17 @@ export function route(a, b, adj, blocked) {
       if (
         seen.has(key) ||
         blocked(x, y) ||
-        (dx * dy && (blocked(f.x, y) || blocked(x, f.y)))
+        !step(f, { x, y }) ||
+        (dx * dy &&
+          (blocked(f.x, y) ||
+            blocked(x, f.y) ||
+            !step(f, { x: f.x, y }) ||
+            !step(f, { x, y: f.y })))
       )
         continue;
       seen.add(key);
       q.push({ x, y, p: f.p.concat({ x, y }) });
     }
   }
-  return null;
+  return b ? null : q.slice(1);
 }

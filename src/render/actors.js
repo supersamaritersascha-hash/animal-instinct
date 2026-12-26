@@ -132,7 +132,7 @@ function sprite(u) {
   const body = () => {
     c.imageSmoothingEnabled = true;
     c.drawImage(
-      pose.rear ? backs[i] : faces[i],
+      pose.rear || m?.climb ? backs[i] : faces[i],
       -round(wide * 0.51),
       -75,
       wide,
@@ -140,138 +140,191 @@ function sprite(u) {
     );
     c.imageSmoothingEnabled = false;
   };
-  if (!pose.rear) body();
-  const X = gun ? pose.gx : 6 + round(swing * 7 + aim * 2),
-    Y = gun ? pose.gy : -27 - round(aim * 6) + round(swing * 5),
-    ang = gun
-      ? pose.pitch
-      : -0.91 -
-        aim * (w === 1 ? 0.93 : 1.55) +
-        swing * (w === 1 ? 2.75 : 3.17) +
-        tilt,
-    span = gun ? pose.length : 1;
-  // The supporting hand stays on the pump during its return stroke.
-  const pump = w === 2 ? round(max(0, 1 - abs(t - 0.49) * 10) * 6) : 0;
-  const ex = X + cos(ang) * (gun ? 15 - pump : 5) * span - sin(ang) * 3,
-    ey = Y + sin(ang) * (gun ? 15 - pump : 5) * span + cos(ang) * 3;
-  const rear = pose.rear,
-    shoulder = rear ? 17 : -15;
-  if (!rear) limb(14, -34, ex, ey, 7, skin[i], "#9cabb6");
-  c.save();
-  c.translate(X, Y);
-  c.rotate(ang);
-  c.scale(span, 1);
-  c.lineCap = "butt";
-  if (gun) {
-    rect(ink, -12, -5, 40, 9);
-    rect("#3e5065", -11, -4, 25, 5);
-    rect("#a2baca", -10, -4, 28, 1);
-    rect(ink, 6, 1, 6, 8);
-    rect("#394963", 7, 3, 4, 5);
-    rect("#92a0a9", 19, -3, 10, 2);
-    rect(ink, 27, -4, 4, 6);
-    rect(acc, 1, -2, 4, 2);
-    if (w === 2) {
-      rect("#bf6936", -11, -3, 9, 4);
-      rect("#a25634", 10 - pump, 0, 12, 4);
-      rect("#ffc36b", 12 - pump, 0, 7, 1);
-    } else {
-      rect(ink, 0, -9, 11, 5);
-      rect("#48627a", 1, -8, 8, 2);
-      rect(red, 9, -8, 2, 3);
-      rect("#374966", 13, -3, 8, 4);
+  if (m?.climb || m?.grenade) {
+    const reach = m.climb ? sin(step) : sin(PI * clamp(t / 0.34, 0, 1));
+    for (const side of [-1, 1]) {
+      const x = side * 20 + (m.grenade ? reach * 14 : 0),
+        y = -40 - side * reach * 15;
+      limb(
+        side * 14,
+        -33,
+        side * 23,
+        -34 - side * reach * 6,
+        8,
+        skin[i],
+        skin[i],
+      );
+      limb(side * 23, -34 - side * reach * 6, x, y, 7, "#263651", "#687f96");
+      oval(ink, x, y, 5, 5);
+      rect("#53667a", x - 3, y - 3, 6, 5);
     }
-    if (recoil > 0.25)
-      poly("#fff1aa", 30, -1, 35, -8, 34, -4, 49, -2, 36, 0, 40, 5, 31, 1);
-  } else if (w === 0) {
-    poly(
-      ink,
-      -7,
-      -3,
-      9,
-      -3,
-      21,
-      -6,
-      37,
-      -6,
-      39,
-      -4,
-      39,
-      4,
-      37,
-      6,
-      21,
-      6,
-      9,
-      3,
-      -7,
-      3,
-    );
-    poly("#bc6636", -6, -1, 10, -2, 21, -4, 36, -4, 37, 3, 21, 4, 9, 1, -6, 1);
-    rect("#ffe096", 19, -4, 17, 3);
-    rect("#fbac55", 11, -2, 12, 2);
-    rect("#c13c35", 31, -4, 3, 8);
-    rect(ink, -7, -3, 3, 6);
+    body();
   } else {
-    rect(ink, -9, -2, 20, 5);
-    rect(yellow, 8, -6, 3, 12);
-    poly(ink, 11, -3, 36, -3, 47, -6, 43, 0, 35, 2, 11, 3);
-    poly("#b2ecff", 11, -2, 37, -2, 46, -5, 40, 0, 11, 2);
-    line("white", 1, 12, 1, 36, 0, 43, -3);
-    rect(red, -9, -2, 3, 4);
-  }
-  c.restore();
-  const glove = (x, y) => {
-    rect(ink, x - 4, y - 4, 9, 9);
-    rect("#53667a", x - 3, y - 3, 7, 5);
-    rect("#9eabb2", x - 2, y - 3, 5, 1);
-    rect("#1c2b42", x - 2, y, 5, 3);
-  };
-  if (!(rear && span < 0.72)) glove(ex, ey);
-  if (gun && sin(ang) > 0.68 && aim > 0.7) {
-    // From the front the bore is visible beyond the gloved support hand.
-    const ax = X + 30 * span * cos(ang) + sin(ang),
-      ay = Y + 30 * span * sin(ang) - cos(ang);
-    line(ink, 8, ax - 8 * cos(ang), ay - 8 * sin(ang), ax, ay);
-    line("#626f83", 4, ax - 8 * cos(ang), ay - 8 * sin(ang), ax, ay);
-    oval(ink, ax, ay, 5, 4);
-    oval("#adbccd", ax, ay, 4, 3);
-    oval(ink, ax, ay, 2.5, 2);
-  }
-  if (rear) body();
-  // A bent arm reaches the grip with two short segments. In rear views
-  // the trigger hand passes behind the right shoulder and the stock.
-  const hx = rear ? X + 4 : X,
-    hy = Y + 3,
-    sx = shoulder,
-    sy = -33,
-    dx = hx - sx,
-    elbow = rear ? 24 + aim : sx + 0.4 * dx - aim,
-    yy = rear ? -26 - 4 * aim : max(sy, hy) + 4 + round(gait * 1.7) - aim;
-  limb(sx, sy, elbow, yy, 10, skin[i], skin[i]);
-  line("#08122a81", 3, sx + 2, sy + 1, elbow + 2, yy);
-  line("#ffffff55", 2, sx - 3, sy, elbow - 3, yy - 2);
-  limb(elbow, yy, hx, hy, 8, i < 4 ? "#263651" : "#522436", "#657086");
-  line(acc, 2, elbow - 1, yy - 3, elbow + 1, yy + 3);
-  if (!rear) {
-    line("#11172a", 2, hx - 6, hy - 3, hx - 5, hy + 4);
-    glove(hx, hy);
-  } else {
-    glove(hx, hy);
-    // Rim of the shoulder overlaps the forearm.
-    c.imageSmoothingEnabled = true;
-    c.drawImage(
-      backs[i],
-      123,
-      78,
-      56,
-      43,
-      -round(wide * 0.51) + (wide * 123) / 180,
-      -75 + (59 * 78) / 180,
-      (wide * 56) / 180,
-      (59 * 43) / 180,
-    );
-    c.imageSmoothingEnabled = false;
+    if (!pose.rear) body();
+    const X = gun ? pose.gx : 6 + round(swing * 7 + aim * 2),
+      Y = gun ? pose.gy : -27 - round(aim * 6) + round(swing * 5),
+      ang = gun
+        ? pose.pitch
+        : -0.91 -
+          aim * (w === 1 ? 0.93 : 1.55) +
+          swing * (w === 1 ? 2.75 : 3.17) +
+          tilt,
+      span = gun ? pose.length : 1;
+    // The supporting hand stays on the pump during its return stroke.
+    const pump = w === 2 ? round(max(0, 1 - abs(t - 0.49) * 10) * 6) : 0;
+    const ex = X + cos(ang) * (gun ? 15 - pump : 5) * span - sin(ang) * 3,
+      ey = Y + sin(ang) * (gun ? 15 - pump : 5) * span + cos(ang) * 3;
+    const rear = pose.rear,
+      shoulder = rear ? 17 : -15;
+    if (!rear) limb(14, -34, ex, ey, 7, skin[i], "#9cabb6");
+    c.save();
+    c.translate(X, Y);
+    c.rotate(ang);
+    c.scale(span, 1);
+    c.lineCap = "butt";
+    if (gun) {
+      rect(ink, -12, -5, 40, 9);
+      rect("#3e5065", -11, -4, 25, 5);
+      rect("#a2baca", -10, -4, 28, 1);
+      rect(ink, 6, 1, 6, 8);
+      rect("#394963", 7, 3, 4, 5);
+      rect("#92a0a9", 19, -3, 10, 2);
+      rect(ink, 27, -4, 4, 6);
+      rect(acc, 1, -2, 4, 2);
+      if (w === 2) {
+        rect("#bf6936", -11, -3, 9, 4);
+        rect("#a25634", 10 - pump, 0, 12, 4);
+        rect("#ffc36b", 12 - pump, 0, 7, 1);
+      } else {
+        rect(ink, 0, -9, 11, 5);
+        rect("#48627a", 1, -8, 8, 2);
+        rect(red, 9, -8, 2, 3);
+        rect("#374966", 13, -3, 8, 4);
+      }
+      if (recoil > 0.25)
+        poly("#fff1aa", 30, -1, 35, -8, 34, -4, 49, -2, 36, 0, 40, 5, 31, 1);
+    } else if (w === 0) {
+      poly(
+        ink,
+        -7,
+        -3,
+        9,
+        -3,
+        21,
+        -6,
+        37,
+        -6,
+        39,
+        -4,
+        39,
+        4,
+        37,
+        6,
+        21,
+        6,
+        9,
+        3,
+        -7,
+        3,
+      );
+      poly(
+        "#bc6636",
+        -6,
+        -1,
+        10,
+        -2,
+        21,
+        -4,
+        36,
+        -4,
+        37,
+        3,
+        21,
+        4,
+        9,
+        1,
+        -6,
+        1,
+      );
+      rect("#ffe096", 19, -4, 17, 3);
+      rect("#fbac55", 11, -2, 12, 2);
+      rect("#c13c35", 31, -4, 3, 8);
+      rect(ink, -7, -3, 3, 6);
+    } else {
+      rect(ink, -9, -2, 20, 5);
+      rect(yellow, 8, -6, 3, 12);
+      poly(ink, 11, -3, 36, -3, 47, -6, 43, 0, 35, 2, 11, 3);
+      poly("#b2ecff", 11, -2, 37, -2, 46, -5, 40, 0, 11, 2);
+      line("white", 1, 12, 1, 36, 0, 43, -3);
+      rect(red, -9, -2, 3, 4);
+    }
+    c.restore();
+    const glove = (x, y) => {
+      rect(ink, x - 4, y - 4, 9, 9);
+      rect("#53667a", x - 3, y - 3, 7, 5);
+      rect("#9eabb2", x - 2, y - 3, 5, 1);
+      rect("#1c2b42", x - 2, y, 5, 3);
+    };
+    if (!(rear && span < 0.72)) glove(ex, ey);
+    if (gun && sin(ang) > 0.68 && aim > 0.7) {
+      // From the front the bore is visible beyond the gloved support hand.
+      const ax = X + 30 * span * cos(ang) + sin(ang),
+        ay = Y + 30 * span * sin(ang) - cos(ang);
+      line(ink, 8, ax - 8 * cos(ang), ay - 8 * sin(ang), ax, ay);
+      line("#626f83", 4, ax - 8 * cos(ang), ay - 8 * sin(ang), ax, ay);
+      oval(ink, ax, ay, 5, 4);
+      oval("#adbccd", ax, ay, 4, 3);
+      oval(ink, ax, ay, 2.5, 2);
+    }
+    if (rear) body();
+    // A bent arm reaches the grip with two short segments. In rear views
+    // the trigger hand passes behind the right shoulder and the stock.
+    const hx = rear ? X + 4 : X,
+      hy = Y + 3,
+      sx = shoulder,
+      sy = -31,
+      dx = hx - sx,
+      elbow = rear ? 23 + aim : sx + 0.365 * dx - aim,
+      yy = rear ? -26 - 4 * aim : max(sy, hy) + 2.5 + round(gait * 1.4) - aim;
+    limb(sx, sy, elbow, yy, 10, skin[i], skin[i]);
+    line("#08122a81", 3, sx + 2, sy + 1, elbow + 2, yy);
+    line("#ffffff55", 2, sx - 3, sy, elbow - 3, yy - 2);
+    if (!rear) {
+      // Keep the illustrated pauldron above the upper arm, below the glove.
+      c.save();
+      c.beginPath();
+      c.moveTo(-26, -46);
+      c.lineTo(-9, -46);
+      c.lineTo(-9, -33);
+      c.lineTo(-15, -30);
+      c.lineTo(-26, -32);
+      c.closePath();
+      c.clip();
+      body();
+      c.restore();
+    }
+    limb(elbow, yy, hx, hy, 8, i < 4 ? "#263651" : "#522436", "#657086");
+    line(acc, 2, elbow - 1, yy - 3, elbow + 1, yy + 3);
+    if (!rear) {
+      line("#11172a", 2, hx - 6, hy - 3, hx - 5, hy + 4);
+      glove(hx, hy);
+    } else {
+      glove(hx, hy);
+      // Rim of the shoulder overlaps the forearm.
+      c.imageSmoothingEnabled = true;
+      c.drawImage(
+        backs[i],
+        123,
+        78,
+        56,
+        43,
+        -round(wide * 0.51) + (wide * 123) / 180,
+        -75 + (59 * 78) / 180,
+        (wide * 56) / 180,
+        (59 * 43) / 180,
+      );
+      c.imageSmoothingEnabled = false;
+    }
   }
   c.restore();
   c = ctx;

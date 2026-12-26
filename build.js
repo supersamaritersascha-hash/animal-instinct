@@ -17,6 +17,7 @@ const parts = [
   "camera",
   "audio",
   "combat/rules",
+  "combat/tactics",
   "combat/turns",
   "hud",
   "movement",
@@ -27,6 +28,7 @@ const parts = [
   "render/actors",
   "combat/actions",
   "render/effects",
+  "render/tactics",
   "render/scene",
   "main",
 ];
@@ -48,6 +50,7 @@ const js = [
         "step1",
         "step2",
         "step3",
+        "boom",
       ].map((name) =>
         readFileSync("assets/audio/" + name + ".wav").toString("base64"),
       ),

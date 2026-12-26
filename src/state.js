@@ -26,6 +26,7 @@ let W,
   oy,
   time = 0,
   grid = false,
+  groundView = false,
   noise = true,
   audio,
   shake = 0,
@@ -48,7 +49,22 @@ let training = false,
   activeAI = null,
   reach = [],
   historyLog = [];
+let originalProps,
+  mode = null,
+  aimTile = null,
+  stock,
+  clouds,
+  fires;
 function reset(free = training) {
+  originalProps ??= props.map((o) => ({ ...o }));
+  props = originalProps.map((o) =>
+    o.t === 3 || o.t === 4 ? { ...o, i: o.t + 5, hp: 1, duck: 0 } : { ...o },
+  );
+  stock = { frag: 1, smoke: 1 };
+  clouds = [];
+  fires = [];
+  cancelAim();
+  groundView = false;
   training = free;
   phase = "player";
   turn = 1;

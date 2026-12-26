@@ -47,8 +47,8 @@ button(
     popup(
       training ? "Freies Training" : "Pier 09 · Hafen sichern",
       !training
-        ? "<p>Schalte alle vier Wachen aus. Jeder Agent erhält pro Runde zwei Aktionspunkte (AP). Türkise Felder kosten einen, goldene zwei AP. Finn läuft fünf Schritte pro AP, die anderen vier.</p><p>Klicke einen Gegner für die Vorschau an. Ein zweiter Klick oder die Leertaste bestätigt, Esc bricht ab. Im Nahkampf kostet der Angriff einen AP plus Anlauf. Schüsse beenden den Agentenzug. Pro Salve wird eine Ladung verbraucht.</p><p>Ein halber Schild zeigt Kisten und Fässer an (−22 Prozentpunkte), ein voller Schild Container (−40 an der Ecke oder ganz blockierte Sicht). Die Striche am Boden zeigen die geschützte Seite. Beim Zielen bedeutet ein durchgestrichener Schild, dass dein Schuss die Deckung umgeht. Die Flinte reicht sechs Felder weit, das Gewehr zehn. Nachladen kostet einen AP.</p><p>1–4 Agent · N Nachladen · E Zug beenden · G Raster · C Zentrieren · R Neustart</p>"
-        : "<p>Am Pier kannst du alle vier Agenten und ihre Waffen ausprobieren. Die Wachen reagieren auf Treffer und bleiben zum Üben stehen. Kisten und Fässer zeigen Halbdeckung, Container Volldeckung. Im Training triffst du immer. Es gibt noch keine Runden oder Lebenspunkte.</p><p>Wähle einen Agenten mit <em>1–4</em> oder per Klick. Klicke auf den Boden zum Laufen oder auf einen Gegner zum Angreifen. Im Nahkampf läuft dein Agent automatisch heran.</p><p><em>Leertaste</em> greift das nächste Ziel an. Mit <em>W</em> wechselst du die Primärwaffe. Ziehe die Karte zum Verschieben und zoome mit dem Mausrad oder ±.</p><p><em>G</em> Raster &nbsp; · &nbsp; <em>C</em> Zentrieren &nbsp; · &nbsp; <em>R</em> Zurücksetzen</p>",
+        ? "<p>Schalte alle vier Wachen aus. Jeder Agent erhält pro Runde zwei Aktionspunkte (AP). Türkise Felder kosten einen, goldene zwei AP. Finn läuft fünf Schritte pro AP, die anderen vier.</p><p>Klicke einen Gegner für die Vorschau an. Ein zweiter Klick oder die Leertaste bestätigt, Esc bricht ab. Im Nahkampf kostet der Angriff einen AP plus Anlauf. Schüsse beenden den Agentenzug. Pro Salve wird eine Ladung verbraucht.</p><p>Ein halber Schild zeigt Kisten und Fässer an (−22 Prozentpunkte), ein voller Schild Container (−40 an der Ecke oder ganz blockierte Sicht). Die Striche am Boden zeigen die geschützte Seite. Beim Zielen bedeutet ein durchgestrichener Schild, dass dein Schuss die Deckung umgeht. Die Flinte reicht sechs Felder weit, das Gewehr zehn. <em>Nachladen (N)</em> kostet einen AP. Wähle nach einem Schuss in der nächsten Runde Bruno oder Viktor.</p><p><em>Gelbe Leitern</em> führen automatisch aufs angeklickte Dach. Mit H blendest du Dächer aus, um Felder dahinter anzuklicken. Von oben gibt es 15 Prozentpunkte auf Schüsse nach unten. Ein Sturz kostet 3 LP.</p><p><em>Feuerüberwachung (O)</em> beendet den Agentenzug. Deine Figur schießt einmal auf den ersten sichtbaren laufenden Feind in Reichweite (−15 Prozentpunkte). Nur ein ausgelöster Schuss verbraucht Munition.</p><p>Ein Treffer zerstört eine Kiste oder ein Fass. Fässer explodieren für 6 Schaden, entzünden andere Fässer und hinterlassen bis Ende der Folgerunde Feuer. Betreten kostet 2 LP.</p><p><em>Splitter (F) und Rauch (S)</em> gibt es je einmal pro Team. Der Wurf kostet 1 AP und reicht 6 Felder. Splitter machen 4 Schaden, Rauch blockiert Schüsse bis zur nächsten Runde. Auch Verbündete sind betroffen. Die stärkste Explosion pro Feld zählt.</p><p>1–4 Agent · N Nachladen · E Zug beenden · G Raster · C Zentrieren · R Neustart</p>"
+        : "<p>Am Pier kannst du alle vier Agenten und ihre Waffen ausprobieren. Die Wachen reagieren auf Treffer und bleiben zum Üben stehen. Kisten und Fässer zeigen Halbdeckung, Container Volldeckung. Im Training triffst du immer und hast unbegrenzt Munition. Nachladen, Granaten und Feuerüberwachung gibt es im Gefecht.</p><p>Wähle einen Agenten mit <em>1–4</em> oder per Klick. Klicke auf den Boden zum Laufen oder auf einen Gegner zum Angreifen. Im Nahkampf läuft dein Agent automatisch heran.</p><p><em>Leertaste</em> greift das nächste Ziel an. Mit <em>W</em> wechselst du die Primärwaffe. Ziehe die Karte zum Verschieben und zoome mit dem Mausrad oder ±.</p><p><em>G</em> Raster &nbsp; · &nbsp; <em>C</em> Zentrieren &nbsp; · &nbsp; <em>R</em> Zurücksetzen</p>",
     ),
 );
 button("zoom", "plus", "Vergrößern", "M5 12H19M12 5V19", () => zoom(1.25));
@@ -58,6 +58,17 @@ button(
   "Übersicht (C)",
   "M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15M10 10H14V14H10Z",
   home,
+);
+button(
+  "zoom",
+  "level",
+  "Dächer ein- oder ausblenden (H)",
+  "M2 8L12 3L22 8L12 13ZM2 12L12 17L22 12M2 16L12 21L22 16",
+  () => {
+    groundView = !groundView;
+    $("level").classList.toggle("on", groundView);
+    tip(groundView ? "Bodenansicht · H zeigt die Dächer" : "Alle Ebenen");
+  },
 );
 button("zoom", "minus", "Verkleinern", "M5 12H19", () => zoom(0.8));
 function popup(title, body) {
@@ -109,6 +120,7 @@ $("hit").innerHTML =
   "<span>ANGRIFF</span>";
 $("hit").onclick = () => {
   if (busy()) return;
+  if (mode) return command(aimTile);
   if (marked) return command(marked);
   const u = people[selected],
     target = living(false)
@@ -154,25 +166,74 @@ button(
   },
 );
 const swapHtml = $("weapon").innerHTML;
+function skillLabel(path, label, key, detail) {
+  return (
+    icon(path) +
+    "<span>" +
+    label +
+    "<small>" +
+    detail +
+    "</small></span><kbd>" +
+    key +
+    "</kbd>"
+  );
+}
+$("watch").onclick = overwatch;
+$("watch").innerHTML = skillLabel(
+  "M2 12Q12 -3 22 12Q12 27 2 12ZM8 12A4 4 0 1 0 16 12A4 4 0 1 0 8 12",
+  "Feuerüberwachung",
+  "O",
+  "Zug endet",
+);
+for (const kind of ["frag", "smoke"])
+  $(kind).onclick = () => selectGrenade(kind);
 function refreshActions() {
+  $("level").classList.toggle("on", groundView);
   const u = people[selected],
     gun = u.w >= 2;
   $("weapon").hidden = !training && !gun;
   $("weapon").innerHTML = training
     ? swapHtml
-    : icon("M4 10A8 8 0 1 1 5 17M4 4V10H10") + "<span>Nachladen</span>";
+    : skillLabel(
+        "M4 10A8 8 0 1 1 5 17M4 4V10H10",
+        "Nachladen",
+        "N",
+        u.ammo + "/" + capacity[u.w] + " · 1 AP",
+      );
+  $("weapon").classList.toggle("empty", !training && gun && !u.ammo);
+  $("watch").hidden = training || !gun;
+  $("watch").disabled = busy() || !u.ap || !u.ammo;
+  $("skills").classList.toggle("free", training);
+  for (const kind of ["frag", "smoke"]) {
+    const b = $(kind);
+    b.hidden = training;
+    b.disabled = busy() || !u.ap || !stock[kind];
+    b.classList.toggle("on", kind === mode);
+    b.innerHTML = skillLabel(
+      kind === "frag"
+        ? "M9 6V3H15L20 9M9 6H15V8A7 7 0 1 1 9 8ZM6 13H18M6 17H18M12 9V21"
+        : "M4 18H20M8 14Q1 12 6 8Q6 2 12 5Q17 2 18 8Q24 12 16 14ZM7 21H17",
+      kind === "frag" ? "Splitter" : "Rauch",
+      kind === "frag" ? "F" : "S",
+      stock[kind] ? "1× · 1 AP" : "Verbraucht",
+    );
+  }
   $("weapon").title = training ? "Waffe wechseln (W)" : "Nachladen · 1 AP (N)";
   $("weapon").disabled =
     busy() || (!training && (!u.ap || u.ammo === capacity[u.w]));
-  $("hit").disabled = busy() || (!training && !u.ap);
-  $("hit").querySelector("span").textContent = training
-    ? "ANGRIFF"
-    : marked
+  $("hit").disabled = busy() || (!!mode && !aimTile) || (!training && !u.ap);
+  $("hit").querySelector("span").textContent = mode
+    ? "WERFEN"
+    : training
       ? "ANGRIFF"
-      : "ZIELEN";
-  $("hit").title = marked
-    ? "Angriff bestätigen (Leertaste)"
-    : "Nächstes Ziel (Leertaste)";
+      : marked
+        ? "ANGRIFF"
+        : "ZIELEN";
+  $("hit").title = mode
+    ? "Wurf bestätigen (Leertaste)"
+    : marked
+      ? "Angriff bestätigen (Leertaste)"
+      : "Nächstes Ziel (Leertaste)";
   $("log").hidden = training;
   $("end").hidden = training;
   $("end").disabled = busy();
@@ -223,7 +284,11 @@ function cards() {
     if (!training) {
       b.disabled = !u.hp || !u.ap || phase !== "player";
       const text = b.querySelector("span");
-      text.querySelector("small").textContent = !u.hp ? "K. o." : weapons[u.w];
+      text.querySelector("small").textContent = !u.hp
+        ? "K. o."
+        : u.watch
+          ? "Feuerüberwachung"
+          : weapons[u.w];
       text.insertAdjacentHTML(
         "beforeend",
         '<small class="vitals">' +
@@ -249,7 +314,7 @@ function cards() {
 function choose(i) {
   if (busy() || !people[i].hp) return;
   if (!training && !people[i].ap) return tip("Keine AP mehr");
-  marked = null;
+  cancelAim();
   selected = i;
   cards();
   sfx(510, 0.095, 0.058, 0.2);

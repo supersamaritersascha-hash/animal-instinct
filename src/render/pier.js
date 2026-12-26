@@ -4,7 +4,7 @@ function floor() {
   c.translate(750, 390);
   for (let i = 0; i < 12; i++)
     for (let j = 0; j < 12; j++) {
-      let [x, y] = pos({ x: i, y: j });
+      let [x, y] = groundPos({ x: i, y: j });
       for (let d of [1, -1])
         if ((d === 1 ? i : j) === 11) {
           c.save();
@@ -95,12 +95,10 @@ function floor() {
   rect("#bac9d369", 0, 4, 59, 3);
   c.restore();
   for (let [x, y, t, w = 1, d = 1] of pier.cargo) {
-    let [a, b] = pos({ x: x + (w - 1) / 2, y: y + (d - 1) / 2 });
+    let [a, b] = groundPos({ x: x + (w - 1) / 2, y: y + (d - 1) / 2 });
     let obj = { x, y, t, w, d, a, b, z: b + (w + d - 2) * 12 };
     props.push(obj);
-    if (t > 2)
-      oval("#060e2088", a, b + 4, t === 3 ? 32 : 21, t === 3 ? 13 : 10);
-    else {
+    if (t <= 2) {
       c.save();
       c.translate(a, b + 4);
       c.scale(d > 1 ? -1 : 1, 1);
@@ -109,7 +107,7 @@ function floor() {
     }
   }
   for (let [x, y] of pier.lights) {
-    let [a, b] = pos({ x, y });
+    let [a, b] = groundPos({ x, y });
     props.push({ x, y, w: 1, d: 1, a, b, z: b, t: 5 });
     glow("#ffb34495", a, b, 144, 61);
     for (let k = 0; k < 50; k++)

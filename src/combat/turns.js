@@ -1,7 +1,7 @@
 function endTurn() {
   if (training || busy()) return;
   home();
-  marked = null;
+  cancelAim();
   phase = "enemy";
   activeAI = null;
   delay = 0.75;
@@ -13,16 +13,26 @@ function startTurn() {
   turn++;
   phase = "player";
   activeAI = null;
-  for (let u of living(true)) u.ap = 2;
+  clouds = [];
+  fires = fires.filter((f) => f.expires > turn);
+  for (let u of living(true)) {
+    u.ap = 2;
+    u.watch = false;
+  }
   choose(living(true)[0].i);
   tip("Runde " + turn + " · Dein Zug", 1000);
 }
 function resolve() {
-  let { u, target: v, total } = motion;
+  let { u, target: v, total, report, resume } = motion;
   motion = null;
   if (training) return cards();
-  if (v) {
+  if (report) {
+    const msg = names[u.i] + " · " + report;
+    historyLog.unshift("R" + turn + "   " + msg);
+    tip(msg, 1600);
+  } else if (v) {
     let summary =
+      (resume ? "Reaktionsfeuer · " : "") +
       names[u.i] +
       " → " +
       names[v.i] +
@@ -39,11 +49,19 @@ function resolve() {
     return;
   }
   if (phase === "enemy") {
+    if (resume && v.hp) {
+      if (interrupt(resume)) return;
+      if (resume.p.length || resume.target) {
+        motion = resume;
+        cards();
+        return;
+      }
+    }
     delay = 0.55;
     cards();
     return;
   }
-  if (!u.ap) {
+  if (!u.ap || !u.hp) {
     const next = living(true).find((a) => a.ap);
     if (next) selected = next.i;
     else {
@@ -125,6 +143,8 @@ function enemyStep() {
           score += safety * 1.3 - (q.armor || 0) * 0.09 - abs(d - 4) * 0.36;
         if (u.i === 6) score -= d * 0.85;
         if (u.i === 7) score += safety * 2 - abs(d - 5) * 0.37;
+        if (high(actor)) score += 1.25;
+        if (location.p?.some(burning)) score -= 5;
         if (!location.p) score += 0.6;
         if (score > bestScore) {
           move = location;

@@ -33,9 +33,51 @@ with sync_playwright() as pw:
     p.click('#weapon')
     p.click('[data-w="1"]')
     assert p.evaluate('people[0].w===1')
-    assert p.evaluate('Promise.all(sampleCache).then(a=>a.length===9&&a.every(b=>b.duration>0.1))')
+    assert p.evaluate('Promise.all(sampleCache).then(a=>a.length===10&&a.every(b=>b.duration>0.1))')
     p.click('#mode')
     p.click('#yes')
+    # Actual map clicks, including selection of a projected elevated tile.
+    def tile(x,y,lift=0):
+        px,py=p.evaluate('''([x,y,lift])=>{
+            let [a,b]=pos({x,y})
+            return [ox+a*sc*mag,oy+(b-lift)*sc*mag]
+        }''',[x,y,lift])
+        p.mouse.click(px,py)
+    p.keyboard.press('4')
+    assert p.is_disabled('#weapon') and '3/3' in p.inner_text('#weapon')
+    tile(4,11)
+    p.wait_for_function('!motion && high(people[3])',timeout=5000)
+    assert p.evaluate('people[3].ap===1')
+    tile(8,2,15)
+    assert p.evaluate('marked?.t===4')
+    p.wait_for_function('document.getElementById("label").innerText.includes("Kettenreaktion")',timeout=2000)
+    p.keyboard.press('Space')
+    p.wait_for_function('!motion')
+    assert p.evaluate('people[4].hp===1&&people[6].hp===6&&fires.length===2')
+    p.evaluate('startTurn()')
+    p.keyboard.press('4')
+    assert p.is_enabled('#weapon') and '2/3' in p.inner_text('#weapon')
+    p.keyboard.press('n')
+    p.wait_for_function('!motion')
+    assert p.evaluate('people[3].ap===1&&people[3].ammo===3')
+    p.click('#watch')
+    assert p.evaluate('people[3].watch')
+    p.keyboard.press('h')
+    assert p.evaluate('groundView')
+    p.evaluate('reset()')
+    p.keyboard.press('2')
+    p.click('#frag')
+    tile(7,5,21)
+    assert p.evaluate('aimTile?.x===7&&aimTile.y===5')
+    p.click('#hit')
+    p.wait_for_function('!motion')
+    assert p.evaluate('people[5].hp===4&&stock.frag===0')
+    p.keyboard.press('s')
+    tile(5,7,10)
+    p.keyboard.press('Space')
+    p.wait_for_function('!motion')
+    assert p.evaluate('clouds.length&&stock.smoke===0')
+    p.evaluate('reset()')
     # Advance simulated time for entire fights without waiting for each animation.
     for play, title in [(False,'Einsatz gescheitert'),(True,'Pier gesichert')]:
         result = p.evaluate("""play=>{
@@ -73,7 +115,7 @@ with sync_playwright() as pw:
         p.keyboard.press('4')
         if os.getenv('SNAPS'):
             p.screenshot(path=f'../qa{w}.png')
-        assert p.evaluate('''[...document.querySelectorAll('#actions button,.agent')].every(b=>{
+        assert p.evaluate('''[...document.querySelectorAll('#actions button,#skills button,.agent')].every(b=>{
            const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+.1
         })''')
     assert not errors, errors

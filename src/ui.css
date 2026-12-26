@@ -657,3 +657,165 @@ dialog section {
     font-size: 10px;
   }
 }
+#skills {
+  position: absolute;
+  top: 122px;
+  left: 2.4vw;
+  display: grid;
+  gap: 5px;
+}
+#skills button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  text-align: left;
+  font: 17px/1 hud;
+  padding: 8px 10px;
+  background: #081727f5;
+}
+#skills button:hover:not(:disabled),
+#skills button.on {
+  background: #124351;
+  border-color: var(--cyan);
+}
+#skills button.empty:not(:disabled) {
+  color: #ffb853;
+  border-color: #ffab3a;
+}
+#skills button:disabled {
+  opacity: 0.76;
+}
+#skills svg {
+  color: var(--cyan);
+  flex: none;
+}
+#skills #frag svg,
+#skills .empty svg {
+  color: var(--acid);
+}
+#skills kbd {
+  font: bold 12px monospace;
+  border: 1px solid #576d86;
+  color: #d4e5ff;
+  border-radius: 3px;
+  padding: 2px 4px;
+  margin-left: auto;
+}
+#skills span {
+  display: block;
+}
+#skills small {
+  font: 14px/1 hud;
+  color: #b1ccdf;
+  letter-spacing: 0.25px;
+}
+@media (max-width: 1100px), (max-height: 680px) {
+  #skills {
+    top: 114px;
+    left: 1.6vw;
+  }
+  #skills button {
+    font-size: 15px;
+    gap: 5px;
+    padding: 6px;
+  }
+  #skills kbd {
+    display: none;
+  }
+  #skills svg {
+    width: 16px;
+  }
+}
+@media (max-width: 900px), (max-height: 620px) {
+  #skills {
+    top: 87px;
+  }
+  #skills button {
+    font-size: 14px;
+  }
+  #skills small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 700px) and (min-height: 501px) {
+  #skills {
+    top: auto;
+    bottom: 122px;
+    left: 1%;
+    width: 98%;
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+  }
+  #skills button {
+    justify-content: center;
+    min-width: 19vw;
+    padding: 7px 4px;
+    text-align: center;
+    font-size: clamp(11px, 3.8vw, 15px);
+  }
+  #skills:not(.free) svg {
+    display: none;
+  }
+  #tips {
+    bottom: 171px;
+  }
+}
+@media (max-height: 500px) {
+  #skills {
+    top: 78px;
+    gap: 2px;
+  }
+  #skills button {
+    font-size: 13px;
+    padding: 4px 5px;
+  }
+  #skills small {
+    font-size: 11px;
+  }
+  #skills svg {
+    display: none;
+  }
+  #label {
+    font-size: 14px;
+  }
+}
+@media (min-width: 701px), (max-height: 500px) {
+  #skills {
+    grid-template-columns: repeat(2, auto);
+  }
+  #skills #watch {
+    grid-area: 1/1;
+  }
+  #skills #weapon {
+    grid-area: 2/1;
+  }
+  #skills.free #weapon {
+    grid-area: 1/1;
+  }
+  #skills button {
+    background: #071526;
+  }
+  #skills button:disabled {
+    opacity: 0.95;
+    color: #9eb4c6;
+  }
+  #zoom {
+    top: 18%;
+  }
+}
+@media (min-width: 701px) and (max-width: 900px), (max-height: 500px) {
+  #skills:not(.free) svg {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  #zoom {
+    top: 17%;
+    gap: 2px;
+  }
+  #zoom button {
+    height: 27px;
+  }
+}

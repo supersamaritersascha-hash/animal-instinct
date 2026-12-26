@@ -2,7 +2,7 @@ function point(x, y) {
   let a = (x - ox) / (sc * mag),
     b = (y - oy) / (sc * mag),
     u = people
-      .filter((v) => v.hp > 0)
+      .filter((v) => v.hp > 0 && (!groundView || !high(v)))
       .sort((a, b) => pos(b)[1] - pos(a)[1])
       .find((v) => {
         let [i, j] = pos(v);
@@ -13,10 +13,32 @@ function point(x, y) {
         );
       });
   if (u) return u;
+  if (!groundView)
+    for (const f of roofs.values()) {
+      const [i, j] = pos(f);
+      if (abs(a - i) / 56 + abs(b - j) / 24 < 1) return f;
+    }
+  if (!groundView)
+    for (const [x, y, i, j] of pier.ladders) {
+      const [px, py] = pos({ x, y });
+      if (abs(a - px - 28 * (i - x - j + y)) < 14 && b > py + 8 && b < py + 64)
+        return high(people[selected]) ? { x: i, y: j } : { x, y };
+    }
+  for (const o of props)
+    if (
+      destructible(o) &&
+      abs(a - o.a) < (o.t === 3 ? 24 : 17) &&
+      b >= o.b - 36 &&
+      b <= o.b + 6
+    )
+      return o;
   let f = {
     x: round((b / 24 + 11 + a / 56) / 2),
     y: round((b / 24 + 11 - a / 56) / 2),
   };
+  if (groundView && high(f)) return null;
+  const o = propAt(f.x, f.y);
+  if (destructible(o)) return o;
   return f.x >= 0 && f.x < 12 && f.y >= 0 && f.y < 12 ? f : null;
 }
 V.onpointerdown = (e) => {
@@ -51,8 +73,12 @@ onkeydown = (e) => {
   let k = e.key.toLowerCase(),
     id = {
       g: "grid",
-      w: "weapon",
-      n: "weapon",
+      h: "level",
+      w: training ? "weapon" : null,
+      o: "watch",
+      f: "frag",
+      s: "smoke",
+      n: training ? null : "weapon",
       e: "end",
       r: "reset",
       c: "center",
@@ -61,8 +87,16 @@ onkeydown = (e) => {
       "-": "minus",
       "?": "help",
     }[k];
+  if (k === "n" && !busy()) {
+    const u = people[selected];
+    if (training) return tip("Training · Unbegrenzte Munition");
+    if (u.w < 2) return tip("Nur Bruno und Viktor haben ein Magazin");
+    if (u.ammo === capacity[u.w])
+      return tip("Magazin voll · " + u.ammo + "/" + capacity[u.w]);
+  }
   if (k === "escape") {
-    marked = null;
+    cancelAim();
+    until = 0;
     cards();
     return;
   }

@@ -8,8 +8,12 @@ Mit Node.js 22 oder neuer im Projektordner `npm test` ausführen. Der Befehl erz
 
 Agent mit 1–4 auswählen. Ein Klick auf ein Feld bewegt ihn sofort. Türkis kostet einen Aktionspunkt, Gold zwei. Ein Klick auf einen Gegner zeigt Trefferchancen, Schaden und Kosten. Ein zweiter Klick bestätigt, Esc bricht ab. Die Leertaste visiert automatisch ein erreichbares Ziel an oder bestätigt den gewählten Angriff.
 
-- N lädt für einen AP nach. E beendet den Teamzug. G zeigt das Raster, C die Übersicht und R öffnet den Neustart.
-- Im Training wechselt W die Waffe. Angriffe erfolgen direkt.
+- Bei Bruno und Viktor zeigt der Nachladeknopf den Magazinstand. N lädt für einen AP nach, auch bei halbvollem Magazin. Ein Schuss beendet den Agentenzug. E beendet den Teamzug. G zeigt das Raster, C die Übersicht und R öffnet den Neustart.
+- O aktiviert Feuerüberwachung und beendet den Agentenzug. Ein Auge markiert die Wache. Der erste laufende Gegner in Sicht und Reichweite löst einen Schuss aus.
+- F wählt die Splittergranate und S die Rauchgranate. Je eine pro Team und Gefecht. Ziel anklicken und Wurf bestätigen. Die Vorschau warnt auch vor eigenen Treffern.
+- Dächer mit gelben Leitern sind begehbar. Klicke das Dach an. H blendet die Dächer aus, damit du Felder dahinter auswählen kannst.
+- Kisten und rote Fässer sind direkt angreifbar. Fässer explodieren und hinterlassen Feuer.
+- Im Training wechselt W die Waffe. Angriffe erfolgen direkt mit unbegrenzter Munition. Granaten, Feuerüberwachung und Nachladen gibt es nur im Gefecht.
 - Das Protokoll oben rechts listet die Angriffe und den tatsächlich verursachten Schaden auf.
 
 ## Orientierung
@@ -17,13 +21,14 @@ Agent mit 1–4 auswählen. Ein Klick auf ein Feld bewegt ihn sofort. Türkis ko
 - `src/main.js` lädt die Grafiken und startet das Spiel. Die Dateien in `src/render` zeichnen Pier, Figuren und Effekte.
 - `src/combat` enthält Wegsuche und Aktionen. Derzeit teilen sich die meisten Skripte einen Zustand in `src/state.js`. Die Ladereihenfolge steht in `build.js`.
 - `maps/pier09.json` enthält Startfelder, Hindernisse und Lampen. In `data/catalog.json` stehen die Namen und Waffentexte. Die Reihenfolge entspricht den IDs in der Spiellogik.
-- `assets` enthält die Hafenansicht, zwei Figurenbögen, neun geschnittene WAV-Effekte und die Schriften Barlow Condensed mit OFL-Lizenz.
+- `assets` enthält die Hafenansicht, zwei Figurenbögen, zehn WAV-Effekte und die Schriften Barlow Condensed mit OFL-Lizenz.
 - [Spielkonzept und nächste Schritte](docs/Design.md)
 
 Der optionale Browsertest läuft nach dem Build mit Python, Playwright und Chromium über `python tests/browser.py`. Die Umgebungsvariable CHROMIUM kann auf einen vorhandenen Browser zeigen.
 
 ## Versionen
 
+- v0.3.0 bringt vier begehbare Containerdächer, Leitern, Reaktionsfeuer, zerstörbare Deckung, Kettenreaktionen, Feuer, Splitter und Rauch. Die Aktionsleiste zeigt die Nachladekosten. Die Figuren haben kürzere Oberarme und sichtbare Schulterpolster.
 - v0.2.1 ergänzt Rückenansichten beim Schießen, kompaktere Armhaltungen, vier Stiefelgeräusche und animierte Deckung mit Schilden.
 - v0.2.0 ergänzt das erste Rundengefecht, vier Gegnerprofile, neue Oberkörper und Waffengeräusche.
 

@@ -22,13 +22,21 @@ Als Sekundärausrüstung sind Pistole, Messer, Sanitätsausrüstung, Drohne, Sch
 
 Finn läuft fünf, alle anderen Agenten vier Schritte pro AP. Nahkampf kostet zusätzlich einen AP, trifft sicher und kann bei zwei AP in direkter Nachbarschaft wiederholt werden. Die Schrotflinte fasst zwei Ladungen, das Gewehr drei Salven. Nachladen kostet einen AP. Jeder Schuss oder Feuerstoß verbraucht alle verbliebenen AP. Jeder der drei Treffer eines Feuerstoßes wird einzeln gewürfelt.
 
-Kisten und Fässer geben auf der zugewandten Seite 22 Prozentpunkte Deckung. Die Gegenstände sind in dieser Phase unzerstörbar. Container unterbrechen die direkte Sichtlinie. An einer Ecke mit freier Sicht können sie die Trefferchance um 40 Prozentpunkte senken.
+Kisten und Fässer geben auf der zugewandten Seite 22 Prozentpunkte Deckung. Ein Treffer zerstört sie und entfernt ihren Deckungsbonus. Container unterbrechen die direkte Sichtlinie. An einer Ecke mit freier Sicht können sie die Trefferchance um 40 Prozentpunkte senken.
 
 Ein halber Schild zeigt die Hocke an niedriger Deckung, ein voller die angelehnte Haltung am Container. Die Markierungen an den Feldkanten zeigen die geschützten Seiten. Beim Anvisieren mit einer Schusswaffe zeigt das Zielsymbol die tatsächliche Wirkung aus Schussrichtung. Ein durchgestrichener Schild kennzeichnet eine offene Flanke. Beim Angriff richtet sich die Figur auf, anschließend kehrt sie in die Deckung zurück. Blickrichtung der Figur und Beleuchtung sind rein visuell.
 
-## Weitere Meilensteine
+## Phase 3 · Testwerte für v0.3.0
 
-- v0.3 bringt Sichtlinien über mehrere Ebenen, Leitern, Reaktionsfeuer, zerstörbare Deckung und explosive Fässer.
+- Vier Containerdächer mit fünf gelben Leitern. Wechsel zwischen Dach und Boden sind nur an einer Leiter möglich. Ein Leiterabschnitt zählt als Schritt. Ein Schlag kann das Ziel von der Kante werfen und 3 zusätzliche LP kosten.
+- Schusslinien berücksichtigen die Höhe. Von oben gibt es 15 Prozentpunkte Bonus gegen Bodenziele. Die Trefferchance bleibt auf 98 % begrenzt. Auf dem Dach gibt es keine Deckung durch Kisten am Boden.
+- Feuerüberwachung verbraucht alle übrigen AP. Bis zum nächsten Teamzug löst der erste sichtbare gegnerische Schritt in Reichweite einen Fernangriff mit 15 Prozentpunkten Abzug aus. Munition wird erst beim Schuss verbraucht. Überlebt das Ziel, setzt es seine Aktion fort.
+- Eine Splittergranate und eine Rauchgranate pro Gefecht für das ganze Team. Würfe kosten je einen AP, reichen sechs Felder weit und wirken in einem 3 × 3 Felder großen Bereich auf derselben Ebene. Rauch blockiert Schüsse beider Seiten bis zur nächsten Spielerrunde.
+- Splitter verursachen 4 Schaden, explodierende Fässer 6. Benachbarte Fässer können eine Kettenreaktion auslösen. Pro Figur zählt nur der höchste Einzelschaden. Auch eigene Agenten und Kisten werden getroffen. Der Brand auf einem Fassfeld kostet beim Betreten 2 LP und erlischt nach der folgenden Syndikatsphase.
+
+Zum Testen in Runde 1 Viktor auf das rote Dach links unten schicken. Von dort auf das untere der beiden roten Fässer zwischen Ratte und Keiler schießen, um beide zur Explosion zu bringen. In einem zweiten Durchgang stattdessen Feuerüberwachung aktivieren und das Protokoll nach der Gegnerphase ansehen.
+
+## Weitere Meilensteine
 - v0.4 ergänzt die zufälligen Klassen, Perks und Waffenvarianten.
 - v0.5 verbindet Missionen über eine verzweigte Karte mit Beute, Händlern, Verletzungen und Speicherständen.
 - v0.6 bis v0.9 erweitern Bosse, Kartenmodule, Effekte und Balancing. Vor v1.0 soll ein kompletter Durchlauf einschließlich Speichern und Laden getestet sein.

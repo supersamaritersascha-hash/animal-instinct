@@ -55,6 +55,7 @@ function frame(now) {
   );
   c.scale(k, k);
   c.drawImage(ground, -750, -390);
+  drawTerrain();
   hot = mouse && !drag && !busy() ? point(...mouse) : null;
   if (grid)
     for (let i = 0; i < 12; i++)
@@ -65,21 +66,24 @@ function frame(now) {
   let note = "",
     u = people[selected];
   V.style.cursor = drag ? "grabbing" : hot?.i != null ? "pointer" : "crosshair";
-  if (!busy() && !training)
+  if (!busy() && !training && !mode)
     for (const f of reach) {
+      if (groundView && high(f)) continue;
       let [x, y] = pos(f);
       tile(f.cost === 1 ? "#1ae4d628" : "#ffc23718", x, y, 0.95);
       if (f.cost === 1) oval("#53e6dc93", x, y, 3, 1.5);
       else rect("#ffd45d90", x - 2, y - 1, 4, 2);
     }
-  const focus = marked || hot;
-  if (focus && !busy()) {
+  const focus = aimTile || marked || hot;
+  if (mode) note = grenadePreview(u, focus);
+  else if (focus && !busy()) {
     let [x, y] = pos(focus);
     if (focus.i < 4)
       note = names[focus.i] + " · " + weapons[focus.w] + coverInfo(focus);
     else {
       const q = plan(u, focus),
         color = q.error ? red : q.target ? yellow : cyan;
+      if (q.object && focus.t === 4) blastPreview(focus, "barrel");
       tile(q.error ? "#fa455136" : "#ffdc753a", x, y, 0.97);
       line(color, 2, x - 54, y, x, y - 23, x + 54, y, x, y + 23, x - 54, y);
       for (const f of q.p || []) {
@@ -112,7 +116,12 @@ function frame(now) {
         c.setLineDash([]);
       }
       if (!training) {
-        note = describe(q) + (marked ? " · Ziel erneut anklicken" : "");
+        note =
+          (q.target && q.p.some(burning)
+            ? "Weg durch Feuer! −2 LP pro Feld · "
+            : "") +
+          describe(q) +
+          (marked ? " · Ziel erneut anklicken" : "");
         if (!q.error && !q.target && q.cost < u.ap) {
           const future = { ...u, x: focus.x, y: focus.y, ap: u.ap - q.cost };
           const shots = living(false).filter((v) => !plan(future, v).error);
@@ -130,10 +139,12 @@ function frame(now) {
       if (!q.error && !q.target) note += coverInfo(focus);
     }
   }
+  if (!busy() && !training && !mode && !note && u.w > 1 && !u.ammo)
+    note = "Magazin leer · N zum Nachladen · 1 AP";
   let msg = now < until && !marked ? notice : note;
   if ($("label").textContent !== msg) $("label").textContent = msg;
   for (let v of people) {
-    if (!v.hp) continue;
+    if (!v.hp || (groundView && high(v))) continue;
     let [x, y] = pos(v);
     if (!moving(v)) drawEdges(v, v.i < 4 ? cyan : red);
     oval("#040d1cb3", x, y + 1, 29, 11);
@@ -150,6 +161,7 @@ function frame(now) {
     }
   }
   let items = props
+    .filter((o) => !(o.t <= 2 && high(o)))
     .concat(
       people
         .filter((v) => v.hp || v.down < 1)
@@ -157,8 +169,12 @@ function frame(now) {
     )
     .sort((a, b) => a.z - b.z);
   for (let o of items)
-    if (o.v) sprite(o.v);
-    else {
+    if (o.v) {
+      c.save();
+      if (groundView && high(o.v)) c.globalAlpha = 0.25;
+      sprite(o.v);
+      c.restore();
+    } else {
       c.save();
       if (
         people.some((v) => {
@@ -177,7 +193,7 @@ function frame(now) {
     }
   effects();
   for (let v of people) {
-    if (!v.hp) continue;
+    if (!v.hp || (groundView && high(v))) continue;
     let [x, y] = pos(v),
       sel = v === (phase === "enemy" ? activeAI : u);
     y -= [97, 92, 99, 94, 77, 82, 96, 92][v.i];
@@ -191,6 +207,7 @@ function frame(now) {
     }
     let col = sel ? yellow : v.i < 4 ? cyan : red;
     if (!training) {
+      statusIcon(v, x - 38, y);
       const bar = 44;
       rect(ink, x - 24, y - 5, 48, 10);
       rect("#402638", x - 22, y - 3, bar, 6);
