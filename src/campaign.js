@@ -171,14 +171,17 @@ function beginRun(
   roster,
   assist = false,
   picks = roster.map((a) => offerPerks(a)[0]),
+  stage = 0,
 ) {
   run = {
     format: 2,
     assist,
-    stage: 0,
+    stage,
     van: false,
     squad: roster.map((a, i) => {
       const agent = { ...a, perks: [picks[i]] };
+      for (let j = 0; j < stage; j++)
+        agent.perks.push(offerPerks(agent)[j + 1]);
       agent.life = a.hp + (bonuses(agent).hp || 0);
       return agent;
     }),
@@ -267,7 +270,7 @@ function finishMission(win) {
   run.picks = team.map(() => null);
   run.offers = team.map((a, i) => {
     const u = people[i];
-    a.life = u.hp ? Math.ceil((u.hp + u.maxHp) / 2) : Math.ceil(u.maxHp / 4);
+    a.life = u.maxHp;
     return offerPerks(a);
   });
   checkpoint();
@@ -278,7 +281,7 @@ function showVan() {
   dlg.oncancel = (e) => e.preventDefault();
   dlg.innerHTML = `<div id="van"><div class="dash"><small>GREEN VENOM &nbsp; / &nbsp; EINSATZVAN &nbsp; / &nbsp; 0${n} ABGESCHLOSSEN</small><h2>${missions[n - 1][0]} gesichert</h2>
  <div>${run.rounds} Runden &nbsp; · &nbsp; ${run.kills} Gegner besiegt &nbsp; · &nbsp; ${run.loot}/2 Kisten &nbsp; · &nbsp; <em>+100 EP pro Agent</em></div></div>
- <div class="briefLine">Stufe ${n + 1} erreicht · ${100 * n} EP. Wähle je einen Perk. Das Team regeneriert die Hälfte der fehlenden LP, ausgefallene Agenten starten mit 25 %.</div>
+ <div class="briefLine">Stufe ${n + 1} erreicht · ${100 * n} EP. Wähle je einen Perk. Alle vier Agenten sind vollständig geheilt.</div>
  <div id="offerGrid"></div>
  <div class="briefLine"><em>0${n + 1} / ${missions[n][0]}</em> &nbsp; ${missions[n][1]}</div>
  <div class="briefFoot"><button id="backup">Spielstand exportieren</button><span id="saveState"></span><button id="travel">Weiter →</button></div></div>`;
@@ -327,9 +330,8 @@ function showVan() {
   $("backup").onclick = saveFile;
   $("travel").onclick = () => {
     team.forEach((a, i) => {
-      const hp = bonuses(a).hp || 0;
       a.perks.push(run.picks[i]);
-      a.life += (bonuses(a).hp || 0) - hp;
+      a.life = a.hp + (bonuses(a).hp || 0);
     });
     run = {
       format: run.format,

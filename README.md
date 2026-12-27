@@ -2,6 +2,15 @@
 
 Isometrisches Taktikspiel im Browser. „Kampagne starten“ beginnt Operation Green Venom. Das Terminal Ost und der klassische Pier bleiben einzeln spielbar. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
 
+## Version 0.6.8
+
+- Das Menü unter den vier Agenten legt die Startmission fest. Bei einem späteren Einstieg erhält jeder Agent zusätzlich zum gewählten Startperk je einen zufälligen Perk für die übersprungenen Aufstiege. Auch ein Direkteinstieg ersetzt den Kontrollpunkt.
+- Im Einsatzvan regeneriert das gesamte Team alle LP. Das gilt auch für ausgefallene Agenten.
+- Für einen Absprung ein freies Bodenfeld direkt neben dem Dach oder Container wählen. Beim Aufstieg sucht das Team eine Leiter. Rückseitige Leitern werden ausgeblendet.
+- Beim Zielen mit einer Schusswaffe oder Pistole prüft das Spiel automatisch freie Seitenfelder neben der Volldeckung. Der Agent kehrt nach dem Schuss zurück. Das gilt auch für Gegner. Flammenwerfer und Granatwerfer bleiben ausgenommen.
+- Die Aktionsleiste enthält Bewegung, Angriff, Ausrüstung, Nachladen, Feuerschutz und Granaten. Mit F oder S eine Granate auswählen, den Wirkungsbereich prüfen und den Wurf per zweitem Klick bestätigen.
+- Der Browser-Test `python tests/entry.py` prüft Direkteinstieg, Granatenansicht und Heilung.
+
 ## Phase 6 · Stadt, Gewächshaus und Hafen
 
 Pro Agent wird beim Rekrutieren genau einer von drei Startperks gewählt. Die Kampagne beginnt nach dem vierten Häkchen mit dem gelben Startknopf.

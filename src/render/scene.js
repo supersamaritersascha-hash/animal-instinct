@@ -33,6 +33,134 @@ function drawEdges(v, col) {
     }
   }
 }
+
+let lastTargetHUD = "";
+function showTargetHUD(u, v, q, kind = null, detail = "") {
+  const box = $("targetHUD");
+  if (!v || !q || dlg.open || busy()) {
+    if (!box.hidden) box.hidden = true;
+    lastTargetHUD = "";
+    return false;
+  }
+  const isMarked = !!(marked || aimTile);
+  const title =
+    v.i != null
+      ? (names[v.i] || "Ziel") +
+        (v.hp != null && !destructible(v) ? " · " + v.hp + " LP" : "")
+      : "Zielfeld";
+  const weapon =
+    kind === "kit" ? kitStats(u)[0] : kind ? gear[kind] : weapons[u.w];
+  const chance = q.error
+    ? null
+    : kind === "kit"
+      ? u.kit === 1
+        ? q.chance
+        : 100
+      : kind
+        ? 100
+        : q.chance;
+  const cost = q.error
+    ? null
+    : training
+      ? 0
+      : kind
+        ? 1
+        : ends(u.w)
+          ? u.ap
+          : q.cost;
+  const turnEnd = !kind && !training && !q.error && ends(u.w);
+  const chanceLabel =
+    kind && (kind !== "kit" || u.kit !== 1)
+      ? "WIRKUNG"
+      : q.hits > 1
+        ? "TREFFER / SCHUSS"
+        : "TREFFERCHANCE";
+  const chanceText = chance == null ? "—" : chance + "%";
+  const apNote = q.error
+    ? "Aktion nicht möglich"
+    : training
+      ? "Freies Training"
+      : turnEnd
+        ? "Alle übrigen AP · Zug endet"
+        : u.ap - cost + " AP danach";
+  let details = q.error ? q.error : detail || describe(q);
+  if (!q.error && !kind && q.target && !q.area && !q.object) {
+    details = details
+      .replace(names[v.i] + " · " + v.hp + " LP  |  ", "")
+      .replace(" · " + chance + " %" + (q.hits > 1 ? " je Treffer" : ""), "")
+      .replace(/  \|  \d+ AP(?: · Zug endet)?$/, "");
+  }
+  if (!q.error && kind) {
+    details = details
+      .replace(weapon + " · 1 AP · ", "")
+      .replace(weapon + " · ", "")
+      .replace(/ · (?:1 AP|Wurf bestätigen|Ziel wählen|Bestätigen)(?=$)/g, "");
+  }
+  const instruction = q.error
+    ? "Wähle ein anderes Ziel"
+    : training && !kind
+      ? "Klicken · Angriff"
+      : isMarked
+        ? "Leertaste / gelbe Aktion bestätigen"
+        : "Klicken · Ziel auswählen";
+  const status = q.peek
+    ? "AUS DER DECKUNG"
+    : q.error
+      ? "ZIEL BLOCKIERT"
+      : isMarked
+        ? "ZIEL ERFASST"
+        : "ZIELVORSCHAU";
+  const signature = JSON.stringify([
+    title,
+    weapon,
+    chance,
+    chanceLabel,
+    chanceText,
+    cost,
+    apNote,
+    details,
+    instruction,
+    status,
+  ]);
+  if (signature !== lastTargetHUD || box.hidden) {
+    lastTargetHUD = signature;
+    box.hidden = false;
+    box.classList.toggle("is-invalid", !!q.error);
+    box.classList.toggle("is-marked", isMarked);
+    $("thStatus").textContent = status;
+    $("thTitle").textContent = title;
+    $("thWeapon").textContent = weapon;
+    $("thChanceLabel").textContent = chanceLabel;
+    $("thChance").textContent = chanceText;
+    $("thFill").style.width = (Number.isFinite(chance) ? chance : 0) + "%";
+    $("thFill").style.background =
+      chance == null
+        ? "#476075"
+        : chance >= 80
+          ? "#55e7b5"
+          : chance >= 50
+            ? "#ffd047"
+            : "#ff8b67";
+    $("thChance").style.color =
+      chance == null
+        ? "#a3b1bf"
+        : chance >= 80
+          ? "#55e7b5"
+          : chance >= 50
+            ? "#ffd047"
+            : "#ff8b67";
+    $("thCost").textContent = cost == null ? "—" : cost + " AP";
+    $("thAPNote").textContent = apNote;
+    $("thDetail").textContent = details;
+    $("thDetail").classList.toggle(
+      "warning",
+      details.includes("ACHTUNG") || details.includes("Feuer"),
+    );
+    $("thInstruction").textContent = instruction;
+  }
+  return true;
+}
+
 let last = 0;
 function frame(now) {
   let dt = min(0.05, (now - last) / 1000);
@@ -90,15 +218,21 @@ function frame(now) {
       else rect("#ffd45d90", x - 2, y - 1, 4, 2);
     }
   const focus = aimTile || marked || hot;
-  if (mode === "kit") note = kitPreview(u, focus);
-  else if (mode) note = grenadePreview(u, focus);
-  else if (focus && !busy()) {
+  let targetHUDShown = false;
+  if (mode === "kit") {
+    note = kitPreview(u, focus);
+    if (focus && !busy())
+      targetHUDShown = showTargetHUD(u, focus, kitPlan(u, focus), "kit", note);
+  } else if (mode) {
+    note = grenadePreview(u, focus);
+  } else if (focus && !busy()) {
     let [x, y] = pos(focus);
     if (focus.i < 4)
       note = names[focus.i] + " · " + weapons[focus.w] + coverInfo(focus);
     else {
       const q = plan(u, focus),
         color = q.error ? red : q.target ? yellow : cyan;
+      if (focus.i >= 4) targetHUDShown = showTargetHUD(u, focus, q);
       if (q.area) {
         if (u.w === 7) {
           blastPreview(focus, "launcher");
@@ -170,7 +304,8 @@ function frame(now) {
   }
   if (!busy() && !training && !mode && !note && u.w > 1 && !u.ammo)
     note = "Magazin leer · N zum Nachladen · 1 AP";
-  let msg = now < until && !marked ? notice : note;
+  if (!targetHUDShown) showTargetHUD(u, null, null);
+  let msg = now < until && !marked ? notice : targetHUDShown ? "" : note;
   if ($("label").textContent !== msg) $("label").textContent = msg;
   for (let v of people) {
     if (!v.hp || !onDisplay(v)) continue;

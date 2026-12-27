@@ -70,7 +70,31 @@ function obstruction(a, b) {
 function lineBlocked(a, b) {
   return !!obstruction(a, b);
 }
+// A corner shot needs a free shoulder tile, an open corner and an unobstructed ray.
+function cornerShot(u, b) {
+  if (high(u) || clouds.some((f) => sameTile(f, u))) return null;
+  for (const e of edges(u)) {
+    if (e.value !== 40 || (b.x - u.x) * e.dx + (b.y - u.y) * e.dy <= 0)
+      continue;
+    for (const sign of [-1, 1]) {
+      const f = { x: u.x + sign * e.dy, y: u.y - sign * e.dx };
+      const ahead = { x: f.x + e.dx, y: f.y + e.dy };
+      if (
+        blocked(f.x, f.y) ||
+        high(f) ||
+        roomAt(f) !== roomAt(u) ||
+        !passage(u, f)
+      )
+        continue;
+      if (high(ahead) || propAt(ahead.x, ahead.y)?.t <= 2 || !passage(f, ahead))
+        continue;
+      if (!obstruction(f, b)) return f;
+    }
+  }
+  return null;
+}
 function plan(u, b) {
+  let peek = null;
   const target = b.i != null,
     gun = u.w >= 2,
     free = training;
@@ -84,14 +108,15 @@ function plan(u, b) {
       u.w === 7
         ? wallTrace(u, b) && "Gebäude versperrt die Sicht"
         : obstruction(u, b);
-    if (error) return { error };
+    if (error && u.w !== 7 && u.w !== 9) peek = cornerShot(u, b);
+    if (error && !peek) return { error };
   }
   let p = target && gun ? [] : path(u, b, target);
   if (!p || (!target && !p.length)) return { error: "Weg versperrt" };
   let cost = Math.ceil(p.length / u.pace) + (target ? 1 : 0);
   if (!free && cost > u.ap)
     return { error: cost + " AP nötig · noch " + u.ap + " AP" };
-  let q = { u, p, cost, target: target ? b : null };
+  let q = { u, p, cost, peek, target: target ? b : null };
   if (!target) return q;
   const d = dist(u, b);
   const instinct =
@@ -130,7 +155,9 @@ function plan(u, b) {
     return { ...q, chance: 100, hits: 1, damage: 1, object: true };
   const bonus = gun && high(u) && !high(b) ? 15 : 0;
   const armor =
-      gun && !perk(u, "pierce") && !b.tagged && u.w !== 8 ? cover(u, b) : 0,
+      gun && !perk(u, "pierce") && !b.tagged && u.w !== 8
+        ? cover(peek || u, b)
+        : 0,
     penalty = perk(u, "steady")
       ? 0
       : u.w === 4 && d < 4
@@ -193,11 +220,13 @@ function describe(q) {
   if (q.error) return q.error;
   if (!q.target)
     return (
-      (high(q.p.at(-1))
-        ? "Hochposition · Höhe +15 %"
-        : q.cost > 1
-          ? "Sprint"
-          : "Laufen") +
+      (q.p.some((f, i) => !high(f) && high(q.p[i - 1] || q.u))
+        ? "Absprung"
+        : high(q.p.at(-1))
+          ? "Hochposition · Höhe +15 %"
+          : q.cost > 1
+            ? "Sprint"
+            : "Laufen") +
       " · " +
       q.cost +
       " AP" +

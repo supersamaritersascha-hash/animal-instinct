@@ -158,7 +158,7 @@ $("weapon").onclick = () => {
 };
 $("hit").innerHTML =
   icon("M12 4A8 8 0 1 0 12.01 4M12 1V7M12 17V23M1 12H7M17 12H23M12 12H12.1") +
-  "<span>ANGRIFF</span>";
+  '<span>ANGRIFF</span><small id="hitDetail">Ziel wählen</small><kbd>␣</kbd>';
 $("hit").onclick = () => {
   if (busy()) return;
   if (mode) return command(aimTile);
@@ -178,6 +178,25 @@ $("hit").onclick = () => {
       : "Kein Ziel erreichbar · Bewege dich näher heran",
   );
 };
+$("move").innerHTML = skillLabel(
+  "M4 20L9 15L13 19L20 12M14 12H20V18M4 4H11V11H4Z",
+  "Bewegen",
+  "Esc",
+  "Feld wählen",
+);
+$("move").onclick = () => {
+  if (busy()) return;
+  cancelAim();
+  until = 0;
+  cards();
+  tip("Bewegen · Zielfeld wählen", 850);
+};
+$("end").innerHTML = skillLabel(
+  "M3 12H19M13 6L19 12L13 18M22 4V20",
+  "Zug beenden",
+  "E",
+  "Nächste Runde",
+);
 $("end").onclick = endTurn;
 $("mode").onclick = () => confirmReset(!training);
 function confirmReset(free) {
@@ -241,36 +260,62 @@ function refreshActions() {
   const u = people[selected],
     gun = u.w >= 2;
   refreshGear(u);
-  $("weapon").hidden = !training && !gun;
+  $("weapon").hidden = false;
   $("weapon").innerHTML = training
     ? swapHtml
     : skillLabel(
         "M4 10A8 8 0 1 1 5 17M4 4V10H10",
         "Nachladen",
         "N",
-        u.ammo + "/" + maxClip(u) + " · 1 AP",
+        gun ? u.ammo + "/" + maxClip(u) + " · 1 AP" : "Keine Fernwaffe",
       );
   $("weapon").classList.toggle("empty", !training && gun && !u.ammo);
-  $("watch").hidden = training || !canWatch(u.w);
-  $("watch").disabled = busy() || !u.ap || !u.ammo;
+  $("watch").hidden = false;
+  $("watch").disabled =
+    busy() || training || !canWatch(u.w) || !u.ap || !u.ammo;
+  $("watch").innerHTML = skillLabel(
+    "M2 12Q12 -3 22 12Q12 27 2 12ZM8 12A4 4 0 1 0 16 12A4 4 0 1 0 8 12",
+    "Feuerschutz",
+    "O",
+    training
+      ? "Nur im Gefecht"
+      : u.watch
+        ? "Aktiv"
+        : !canWatch(u.w)
+          ? "Nicht verfügbar"
+          : u.ap + " AP · Zug endet",
+  );
+  $("watch").title =
+    "Feuerüberwachung (O) · Reaktionsfeuer, verbraucht alle übrigen AP";
+  $("watch").classList.toggle("on", !!u.watch);
+  $("move").disabled = busy() || (!training && !u.ap);
+  $("move").classList.toggle(
+    "on",
+    !mode && !marked && !busy() && (training || u.ap > 0),
+  );
+  $("move").setAttribute("aria-pressed", String(!mode && !marked));
   $("skills").classList.toggle("free", training);
   for (const kind of ["frag", "smoke"]) {
     const b = $(kind);
-    b.hidden = training;
-    b.disabled = busy() || !u.ap || !stock[kind];
+    b.hidden = false;
+    b.disabled = busy() || training || !u.ap || !stock[kind];
     b.classList.toggle("on", kind === mode);
     b.innerHTML = skillLabel(
       kind === "frag"
         ? "M9 6V3H15L20 9M9 6H15V8A7 7 0 1 1 9 8ZM6 13H18M6 17H18M12 9V21"
         : "M4 18H20M8 14Q1 12 6 8Q6 2 12 5Q17 2 18 8Q24 12 16 14ZM7 21H17",
-      kind === "frag" ? "Splitter" : "Rauch",
+      kind === "frag" ? "Splittergranate" : "Rauchgranate",
       kind === "frag" ? "F" : "S",
-      stock[kind] ? "1× · 1 AP" : "Verbraucht",
+      training
+        ? "Nur im Gefecht"
+        : stock[kind]
+          ? stock[kind] + "× · 1 AP"
+          : "Verbraucht",
     );
   }
   $("weapon").title = training ? "Waffe wechseln (W)" : "Nachladen · 1 AP (N)";
   $("weapon").disabled =
-    busy() || (!training && (!u.ap || u.ammo === maxClip(u)));
+    busy() || (!training && (!gun || !u.ap || u.ammo >= maxClip(u)));
   $("hit").disabled = busy() || (!!mode && !aimTile) || (!training && !u.ap);
   $("hit").querySelector("span").textContent = mode
     ? mode === "kit"
@@ -286,9 +331,19 @@ function refreshActions() {
     : marked
       ? "Angriff bestätigen (Leertaste)"
       : "Nächstes Ziel (Leertaste)";
+  $("hitDetail").textContent = mode
+    ? aimTile
+      ? "Bestätigen"
+      : "Ziel wählen"
+    : marked
+      ? "Bestätigen"
+      : training
+        ? "Freies Training"
+        : "Ziel wählen";
+  $("hit").classList.toggle("ready", !!(aimTile || marked));
   $("log").hidden = training;
-  $("end").hidden = training;
-  $("end").disabled = busy();
+  $("end").hidden = false;
+  $("end").disabled = busy() || training;
   $("mode").textContent = training ? "Gefecht" : "Training";
   $("turn").innerHTML = training
     ? "FREIES TRAINING"

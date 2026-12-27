@@ -24,20 +24,19 @@
     </header>
     <div id="mission" hidden><button id="goal" title="Ziel zeigen"></button><button id="interact"></button></div><div id="turn"></div>
     <div id="zoom"></div>
-    <div id="skills">
+    <footer>
+      <div id="panel">
+        <div id="squad"></div>
+        <div id="actions" role="group" aria-label="Aktionsleiste"><button id="move" title="Zielmodus beenden und auf ein Feld klicken"></button>
+          <button
+            id="hit"
+            title="Nächstes Ziel angreifen (Leertaste)"
+          ></button><button id="kit"></button><div id="skills">
       <button id="weapon" title="Primärwaffe wechseln (W)"></button>
       <button id="watch" title="Feuerüberwachung · Schießt einmal auf einen laufenden Feind (O)"></button>
       <button id="frag" title="Splittergranate · 4 Schaden · 1 AP (F)"></button>
       <button id="smoke" title="Rauchgranate · Sichtschutz · 1 AP (S)"></button>
-    </div>
-    <footer>
-      <div id="panel">
-        <div id="squad"></div>
-        <div id="actions"><button id="kit"></button>
-          <button
-            id="hit"
-            title="Nächstes Ziel angreifen (Leertaste)"
-          ></button><button id="end" title="Zug beenden (E)">Zug beenden</button>
+    </div><button id="end" title="Zug beenden (E)">Zug beenden</button>
         </div>
       </div>
       <div id="hints">
@@ -49,6 +48,11 @@
       </div>
     </footer>
     <div id="tips"><div id="label"></div></div>
+    <aside id="targetHUD" aria-label="Zielvorschau" hidden>
+      <div class="th-top"><div class="th-kicker" id="thStatus"></div><div id="thTitle"></div><div id="thWeapon"></div></div>
+      <div class="th-metrics"><div class="th-chance"><small id="thChanceLabel">TREFFERCHANCE</small><strong id="thChance"></strong><div class="th-track"><i id="thFill"></i></div></div><div class="th-ap"><small>AKTIONSKOSTEN</small><strong id="thCost"></strong><div id="thAPNote"></div></div></div>
+      <div id="thDetail"></div><div id="thInstruction"></div>
+    </aside>
     <dialog id="modal"></dialog>
     <script>
       @@game

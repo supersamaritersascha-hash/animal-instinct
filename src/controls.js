@@ -21,7 +21,8 @@ function point(x, y) {
     }
   if (!groundView)
     for (const [x, y, i, j] of pier.ladders) {
-      const { lx, ly, slope } = ladderScreen(x, y, i, j);
+      const { lx, ly, slope, visible } = ladderScreen(x, y, i, j);
+      if (!visible) continue;
       if (
         abs(a - lx) < 14 &&
         b - ly - (a - lx) * slope > -8 &&

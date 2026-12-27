@@ -725,3 +725,20 @@ test("Explosionen öffnen Fenster, ein Neustart stellt die Scheibe wieder her", 
   assert.ok(g(`destroy({},a,"frag");canStep(a,b)&&!cover(a,b)`));
   assert.ok(g(`reset();!canStep(a,b)&&cover(a,b)===22`));
 });
+test("Schuss um die Ecke nur bei freier Seite und Sichtlinie", () => {
+  const g = match();
+  g(`props=[{x:5,y:5,t:1,w:1,d:3}];const a=people[0],b=people[4];
+ Object.assign(a,{x:4,y:5,w:3,ap:2,ammo:4});
+ Object.assign(b,{x:8,y:4});`);
+  assert.ok(g("lineBlocked(a,b)&&plan(a,b).peek?.y===4"));
+  assert.ok(g("people[1].x=4;people[1].y=4;!!plan(a,b).error"));
+  assert.ok(g("people[1].y=2;a.y=6;!!plan(a,b).error"));
+});
+test("Absprung ohne Leiter ist nur abwärts möglich", () => {
+  const g = match();
+  assert.ok(
+    g(
+      "const a={x:4,y:11},b={x:4,y:10};high(a)&&!high(b)&&canStep(a,b)&&!canStep(b,a)",
+    ),
+  );
+});

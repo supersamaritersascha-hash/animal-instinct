@@ -38,10 +38,17 @@ function sprite(u) {
       motion?.u === u
         ? motion
         : pistolPreview
-          ? { kit: 1, p: [], t: 0.23 * u.raise, v: aimTile }
+          ? {
+              kit: 1,
+              peek: kitPlan(u, aimTile).peek,
+              p: [],
+              t: 0.23 * u.raise,
+              v: aimTile,
+            }
           : preview
             ? {
                 target: marked,
+                peek: plan(u, marked).peek,
                 p: [],
                 t: 0.17 * u.raise,
                 angle: Math.atan2(
@@ -344,7 +351,7 @@ function sprite(u) {
   }
   c.restore();
   c = ctx;
-  let [x, y] = pos(u);
+  let [x, y] = firingPos(u, m);
   c.save();
   c.translate(round(x), round(y));
   c.scale(facing * fat * 1.12, fat * 1.1);

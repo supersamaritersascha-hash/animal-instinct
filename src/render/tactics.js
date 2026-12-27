@@ -26,43 +26,6 @@ function drawTerrain() {
       );
     }
   if (!groundView)
-    for (const [x, y, i, j] of pier.ladders) {
-      if (!onDisplay(roofs.get(x * size + y))) continue;
-      const { a, b, lx, ly, slope } = ladderScreen(x, y, i, j);
-      c.save();
-      // A ladder on the far face is shown as a translucent access marker.
-      if (ly < b) c.globalAlpha = 0.48;
-      c.translate(lx, ly);
-      if (roomAt({ x, y })) c.scale(1, 92 / 54);
-      c.transform(1, slope, 0, 1, 0, 0);
-      for (const t of [-11, 11]) {
-        line(ink, 7, t, -8, t, 55);
-        line("#ffb22e", 4, t, -8, t, 55);
-        line("#ffed9e", 1, t - 1, -8, t - 1, 53);
-      }
-      for (let n = 0; n < 6; n++) {
-        line(ink, 6, -10, n * 9, 10, n * 9);
-        line(yellow, 3, -10, n * 9, 10, n * 9);
-      }
-      c.restore();
-      poly(
-        ink,
-        a - 10,
-        b,
-        a,
-        b - 7,
-        a + 10,
-        b,
-        a + 10,
-        b + 6,
-        a,
-        b,
-        a - 10,
-        b + 6,
-      );
-      line(yellow, 3, a - 8, b + 2, a, b - 4, a + 8, b + 2);
-    }
-  if (!groundView)
     for (const [x, y, dx, dy] of pier.rails || []) {
       if (!onDisplay(roofs.get(x * size + y))) continue;
       const [a, b] = pos(roofs.get(x * size + y)),
@@ -184,4 +147,43 @@ function statusIcon(v, x, y) {
     for (let j of [-4, 1])
       line(yellow, 2, x - 6, y + j + 4, x, y + j, x + 6, y + j + 4);
   }
+}
+
+function drawLadders(o) {
+  if (!groundView)
+    for (const [x, y, i, j] of pier.ladders) {
+      if (x < o.x || x >= o.x + o.w || y < o.y || y >= o.y + o.d) continue;
+      const { a, b, lx, ly, slope, visible } = ladderScreen(x, y, i, j);
+      if (!visible) continue;
+      const height = o.kind ? 92 : 54;
+      c.save();
+      c.translate(lx, ly);
+      c.transform(1, slope, 0, 1, 0, 0);
+      for (const t of [-11, 11]) {
+        line(ink, 7, t, -8, t, height);
+        line("#ffb22e", 4, t, -8, t, height);
+        line("#ffed9e", 1, t - 1, -8, t - 1, height - 2);
+      }
+      for (let n = 0; n * 9 < height - 2; n++) {
+        line(ink, 6, -10, n * 9, 10, n * 9);
+        line(yellow, 3, -10, n * 9, 10, n * 9);
+      }
+      c.restore();
+      poly(
+        ink,
+        a - 10,
+        b,
+        a,
+        b - 7,
+        a + 10,
+        b,
+        a + 10,
+        b + 6,
+        a,
+        b,
+        a - 10,
+        b + 6,
+      );
+      line(yellow, 3, a - 8, b + 2, a, b - 4, a + 8, b + 2);
+    }
 }

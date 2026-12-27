@@ -70,7 +70,7 @@ function deploy(roster, free = false, campaign = false) {
   team = roster;
   Object.assign(
     pier,
-    { rails: [],buildings:[],theme:null },
+    { rails: [], buildings: [], theme: null },
     team ? [terminal, neonMap, glassMap][run?.stage || 0] : classicMap,
   );
   names.splice(0, 4, ...(team ? team.map((a) => a.name) : classicNames));
@@ -214,12 +214,36 @@ function openDraft(initial = false, inspect = false) {
         "beforebegin",
         '<label class="trial"><input type="checkbox" id="assist"> Probelauf · 3 AP pro Runde und 3 Schildpunkte in Runde 1</label>',
       );
+    const missionLine = $("recruits").nextElementSibling;
+    missionLine.innerHTML =
+      '<div class="startRow"><select id="startMission" aria-label="Startmission">' +
+      missions
+        .map(
+          ([name], i) =>
+            '<option value="' +
+            i +
+            '">Start · 0' +
+            (i + 1) +
+            " / " +
+            name +
+            "</option>",
+        )
+        .join("") +
+      '</select><span id="startHint"></span></div>';
+    const stage = $("startMission");
+    stage.onchange = () => {
+      $("startHint").textContent =
+        missions[+stage.value][1] +
+        (+stage.value ? " · Frühere Aufstiegsperks werden ausgelost." : "");
+    };
+    stage.onchange();
     storageControls($("brief"));
     $("campaign").onclick = () =>
       beginRun(
         roster,
         $("assist").checked,
         roster.map((a) => choices.get(a).pick),
+        +stage.value,
       );
     if (readSave())
       $("saveNote").textContent =

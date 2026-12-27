@@ -1326,3 +1326,119 @@ dialog:has(#comms) {width:min(820px,95vw);max-height:94dvh;padding:0;border-top-
  #brief .mug small{font-size:12px}
  #recruits .starters small{margin-left:0}
 }
+
+/* Tactical HUD – visually separate the squad from the action deck. */
+footer {padding: 20px max(10px,2vw) max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#030a16c9 20%,#030712 85%);z-index:3}
+#panel {flex-direction:column;gap:7px;align-items:center}
+#squad {width:min(100%,850px);gap:6px}
+#squad .agent {width:clamp(0px,22vw,210px);height:63px}
+#squad .agent canvas {width:36%;max-width:62px}
+#actions {width:min(100%,1150px);display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:6px;pointer-events:none}
+#skills {display:contents;position:static;width:auto}
+#actions>button,#actions #skills>button {
+ position:relative; flex:1 1 98px; max-width:142px; height:84px; min-width:0; padding:6px 5px 5px;
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;
+ background:linear-gradient(150deg,#1b3148,#081421 65%);border:1px solid #536a83;border-radius:6px;
+ color:#f0f9ff;box-shadow:0 4px 12px #0007,inset 0 1px #ffffff12; text-align:center;
+ font:600 16px/1 hud;pointer-events:auto;clip-path:none;transition:background .12s,border .12s,transform .12s;
+}
+#actions>button:hover:not(:disabled),#actions #skills>button:hover:not(:disabled){background:linear-gradient(150deg,#294b60,#0c2836);border-color:#b9ffef;transform:translateY(-2px)}
+#actions>button.on,#actions #skills>button.on{border-color:var(--acid);color:var(--acid);box-shadow:0 0 0 1px #ffd04766,inset 0 -3px var(--acid),0 0 18px #ffcf4720;background:linear-gradient(150deg,#4d3e1f,#192330)}
+#actions>button:disabled,#actions #skills>button:disabled{opacity:.52;filter:saturate(.6);box-shadow:none;transform:none}
+#actions #hit{background:linear-gradient(145deg,#ffe28a,#efb62e);color:#161d25;border-color:#ffeab3;box-shadow:inset 0 -3px #a76e20,0 5px 15px #0008}
+#actions #hit:hover:not(:disabled){background:linear-gradient(145deg,#fff1ad,#ffd047);border-color:#fff8cc}
+#actions #hit:disabled{background:linear-gradient(145deg,#4d493a,#30313a);color:#c4c0af}
+#actions #end{background:linear-gradient(150deg,#224b54,#0b242d);border-color:#549c9d;color:#81f1df;text-transform:none;font:600 16px/1 hud}
+#actions #kit{flex-direction:column;gap:4px;justify-content:center;font:600 16px/1 hud;padding:4px 3px;text-align:center;color:#e3fcff; background:linear-gradient(145deg,#214353,#0a1a2a);border-color:#519ba8}
+#actions #kit.on{border-color:var(--acid);color:var(--acid)}
+#actions svg,#actions #skills:not(.free) svg,#actions #skills svg{display:block;width:27px;height:27px;flex-shrink:0;color:#6df0e3}
+#actions #hit svg{color:#17212a}
+#actions #frag svg,#actions .empty svg{color:#ffd047}
+#actions #end svg{color:#76e9d8}
+#actions #kit canvas{display:block;width:38px;height:27px;object-fit:contain;image-rendering:pixelated;margin:0}
+#actions button span,#actions #hit span,#actions #weapon span,#actions #skills span{display:block;max-width:100%;font:600 16px/1.05 hud;letter-spacing:0;overflow-wrap:normal}
+#actions button small,#actions #skills small,#actions #kit small{display:block;font:12px/1.05 hud;letter-spacing:0;color:#a6c2d7;margin:4px 0 0}
+#actions #hit small{color:#2e3b41}
+#actions #hit:disabled small{color:#bbc6cf}
+#actions button kbd,#actions #skills kbd,#actions #kit kbd{position:absolute;display:block;top:3px;right:4px;font:10px/1 monospace;padding:3px 4px;border:1px solid #66819c88;border-radius:4px;color:#c5d6e4;margin:0;background:#0b152d80}
+#actions #hit kbd{color:#303743;background:#fff3b57a;border-color:#b68d3c}
+#actions #watch .spent{color:var(--acid)}
+#hints{font-size:11px;gap:12px;margin-top:8px;flex-wrap:wrap;max-width:100%}
+#tips {bottom:181px;z-index:3;max-height:56px;padding:0 10px}
+#label{font:15px/1.2 hud;padding:5px 12px;border-radius:4px;max-width:min(100%,950px)}
+#targetHUD{position:absolute;z-index:4;left:50%;top:32%;transform:translate(-50%,-50%);width:min(340px,88vw);
+ pointer-events:none; padding:10px 13px 10px; background:linear-gradient(145deg,#15283af7,#071321f7 70%);
+ color:#f1f8ff;border:1px solid #8a9fad;border-top:3px solid var(--acid);border-radius:8px;
+ box-shadow:0 12px 40px #0009,inset 0 0 22px #4888ad13;backdrop-filter:blur(8px);font:15px/1.15 hud;
+}
+#targetHUD.is-marked{border-color:#e4bd5b;border-top-color:var(--acid)}
+#targetHUD.is-invalid{border-color:#93535c;border-top-color:#ff817f}
+.th-top{padding:0 0 7px;border-bottom:1px solid #6584a455}
+.th-kicker{font:bold 10px/1 monospace;letter-spacing:1.6px;color:#ffd047;margin-bottom:3px}
+#targetHUD.is-invalid .th-kicker{color:#ff9797}
+#thTitle{font:24px/1 slash;text-transform:uppercase;overflow-wrap:anywhere}
+#thWeapon{font:14px/1.1 hud;color:#b5c9d9;margin-top:4px}
+.th-metrics{display:grid;grid-template-columns:1.05fr 1fr;gap:12px;padding:8px 0}
+.th-metrics>div+div{padding-left:12px;border-left:1px solid #6584a44b}
+.th-metrics small{font:bold 10px/1 monospace;color:#9eb8ce;letter-spacing:.5px;margin:0}
+.th-metrics strong{display:block;font:33px/1 slash;color:var(--cyan);margin:4px 0}
+#thChance{color:var(--acid)}
+#thAPNote,#thInstruction{font:12px/1.15 hud;color:#b3c9df}
+.th-track{height:4px;border-radius:2px;background:#31465a;overflow:hidden}
+.th-track i{height:100%;width:0;display:block;background:var(--acid)}
+#thDetail{font:14px/1.22 hud;border-top:1px solid #6584a455;padding-top:7px;color:#d9e8f4;max-height:78px;overflow:hidden}
+#thInstruction{color:#75eedc;margin-top:5px}
+#targetHUD.is-invalid #thDetail{color:#ffabab}#thDetail.warning{color:#ffb08a;font-weight:600}
+@media (max-width:950px),(max-height:690px) {
+ footer{padding-top:12px}
+ #squad .agent{height:54px}
+ #actions>button,#actions #skills>button{height:68px;flex-basis:80px;gap:3px;padding:5px 3px;font-size:14px}
+ #actions button span,#actions #hit span,#actions #weapon span,#actions #skills span,#actions #kit{font-size:14px}
+ #actions #end{font-size:14px}
+ #actions button small,#actions #skills small,#actions #kit small{font-size:11px;margin-top:2px}
+ #actions svg,#actions #skills:not(.free) svg,#actions #skills svg{width:24px;height:24px}
+ #actions #kit canvas{height:24px;width:33px}
+ #hints{display:none}
+ #tips{bottom:134px}
+}
+@media(max-width:700px) {
+ #squad{gap:4px}
+ #squad .agent{width:23.5%;height:51px;display:flex;justify-content:center;align-items:center;padding:2px!important}
+ #squad .agent canvas{width:31%;max-width:38px}
+ #squad .agent span{font-size:15px;line-height:1}
+ #squad .agent small{display:none}
+ #squad .agent .vitals{display:block;font-size:10px}
+ #actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ #actions>button,#actions #skills>button{max-width:none;height:61px}
+ #actions button kbd,#actions #skills kbd,#actions #kit kbd{display:none}
+ #tips{bottom:189px;max-height:50px}
+ #targetHUD{top:29%;width:min(310px,87vw)}
+}
+@media(max-width:400px) {
+ #squad .agent span{font-size:13px}
+ #squad .agent .vitals{font-size:9px}
+ #actions button span,#actions #hit span,#actions #weapon span,#actions #skills span,#actions #kit{font-size:13px}
+ #actions button small,#actions #skills small,#actions #kit small{font-size:10px}
+ #actions #end{font-size:13px}
+}
+@media(max-height:500px) and (min-width:701px) {
+ footer{padding:4px 8px}
+ #panel{gap:3px}
+ #squad .agent{height:41px;max-width:155px}
+ #squad .agent canvas{width:30%;max-width:37px}
+ #squad .agent span{font-size:15px}
+ #actions>button,#actions #skills>button{height:53px;gap:2px}
+ #actions svg,#actions #skills:not(.free) svg,#actions #skills svg{width:20px;height:20px}
+ #actions #kit canvas{height:20px}
+ #actions button kbd,#actions #skills kbd,#actions #kit kbd{display:none}
+ #tips{bottom:104px}
+ #targetHUD{top:35%;width:min(305px,76vw);padding:6px 9px}
+ #thTitle{font-size:20px}
+ .th-metrics{padding:5px 0}
+ .th-metrics strong{font-size:26px;margin:2px 0}
+ #thDetail{font-size:12px;max-height:41px}
+}
+
+.startRow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.startRow span{flex:1 1 240px}
+#startMission{background:#102640;color:#73fff3;border:1px solid #47bcb7;border-radius:6px;padding:7px 10px;font:18px hud;cursor:pointer}

@@ -131,12 +131,14 @@ function kitPlan(u, v) {
             ? "Eigenen Schild bestätigen"
             : "Gegner wählen",
     };
-  if (wallTrace(u, v, [2, 7].includes(k))) return { error: "Gebäude im Weg" };
+  const peek = k === 1 && lineBlocked(u, v) ? cornerShot(u, v) : null;
+  if (!peek && wallTrace(u, v, [2, 7].includes(k)))
+    return { error: "Gebäude im Weg" };
   if (dist(u, v) > range)
     return { error: "Außer Reichweite · " + range + " Felder" };
   if ([0, 2, 7].includes(k) && high(u) !== high(v))
     return { error: "Nur auf gleicher Ebene" };
-  if ([0, 1, 3, 7].includes(k) && lineBlocked(u, v))
+  if ([0, 1, 3, 7].includes(k) && !peek && lineBlocked(u, v))
     return { error: "Keine freie Sicht" };
   if (k === 3 && v.hp === v.maxHp && !training)
     return { error: "Bereits bei vollen LP" };
@@ -156,7 +158,7 @@ function kitPlan(u, v) {
         85 +
           perk(u, "laser") -
           (v.boss ? 15 : 0) +
-          (v.tagged ? 15 : -cover(u, v)) +
+          (v.tagged ? 15 : -cover(peek || u, v)) +
           (high(u) && !high(v) ? 15 : 0),
         10,
         98,
@@ -173,6 +175,7 @@ function kitPlan(u, v) {
   ][k];
   return {
     u,
+    peek,
     kit: k,
     v,
     to,

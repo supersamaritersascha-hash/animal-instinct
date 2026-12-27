@@ -468,7 +468,7 @@ function vehicle(o) {
         ["#284a54", "#1c2a43", "#40bed1"],
       ][(o.x * 3 + o.y) % 4];
   const W = o.w * 0.43,
-    L = o.d * 0.455;
+    L = o.d * (bike ? 0.365 : 0.455);
   const P = (i, j, z) => iso(x + i * W, y + j * L, z);
   const panel = (col, ...pts) => poly(col, ...pts.flatMap((f) => P(...f)));
   const box = (i, j, w, d, z, h, top, a, b) =>
@@ -486,9 +486,41 @@ function vehicle(o) {
             ? 32
             : 39;
   if (bike) {
-    box(-0.23, -0.76, 0.46, 1.52, 10, 9, lit, body, edge);
-    box(-0.35, -0.3, 0.7, 0.63, 16, 10, ink, body, edge);
-    line("#95b8c2", 4, ...P(-0.65, 0.55, 32), ...P(0.65, 0.55, 32));
+    const B = (i, j, z) => P(i, j * front, z);
+    for (const j of [-0.65, 0.65]) {
+      c.save();
+      c.translate(...B(0, j, 13));
+      c.transform(0.86, (s - t) * (s + t) * 0.37, 0, 1, 0, 0);
+      for (const [r, color] of [
+        [16, ink],
+        [12, "#70869b"],
+        [10, "#1b2437"],
+        [4, "#beccd7"],
+      ])
+        oval(color, 0, 0, r, r);
+      c.restore();
+    }
+    const tube = (col, w, ...points) =>
+      line(col, w, ...points.flatMap(([j, z]) => B(side * 0.11, j, z)));
+    tube("#7e99aa", 5, [-0.65, 13], [-0.07, 10], [0.38, 29], [0.65, 13]);
+    tube(ink, 7, [-0.82, 29], [-0.23, 24], [0.24, 29]);
+    box(-0.23, -0.19, 0.46, 0.39, 10, 12, "#98a6ba", "#344059", "#162138");
+    box(-0.34, front > 0 ? 0.02 : -0.38, 0.68, 0.36, 21, 14, lit, body, edge);
+    tube(body, 7, [-0.81, 30], [-0.54, 28], [-0.38, 24]);
+    tube("#35435b", 5, [-0.58, 31], [-0.2, 28], [0.02, 28]);
+    tube("#bed4de", 3, [0.66, 13], [0.4, 39]);
+    line(ink, 5, ...B(-0.54, 0.37, 40), ...B(0.54, 0.37, 40));
+    line("#9aadb8", 2, ...B(-0.38, 0.37, 40), ...B(0.38, 0.37, 40));
+    oval(ink, ...B(0, 0.52, 33), 8, 7);
+    oval(front === end ? "#fff1b7" : lit, ...B(0, 0.54, 33), 5, 4);
+    oval("#ff435c", ...B(0, -0.81, 30), 4, 3);
+    line(
+      "#92a5ba",
+      5,
+      ...B(side * 0.23, -0.72, 17),
+      ...B(side * 0.23, -0.08, 10),
+    );
+    return;
   } else {
     box(-1, -1, 2, 2, 5, 7, ink, "#162136", ink);
     box(-0.99, -0.98, 1.98, 1.96, 12, 10, lit, body, edge);
@@ -716,6 +748,7 @@ function drawStructures() {
       else prop(o);
     }
     c.restore();
+    drawLadders(o);
   }
 }
 function masksFor(v) {

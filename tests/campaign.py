@@ -16,6 +16,7 @@ with sync_playwright() as pw:
    Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
    const roster=recruit();beginRun(roster,true,roster.map(a=>offerPerks(a)[1])); $("accept").click();
    const results=[team.map(a=>weapons[a.w])];
+   let retries=0;
    for(let s=0;s<3;s++){
     if(s===2){
       for(const u of living(true)){
@@ -33,8 +34,10 @@ with sync_playwright() as pw:
           let targets=living(false).sort((a,b)=> (b.boss?10:0)-(a.boss?10:0)+dist(a,u)-dist(b,u));
           const q=targets.map(b=>plan(u,b)).find(q=>!q.error);
           let priority=targets.find(a=>!kitPlan(u,a).error&&[7,2,1].includes(u.kit));
-          if(u.kit===5&&!u.barrier&&u.uses&&u.ap===3){selectKit();useKit(u)}
+          if(s===2&&stock.frag&&(people[8].hp<=4||!q||q.target!==people[8]||q.damage*q.hits*q.chance<400)&&dist(u,people[8])<=6&&!wallTrace(u,people[8])&&!living(true).some(a=>blast(people[8],"frag").damage.has(a))){selectGrenade("frag");aimTile=cellOf(people[8]);aimGrenade(people[8])}
+          else if(u.kit===5&&!u.barrier&&u.uses&&u.ap===3){selectKit();useKit(u)}
           else if(u.kit===3&&u.hp<=u.maxHp-3&&u.uses){selectKit();aimTile=u;useKit(u)}
+          else if(s===2&&q?.target.boss)perform(q);
           else if(priority&&(u.kit===7||u.kit===2||!q)){selectKit();aimTile=priority;useKit(priority)}
           else if(s===1&&!hacked&&interactable(u)===consoleTile)interact();
           else if(q)perform(q);
@@ -50,7 +53,15 @@ with sync_playwright() as pw:
       }
       update(.05);
     }
-    results.push([turn,phase,dlg.querySelector('h2')?.textContent,living(true).length,people[8].hp]);
+    // Exercise the real checkpoint when the final encounter wipes the squad.
+    if(s===2 && phase==="done" && !living(true).length && retries<2){
+      retries++;
+      $("retry").click(); $("accept").click();
+      if(people[8].hp!==45 || run.stage!==2)throw Error("Invalid boss checkpoint");
+      s--;
+      continue;
+    }
+    results.push([turn,phase,dlg.querySelector('h2')?.textContent,living(true).length,people[8].hp,retries]);
     if(!run.van||phase!=='done')break;
     for(const row of dlg.querySelectorAll('.offerRow'))row.querySelectorAll('button')[s?0:1].click();
     $("travel").click(); $("accept").click();

@@ -144,9 +144,11 @@ function detectGuards(clock = false, target = null) {
   delay = 1.05;
   if (phase === "player") phase = "alert";
   focusAgent(v);
-  sfx(890, 0.32, 0.23, 0.04);
+  // Metal action and a low, resonant impact from the recorded effects.
+  playSample(4, 1.15, 1.38);
+  playSample(0, 0.54, 0.65);
   setTimeout(() => {
-    if (people.includes(v)) sfx(1420, 0.46, 0.25, 0.035);
+    if (people.includes(v)) playSample(9, 0.75, 1.55);
   }, 145);
 }
 function refuge(v) {

@@ -53,6 +53,7 @@ function ladderScreen(x, y, i, j) {
   return {
     a,
     b,
+    visible: dx + dy > 0 && onDisplay(roofs.get(x * size + y)),
     lx: a + 28 * (dx - dy),
     ly: b + 12 * (dx + dy),
     slope: (-(dx - dy) * 3 * (dx + dy)) / 7,
@@ -281,6 +282,7 @@ const heightAt = (f) => (high(f) ? (f.deck ? 92 : 54) : 0);
 function canStep(a, b) {
   if (high(a) === high(b)) return passage(a, b);
   const [top, base] = high(a) ? [a, b] : [b, a];
+  if (high(a) && !roomAt(b) && dist(a, b) === 1) return true;
   return pier.ladders.some(
     ([x, y, i, j]) =>
       top.x === x && top.y === y && base.x === i && base.y === j,

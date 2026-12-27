@@ -123,26 +123,34 @@ function update(dt) {
   if (p.length) {
     let f = m.from,
       b = p[0],
-      climb = high(f) !== high(b),
+      jump = high(f) && !high(b),
+      climb = !high(f) && high(b),
       s = min(
         1,
         (m.t += dt) /
           (climb
             ? 0.72
-            : dist(f, b) *
-              (m.duty === "patrol"
-                ? 0.29
-                : m.duty === "cover"
-                  ? 0.135
-                  : 0.185)),
+            : jump
+              ? 0.46
+              : dist(f, b) *
+                (m.duty === "patrol"
+                  ? 0.29
+                  : m.duty === "cover"
+                    ? 0.135
+                    : 0.185)),
       ),
       prev = m.walk;
     m.climb = climb;
-    const h = climb ? clamp((s - 0.14) / 0.72, 0, 1) : s;
-    u.lift = heightAt(f) * (1 - h) + heightAt(b) * h;
+    const h = climb ? clamp((s - 0.14) / 0.72, 0, 1) : jump ? s * s : s;
+    u.lift =
+      heightAt(f) * (1 - h) + heightAt(b) * h + (jump ? 55 * s * (1 - s) : 0);
     m.walk = ((m.steps || 0) + s * (climb ? 3 : 1)) * PI;
     // The advancing foot plants just before the end of each stride.
-    if (Math.floor(prev / PI + 0.16) !== Math.floor(m.walk / PI + 0.16)) {
+    if (jump && s === 1) playSample(6, 1.65, 0.73);
+    if (
+      !jump &&
+      Math.floor(prev / PI + 0.16) !== Math.floor(m.walk / PI + 0.16)
+    ) {
       const heavy = [0, 2, 6].includes(u.kind);
       playSample(
         5 + ((u.foot++ + u.i) % 4),
@@ -191,9 +199,9 @@ function update(dt) {
       if (!p.length && !v) resolve();
     }
   } else if (v) {
-    let [x, y] = pos(u),
+    let [x, y] = firingPos(u, m),
       [a, b] = pos(v);
-    faceToward(u, v);
+    faceToward(u, v, m.peek || u);
     m.angle = Math.atan2(b - y, abs(a - x));
     m.t += dt;
     if (m.hits < m.hitsPlanned && m.t > times[u.w][m.hits]) {

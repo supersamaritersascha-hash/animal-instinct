@@ -28,10 +28,17 @@ function gunPose(u, m) {
     kick * 2 * sin(angle);
   return { rear, kick, gx, gy, pitch, length, lift };
 }
+function firingPos(u, m) {
+  const [x, y] = pos(u);
+  if (!m?.peek) return [x, y];
+  const [a, b] = pos(m.peek);
+  const t = 0.79 * clamp(min(m.primed ? 1 : m.t * 7, (0.8 - m.t) * 6), 0, 1);
+  return [x + (a - x) * t, y + (b - y) * t];
+}
 function gunTip(u, m) {
   const { gx, gy, length, pitch, kick, lift } = gunPose(u, m);
   const k = bodyScale[u.kind ?? u.i],
-    [x, y] = pos(u);
+    [x, y] = firingPos(u, m);
   const sway = round(sin(time * 3 + (u.kind ?? u.i) * 8));
   const sx = gx + muzzle[u.w] * length * cos(pitch) + sin(pitch);
   const sy = gy + muzzle[u.w] * length * sin(pitch) - cos(pitch);
@@ -63,7 +70,7 @@ function settle(u, dt) {
 
 // Hand, pistol slide and the tracer use one grip-relative transform.
 function pistolPose(u, m) {
-  const [x, y] = pos(u),
+  const [x, y] = firingPos(u, m),
     [a, b] = pos(m.v),
     scale = bodyScale[u.kind ?? u.i],
     dir = Math.sign(a - x) || u.dir;
