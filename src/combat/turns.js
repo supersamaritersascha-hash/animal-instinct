@@ -5,7 +5,26 @@ function endTurn() {
   phase = "enemy";
   activeAI = null;
   delay = 0.75;
-  for (let v of people) v.ap = v.i >= 4 && v.hp && !v.stunned ? 2 : 0;
+  for (const v of people) {
+    if (
+      v.waiting &&
+      (turn >= v.alarm ||
+        v.hp < v.maxHp ||
+        v.tagged ||
+        living(true).some((a) => dist(a, v) <= 6))
+    ) {
+      for (const mate of people)
+        if (mate.alarm === v.alarm) mate.waiting = false;
+      historyLog.unshift(
+        "R" +
+          turn +
+          "   Reserve alarmiert · Gruppe " +
+          (v.alarm === 3 ? "2" : "3"),
+      );
+    }
+  }
+  for (let v of people)
+    v.ap = v.i >= 4 && !v.waiting && v.hp && !v.stunned ? 2 : 0;
   tip("Syndikat am Zug", 800);
   cards();
 }
@@ -68,8 +87,16 @@ function resolve() {
   }
   if (!u.ap || !u.hp) {
     const next = living(true).find((a) => a.ap);
-    if (next) selected = next.i;
-    else {
+    if (next) {
+      selected = next.i;
+      if (team) {
+        const [x, y] = pos(next);
+        const px = x * sc * mag + ox,
+          py = y * sc * mag + oy;
+        if (px < 70 || px > W - 70 || py < 150 || py > H - 140)
+          focusAgent(next);
+      }
+    } else {
       cards();
       delay = 0.85;
       return;
@@ -104,7 +131,7 @@ function advance(dt) {
       log.innerHTML = historyLog.map((t) => "<div>" + t + "</div>").join("");
     };
     dlg.lastChild.textContent = "Erneut spielen";
-    dlg.lastChild.onclick = () => reset(false);
+    dlg.lastChild.onclick = () => (team ? openDraft(true) : reset(false));
   }
 }
 // Each enemy compares legal attacks with positions reachable for one AP.
@@ -131,23 +158,22 @@ function enemyStep() {
       .map((v) => path(u, v, true))
       .filter((p) => p?.length)
       .sort((a, b) => a.length - b.length)[0];
-    if (track)
-      return perform(plan(u, track[min(track.length, stride[u.i]) - 1]));
+    if (track) return perform(plan(u, track[min(track.length, u.pace) - 1]));
   } else {
     if (u.ap === 1 && best) return perform(best);
     let bestScore = -Infinity,
       move = null;
-    for (let location of [{ x: u.x, y: u.y }, ...rangeFor(u, stride[u.i])]) {
+    for (let location of [{ x: u.x, y: u.y }, ...rangeFor(u, u.pace)]) {
       const actor = { ...u, x: location.x, y: location.y };
       for (let v of targets) {
         const q = plan(actor, v),
           d = dist(actor, v),
           safety = cover(v, actor) / 22;
         let score = q.error ? -6 - d : value(q);
-        if (u.i === 4)
+        if (u.kind === 4)
           score += safety * 1.3 - (q.armor || 0) * 0.09 - abs(d - 4) * 0.36;
-        if (u.i === 6) score -= d * 0.85;
-        if (u.i === 7) score += safety * 2 - abs(d - 5) * 0.37;
+        if (u.kind === 6) score -= d * 0.85;
+        if (u.kind === 7) score += safety * 2 - abs(d - 5) * 0.37;
         if (high(actor)) score += 1.25;
         if (location.p?.some(burning)) score -= 5;
         if (!location.p) score += 0.6;
@@ -162,7 +188,7 @@ function enemyStep() {
     // If there is no shot, round the obstacle rather than waiting forever.
     const track = path(u, targets[0], true);
     if (track?.length)
-      return perform(plan(u, track[min(track.length, stride[u.i]) - 1]));
+      return perform(plan(u, track[min(track.length, u.pace) - 1]));
   }
   u.ap = 0;
   delay = 0.2;

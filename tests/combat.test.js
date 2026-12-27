@@ -11,6 +11,7 @@ function match() {
     document: { getElementById: () => ({ getContext() {} }) },
     Image: class {},
     home() {},
+    focusAgent() {},
     cards() {},
     refreshActions() {},
     sfx() {},
@@ -422,4 +423,74 @@ test("Drohne markiert erst im Schwebeflug und startet den Rotor nur einmal", () 
   assert.ok(run("!v.tagged&&motion.kit===4"));
   assert.ok(run("for(let i=0;i<4;i++)update(.05);v.tagged&&!!motion"));
   assert.ok(run("finish();sounds.join(',')==='17'&&people[3].ap===1"));
+});
+
+function terminalMatch() {
+  const run = match();
+  run(read("src/draft.js", "utf8"));
+  run(`Object.assign(pier, ${read("maps/terminal.json", "utf8")});
+    team = recruit(); loadout = team.map(a=>[a.w,a.kit]);
+    rebuildRoofs();
+    originalProps = pier.cargo.map(([x,y,t,w=1,d=1])=>({x,y,t,w,d})).concat(pier.lights.map(([x,y])=>({x,y,t:5,w:1,d:1})));
+    reset();`);
+  return run;
+}
+test("Einzelne Agenten fixieren, übrige ohne Dopplungen nachziehen", () => {
+  const run = terminalMatch();
+  assert.ok(
+    run(`Array.from({length:300},()=>{
+    const r=recruit([false,team[1],false,team[3]]);
+    return r[1]===team[1] && r[3]===team[3] && ["kind","w","kit"].every(key=>new Set(r.map(a=>a[key])).size===4)
+  }).every(Boolean)`),
+  );
+});
+test("Terminal · Startfelder, Leitern, Bewegungsradius und Kartenrand", () => {
+  const run = terminalMatch();
+  assert.ok(
+    run("size===20 && people.length===10 && people.every(a=>!propAt(a.x,a.y))"),
+  );
+  assert.ok(
+    run(
+      "pier.ladders.every(([x,y,i,j])=>high({x,y}) && !blocked(i,j) && canStep({x,y},{x:i,y:j}))",
+    ),
+  );
+  assert.ok(
+    run("blocked(20,0)&&blocked(0,20)&&!blocked(18,18)&&!high({x:1,y:-1})"),
+  );
+  assert.equal(run("blast({x:19,y:17},'smoke').tiles.length"), 6);
+  assert.ok(
+    run(
+      `people.slice(0,4).every((a,i)=>a.hp===team[i].hp && a.pace===team[i].pace && rangeFor(a,a.pace*2).every(f=>plan(a,f).cost===f.cost))`,
+    ),
+  );
+  assert.ok(run(`people.slice(4).every(b=>path(people[0],b,true)?.length)`));
+});
+test("Reserve reagiert auf Markierung, Tod des Partners und Rundenzahl", () => {
+  const run = terminalMatch();
+  assert.equal(run("endTurn(); living(false).filter(a=>a.ap).length"), 2);
+  assert.equal(
+    run("reset(); people[8].tagged=true; endTurn(); people[9].ap"),
+    2,
+  );
+  assert.equal(run("reset(); people[9].hp=0; endTurn(); people[8].ap"), 2);
+  assert.equal(
+    run("reset(); turn=3; endTurn(); living(false).filter(a=>a.ap).length"),
+    4,
+  );
+  assert.equal(
+    run("reset(); turn=5; endTurn(); living(false).filter(a=>a.ap).length"),
+    6,
+  );
+});
+test("Wiesel als Agent, Nahkampfinstinkt und Zusatzgerät gegen Reserve", () => {
+  const run = terminalMatch();
+  run(
+    "team[0]=species[5];loadout[0]=[0,4];reset();Object.assign(people[8],{x:3,y:13})",
+  );
+  assert.ok(
+    run(
+      "people[0].kind===5 && people[0].i===0 && !kitPlan(people[0],people[8]).error",
+    ),
+  );
+  assert.equal(run("plan(people[0],people[8]).damage"), 6);
 });

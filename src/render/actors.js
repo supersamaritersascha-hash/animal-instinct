@@ -26,7 +26,7 @@ function limb(x, y, j, k, w, color, edge) {
   line(edge, 2, x - 2, y - 2, j - 2, k - 2);
 }
 function sprite(u) {
-  let { i, w } = u,
+  let { kind: i, w } = u,
     pistolPreview =
       !motion &&
       u.kit === 1 &&
@@ -62,7 +62,7 @@ function sprite(u) {
     A = t > 0 && m.target,
     gun = w >= 2,
     hit = u.hurt > 0,
-    acc = tint[i],
+    acc = u.i < 4 && i >= 4 ? cyan : tint[i],
     fat = bodyScale[i],
     sway = round(sin(time * 3 + i * 8)),
     gait = walking ? -cos(step) : 0,
@@ -318,7 +318,7 @@ function sprite(u) {
       body();
       c.restore();
     }
-    limb(elbow, yy, hx, hy, 8, i < 4 ? "#263651" : "#522436", "#657086");
+    limb(elbow, yy, hx, hy, 8, u.i < 4 ? "#263651" : "#522436", "#657086");
     line(acc, 2, elbow - 1, yy - 3, elbow + 1, yy + 3);
     if (!rear) {
       line("#11172a", 2, hx - 6, hy - 3, hx - 5, hy + 4);

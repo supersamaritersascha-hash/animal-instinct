@@ -54,12 +54,12 @@ function frame(now) {
     round(oy + shake * (Math.random() - 0.5)),
   );
   c.scale(k, k);
-  c.drawImage(ground, -750, -390);
+  c.drawImage(ground, -ground.width / 2, 10 - ground.height / 2);
   drawTerrain();
   hot = mouse && !drag && !busy() ? point(...mouse) : null;
   if (grid)
-    for (let i = 0; i < 12; i++)
-      for (let j = 0; j < 12; j++) {
+    for (let i = 0; i < size; i++)
+      for (let j = 0; j < size; j++) {
         let [x, y] = pos({ x: i, y: j });
         tile(blocked(i, j) ? "#ee5e671e" : "#8af5ff2c", x, y, 0.93);
       }
@@ -204,7 +204,7 @@ function frame(now) {
     if (!v.hp || (groundView && high(v))) continue;
     let [x, y] = pos(v),
       sel = v === (phase === "enemy" ? activeAI : u);
-    y -= [97, 92, 99, 94, 77, 82, 96, 92][v.i];
+    y -= [97, 92, 99, 94, 77, 82, 96, 92][v.kind];
     y += round(v.duck * 13 + abs(v.lean) * 3);
     const side = moving(v) ? [] : edges(v);
     if (side.length) {
@@ -220,12 +220,14 @@ function frame(now) {
     let col = sel ? yellow : v.i < 4 ? cyan : red;
     if (!training) {
       statusIcon(v, x - 38, y);
-      if (v.tagged || v.stunned || v.barrier) {
-        const msg = v.stunned
-          ? "BETÄUBT"
-          : v.tagged
-            ? "MARKIERT"
-            : "SCHILD " + v.barrier;
+      if (v.waiting || v.tagged || v.stunned || v.barrier) {
+        const msg = v.waiting
+          ? "R " + v.alarm
+          : v.stunned
+            ? "BETÄUBT"
+            : v.tagged
+              ? "MARKIERT"
+              : "SCHILD " + v.barrier;
         c.save();
         c.font = "13px hud";
         c.textAlign = "center";
@@ -259,6 +261,16 @@ function frame(now) {
       if (v.i < 4)
         for (let j = 0; j < v.ap; j++)
           rect("#fff6cb", x - 21 + j * 11, y + 6, 9, 2);
+      if (team && v.i < 4) {
+        c.save();
+        rect(ink, x + 24, y - 12, 20, 24);
+        rect(col, x + 26, y - 10, 16, 20);
+        c.textAlign = "center";
+        c.fillStyle = ink;
+        c.font = "18px hud";
+        c.fillText(v.i + 1, x + 34, y + 6);
+        c.restore();
+      }
       if (!sel) continue;
       y -= 11;
     }

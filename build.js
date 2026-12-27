@@ -33,12 +33,14 @@ const parts = [
   "render/effects",
   "render/tactics",
   "render/scene",
+  "draft",
   "main",
 ];
 const body = parts.map((p) => read("src/" + p + ".js")).join("\n;\n");
 const js = [
   '"use strict";',
   "const {names,weapons,info,extras}=" + json("data/catalog.json") + ";",
+  "const terminal=" + json("maps/terminal.json") + ";",
   "const pier=" + json("maps/pier09.json") + ";",
   read("src/combat/route.js").replace(/^export /, ""),
   "const samples=" +

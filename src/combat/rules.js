@@ -68,30 +68,47 @@ function plan(u, b) {
   }
   let p = target && gun ? [] : path(u, b, target);
   if (!p || (!target && !p.length)) return { error: "Weg versperrt" };
-  let cost = Math.ceil(p.length / stride[u.i]) + (target ? 1 : 0);
+  let cost = Math.ceil(p.length / u.pace) + (target ? 1 : 0);
   if (!free && cost > u.ap)
     return { error: cost + " AP nötig · noch " + u.ap + " AP" };
   let q = { u, p, cost, target: target ? b : null };
   if (!target) return q;
+  const d = dist(u, b);
+  const instinct =
+    team &&
+    !destructible(b) &&
+    u.i < 4 &&
+    [
+      d <= 3,
+      b.hp < b.maxHp,
+      u.hp < u.maxHp,
+      edges(u).length > 0,
+      high(u),
+      !cover(u, b) || b.tagged || u.w === 8,
+      u.ap === 2,
+      living(true).some((a) => a.i !== u.i && dist(a, u) <= 3),
+    ][u.kind];
   if (u.w === 7 || u.w === 9) {
     if (
       u.w === 9 &&
       (dist(u, b) > 4 || high(u) !== high(b) || lineBlocked(u, b))
     )
       return { error: "Feuer nur bis 4 Felder auf gleicher Ebene" };
+    const area = u.w === 7 ? blast(b, "launcher") : cone(u, b);
+    if (instinct && area.damage.has(b)) area.damage.set(b, 6);
     return {
       ...q,
-      area: u.w === 7 ? blast(b, "launcher") : cone(u, b),
+      area,
+      instinct,
       chance: 100,
       hits: 1,
-      damage: 5,
+      damage: instinct ? 6 : 5,
     };
   }
   if (destructible(b))
     return { ...q, chance: 100, hits: 1, damage: 1, object: true };
   const bonus = gun && high(u) && !high(b) ? 15 : 0;
-  const d = dist(u, b),
-    armor = gun && !b.tagged && u.w !== 8 ? cover(u, b) : 0,
+  const armor = gun && !b.tagged && u.w !== 8 ? cover(u, b) : 0,
     penalty = u.w === 4 && d < 4 ? 30 : u.w === 5 && u.ap < 2 ? 20 : 0,
     falloff = gun
       ? round(
@@ -105,6 +122,7 @@ function plan(u, b) {
       : clamp(
           (u.i < 4 ? [0, 0, 96, 96, 98, 81, 90, 100, 94][u.w] : 86) +
             bonus +
+            (instinct ? 10 : 0) +
             (b.tagged ? 15 : 0) -
             armor -
             falloff -
@@ -113,13 +131,25 @@ function plan(u, b) {
           98,
         );
   let damage = u.w === 2 && d > 3 ? 5 : power[u.w];
+  if (!gun && instinct) damage++;
   if (u.i >= 4) damage = [4, 2, d <= 3 ? 5 : 4, 2][u.w];
   let hits = times[u.w].length;
   let f = p.at(-1) || u,
     push = u.w === 0 ? { x: b.x * 2 - f.x, y: b.y * 2 - f.y } : null;
   if (push && (blocked(push.x, push.y) || (!high(b) && high(push))))
     push = null;
-  return { ...q, damage, hits, chance, armor, falloff, push, bonus, penalty };
+  return {
+    ...q,
+    damage,
+    hits,
+    chance,
+    instinct,
+    armor,
+    falloff,
+    push,
+    bonus,
+    penalty,
+  };
 }
 function describe(q) {
   if (q.error) return q.error;
@@ -141,7 +171,7 @@ function describe(q) {
       weapons[u.w] +
       " · " +
       damage +
-      " Schaden" +
+      (q.instinct ? " Schaden am Ziel · Instinkt +1" : " Schaden") +
       warning(q.area) +
       " · Zug endet"
     );
@@ -164,6 +194,11 @@ function describe(q) {
     chance +
     " %" +
     (hits > 1 ? " je Treffer" : "") +
+    (q.instinct
+      ? u.w < 2
+        ? " · Instinkt +1 Schaden"
+        : " · Instinkt +10 %"
+      : "") +
     (q.bonus ? " · Höhe +15 %" : "") +
     (q.penalty
       ? " · " +
@@ -198,7 +233,7 @@ function rangeFor(u, limit) {
   // One bounded flood fills the range, using the same rules as a single move.
   return route(u, null, false, blocked, canStep, limit)
     .sort((a, b) => a.x - b.x || a.y - b.y)
-    .map((f) => ({ ...f, cost: Math.ceil(f.p.length / stride[u.i]) }));
+    .map((f) => ({ ...f, cost: Math.ceil(f.p.length / u.pace) }));
 }
 function command(b) {
   if (busy() || !b) return;

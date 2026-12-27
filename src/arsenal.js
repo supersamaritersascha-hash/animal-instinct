@@ -1,5 +1,6 @@
 function openArsenal() {
   if (busy()) return;
+  if (team) return openDraft(false, true);
   cancelAim();
   refreshActions();
   const draft = people.slice(0, 4).map((u) => [u.w, u.kit]);
@@ -113,6 +114,8 @@ $("arsenal").onclick = openArsenal;
 $("kit").onclick = selectKit;
 function refreshGear(u) {
   const [name, range, count, desc] = extras[u.kit];
+  $("arsenal").textContent = team ? "Team" : "Waffen";
+  $("arsenal").title = team ? "Einsatzteam (W)" : "Waffenkammer (W)";
   $("arsenal").disabled = busy();
   const b = $("kit");
   b.disabled = busy() || (!training && (!u.ap || (!!count && !u.uses)));

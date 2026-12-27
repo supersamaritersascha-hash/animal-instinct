@@ -52,12 +52,16 @@ function blast(f, kind, attack = null) {
     objects = new Set(),
     damage = new Map();
   for (const center of centers) {
-    for (let x = max(0, center.x - 1); x <= min(11, center.x + 1); x++)
-      for (let y = max(0, center.y - 1); y <= min(11, center.y + 1); y++) {
+    for (let x = max(0, center.x - 1); x <= min(size - 1, center.x + 1); x++)
+      for (
+        let y = max(0, center.y - 1);
+        y <= min(size - 1, center.y + 1);
+        y++
+      ) {
         const here = { x, y },
           o = propAt(x, y);
         if (high(center) !== high(here) || (!high(here) && o?.t <= 2)) continue;
-        const key = x * 20 + y;
+        const key = x * size + y;
         tiles.set(key, here);
         if (kind === "smoke") continue;
         if (destructible(o) && !objects.has(o)) {

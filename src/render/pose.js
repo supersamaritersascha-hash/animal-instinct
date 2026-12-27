@@ -30,9 +30,9 @@ function gunPose(u, m) {
 }
 function gunTip(u, m) {
   const { gx, gy, length, pitch, kick, lift } = gunPose(u, m);
-  const k = bodyScale[u.i],
+  const k = bodyScale[u.kind ?? u.i],
     [x, y] = pos(u);
-  const sway = round(sin(time * 3 + u.i * 8));
+  const sway = round(sin(time * 3 + (u.kind ?? u.i) * 8));
   const sx = gx + muzzle[u.w] * length * cos(pitch) + sin(pitch);
   const sy = gy + muzzle[u.w] * length * sin(pitch) - cos(pitch);
   return [
@@ -62,7 +62,7 @@ function settle(u, dt) {
 function pistolPose(u, m) {
   const [x, y] = pos(u),
     [a, b] = pos(m.v),
-    scale = bodyScale[u.i],
+    scale = bodyScale[u.kind ?? u.i],
     dir = Math.sign(a - x) || u.dir;
   const t = m.t;
   const lift =
@@ -76,7 +76,7 @@ function pistolPose(u, m) {
   const rear = depth < -0.18 && lift > 0.25;
   const gx = 8 + lift * (rear ? 14 : 7 - 10 * abs(depth)) - kick * 3;
   const gy = -21 - lift * (rear ? 18 - 5 * depth : 13 - 4 * depth) - kick * 3;
-  const sway = round(sin(time * 3 + u.i * 8));
+  const sway = round(sin(time * 3 + (u.kind ?? u.i) * 8));
   const dx = abs(a - x) / (scale * 1.12) - gx,
     dy = (b - 34 + 12 * m.v.duck - y) / (scale * 1.1) - gy - sway;
   const aim =

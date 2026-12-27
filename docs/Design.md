@@ -1,10 +1,25 @@
 # Animal Instinct
 
-Vier tierische Agenten arbeiten sich durch drei Stadtbezirke bis zum Syndikatsboss vor. Ein Durchlauf soll 60 bis 90 Minuten dauern. Aktuell ist Pier 09 als Einzelgefecht oder freies Training spielbar. Die Kampagne bleibt ein späterer Meilenstein.
+Vier tierische Agenten arbeiten sich durch drei Stadtbezirke bis zum Syndikatsboss vor. Ein Durchlauf soll 60 bis 90 Minuten dauern. Aktuell sind das Terminal Ost und Pier 09 als Einzelgefechte spielbar. Am kleinen Pier gibt es außerdem das freie Training. Die Kampagne bleibt ein späterer Meilenstein.
 
 ## Team und Entwicklung
 
-Rocco (Nashorn) soll Deckung durchbrechen, Finn (Hai) verwundete Gegner verfolgen, Bruno (Nilpferd) Treffer abfangen und Viktor (Krokodil) aus dem Hinterhalt angreifen. Langfristig sollen alle Gegnerspezies auch als eigene Agenten rekrutierbar sein, darunter Ratte, Wiesel, Keiler und Wolf. Die Spezies eines Agenten bleibt fest. In Phase 4.2 erhält jeder Agent beim Start zufällig eine Primärwaffe und ein Zusatzgerät. Bei jedem Aufstieg wählt er einen Perk aus drei Angeboten, je eines pro Entwicklungsbereich.
+Im Terminal Ost wird das Team vor dem Einsatz ausgewürfelt. Jede Spezies, Primärwaffe und Sekundärausrüstung kommt pro Team höchstens einmal vor. So gibt es 640 mögliche Kombinationen für einen einzelnen Agenten. Die Klasse setzt sich aus der Rolle der Waffe und dem Schwerpunkt des Zusatzgeräts zusammen. Die Spezies steuert Lebenspunkte, Schrittlänge und Instinkt bei.
+
+| Agent | Spezies | LP | Felder pro AP | Bedingung für den Instinkt |
+| --- | --- | --- | --- | --- |
+| Rocco | Nashorn | 13 | 4 | Ziel in höchstens 3 Feldern |
+| Finn | Hai | 10 | 5 | Ziel verwundet |
+| Bruno | Nilpferd | 15 | 4 | selbst verwundet |
+| Viktor | Krokodil | 11 | 4 | neben Deckung |
+| Pip | Ratte | 8 | 6 | auf einem Dach |
+| Jinx | Wiesel | 9 | 5 | Ziel ohne wirksame Deckung |
+| Boris | Keiler | 14 | 4 | Angriff mit 2 AP begonnen |
+| Lupo | Wolf | 11 | 5 | Verbündeter in höchstens 3 Feldern |
+
+Der Instinkt gilt für Angriffe mit der Primärwaffe gegen Wachen. Er erhöht die Trefferchance um 10 Prozentpunkte bis maximal 98 %. Nahkampf erhält einen zusätzlichen Schadenspunkt pro Treffer. Flammenwerfer und Granatwerfer erhalten den Bonus nur gegen das anvisierte Hauptziel. Ab Phase 4.3 sollen beim Aufstieg jeweils drei Perks zur Wahl stehen, je einer für Spezies, Waffe und Zusatzgerät.
+
+Das Terminal bietet 400 Felder, 13 begehbare Container mit 17 Leitern und drei markierte Routen. Der Norden bietet erhöhte Stellungen, der direkte Weg am Kai kurze Sichtlinien und explosive Fässer, die Südflanke führt an der ersten Patrouille vorbei. Wie am kleinen Pier müssen alle Wachen besiegt werden.
 
 Primärwaffen sind Sturmgewehr, Schrotflinte, Scharfschützengewehr, Maschinengewehr, Maschinenpistole, Granatwerfer, Armbrust, Flammenwerfer, Katana und Baseballschläger. Alle zehn Waffen sind im Training und im Gefecht verfügbar. Das Katana trifft zweimal. Der Schläger versetzt ein Ziel um ein freies Feld. Die Vorschau zeigt beide Treffer bzw. das Rückstoßfeld.
 
@@ -39,6 +54,6 @@ Zum Testen in Runde 1 Viktor auf das rote Dach links unten schicken. Von dort au
 ## Weitere Meilensteine
 
 - Phase 4.1 (v0.4.1) bringt die freie Wahl aus 80 Ausrüstungspaaren zum Testen.
-- Phase 4.2 führt zufällige Klassen ein, Phase 4.3 die Perks und Phase 4.4 eine Serie von drei Gefechten.
+- Phase 4.2 (v0.4.3) führt zufällige Klassen ein. Phase 4.3 ergänzt die Perks und Phase 4.4 eine Serie von drei Gefechten.
 - v0.5 verbindet Missionen über eine verzweigte Karte mit Beute, Händlern, Verletzungen und Speicherständen.
 - v0.6 bis v0.9 erweitern Bosse, Kartenmodule, Effekte und Balancing. Vor v1.0 soll ein kompletter Durchlauf einschließlich Speichern und Laden getestet sein.

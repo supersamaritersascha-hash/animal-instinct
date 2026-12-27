@@ -9,6 +9,7 @@ with sync_playwright() as pw:
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.goto(Path('dist/index.html').resolve().as_uri())
     p.set_default_timeout(5000)
+    p.click('#classic')
     p.wait_for_selector('.agent')
     p.keyboard.press('w')
     assert p.locator('#guns button').count()==10 and p.locator('#tools button').count()==8

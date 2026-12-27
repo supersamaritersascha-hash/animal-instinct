@@ -61,7 +61,10 @@ button(
     popup(
       training ? "Freies Training" : "Pier 09 · Hafen sichern",
       !training
-        ? "<p><em>Waffen (W)</em> öffnet die Waffenkammer. Wähle für jeden Agenten eine Primärwaffe und ein Zusatzgerät. Nach der ersten Aktion erfordert der Wechsel einen Neustart. Im Training kannst du jederzeit wechseln.</p><p><em>Q</em> aktiviert die Sekundärausrüstung für 1 AP. Ziel wählen und bestätigen. Escape bricht ab.</p><p>Schalte alle vier Wachen aus. Jeder Agent erhält pro Runde zwei Aktionspunkte (AP). Türkise Felder kosten einen, goldene zwei AP. Finn läuft fünf Schritte pro AP, die anderen vier.</p><p>Klicke einen Gegner für die Vorschau an. Ein zweiter Klick oder die Leertaste bestätigt, Esc bricht ab. Im Nahkampf kostet der Angriff einen AP plus Anlauf. Schüsse außer denen der Maschinenpistole beenden den Agentenzug. Pro Salve wird eine Ladung verbraucht.</p><p>Ein halber Schild zeigt Kisten und Fässer an (−22 Prozentpunkte), ein voller Schild Container (−40 an der Ecke oder ganz blockierte Sicht). Die Striche am Boden zeigen die geschützte Seite. Beim Zielen bedeutet ein durchgestrichener Schild, dass dein Schuss die Deckung umgeht. Die Flinte reicht sechs Felder weit, das Gewehr zehn. <em>Nachladen (N)</em> kostet einen AP. Wähle dafür einen Agenten mit einer Fernwaffe.</p><p><em>Gelbe Leitern</em> führen automatisch aufs angeklickte Dach. Mit H blendest du Dächer aus, um Felder dahinter anzuklicken. Von oben gibt es 15 Prozentpunkte auf Schüsse nach unten. Ein Sturz kostet 3 LP.</p><p><em>Feuerüberwachung (O)</em> beendet den Agentenzug. Deine Figur schießt einmal auf den ersten sichtbaren laufenden Feind in Reichweite (−15 Prozentpunkte). Nur ein ausgelöster Schuss verbraucht Munition.</p><p>Ein Treffer zerstört eine Kiste oder ein Fass. Fässer explodieren für 6 Schaden, entzünden andere Fässer und hinterlassen bis Ende der Folgerunde Feuer. Betreten kostet 2 LP.</p><p><em>Splitter (F) und Rauch (S)</em> gibt es je einmal pro Team. Der Wurf kostet 1 AP und reicht 6 Felder. Splitter machen 4 Schaden, Rauch blockiert Schüsse bis zur nächsten Runde. Auch Verbündete sind betroffen. Die stärkste Explosion pro Feld zählt.</p><p>1–4 Agent · N Nachladen · E Zug beenden · G Raster · C Zentrieren · R Neustart</p>"
+        ? (team
+            ? "<p><em>Team (W)</em> zeigt die individuellen Instinkte. Sie gelten für die Primärwaffe. Die Ausrüstung ist für den Einsatz festgelegt. C zeigt die Übersicht, 1–4 fokussiert einen Agenten.</p>"
+            : "<p><em>Waffen (W)</em> öffnet die Waffenkammer. Wähle für jeden Agenten eine Primärwaffe und ein Zusatzgerät. Nach der ersten Aktion erfordert der Wechsel einen Neustart. Im Training kannst du jederzeit wechseln.</p>") +
+            "<p><em>Q</em> aktiviert die Sekundärausrüstung für 1 AP. Ziel wählen und bestätigen. Escape bricht ab.</p><p>Schalte alle Wachen aus. Jeder Agent erhält pro Runde zwei Aktionspunkte (AP). Türkise Felder kosten einen, goldene zwei AP. Die Reichweite hängt von der Spezies ab.</p><p>Klicke einen Gegner für die Vorschau an. Ein zweiter Klick oder die Leertaste bestätigt, Esc bricht ab. Im Nahkampf kostet der Angriff einen AP plus Anlauf. Schüsse außer denen der Maschinenpistole beenden den Agentenzug. Pro Salve wird eine Ladung verbraucht.</p><p>Ein halber Schild zeigt Kisten und Fässer an (−22 Prozentpunkte), ein voller Schild Container (−40 an der Ecke oder ganz blockierte Sicht). Die Striche am Boden zeigen die geschützte Seite. Beim Zielen bedeutet ein durchgestrichener Schild, dass dein Schuss die Deckung umgeht. Die Flinte reicht sechs Felder weit, das Gewehr zehn. <em>Nachladen (N)</em> kostet einen AP. Wähle dafür einen Agenten mit einer Fernwaffe.</p><p><em>Gelbe Leitern</em> führen automatisch aufs angeklickte Dach. Mit H blendest du Dächer aus, um Felder dahinter anzuklicken. Von oben gibt es 15 Prozentpunkte auf Schüsse nach unten. Ein Sturz kostet 3 LP.</p><p><em>Feuerüberwachung (O)</em> beendet den Agentenzug. Deine Figur schießt einmal auf den ersten sichtbaren laufenden Feind in Reichweite (−15 Prozentpunkte). Nur ein ausgelöster Schuss verbraucht Munition.</p><p>Ein Treffer zerstört eine Kiste oder ein Fass. Fässer explodieren für 6 Schaden, entzünden andere Fässer und hinterlassen bis Ende der Folgerunde Feuer. Betreten kostet 2 LP.</p><p><em>Splitter (F) und Rauch (S)</em> gibt es je einmal pro Team. Der Wurf kostet 1 AP und reicht 6 Felder. Splitter machen 4 Schaden, Rauch blockiert Schüsse bis zur nächsten Runde. Auch Verbündete sind betroffen. Die stärkste Explosion pro Feld zählt.</p><p>1–4 Agent · N Nachladen · E Zug beenden · G Raster · C Zentrieren · R Neustart</p>"
         : "<p>Am Pier kannst du alle vier Agenten und ihre Waffen ausprobieren. Die Wachen reagieren auf Treffer und bleiben zum Üben stehen. Kisten und Fässer zeigen Halbdeckung, Container Volldeckung. Im Training triffst du immer und hast unbegrenzt Munition. Nachladen, Granaten und Feuerüberwachung gibt es im Gefecht.</p><p>Wähle einen Agenten mit <em>1–4</em> oder per Klick. Klicke auf den Boden zum Laufen oder auf einen Gegner zum Angreifen. Im Nahkampf läuft dein Agent automatisch heran.</p><p><em>Leertaste</em> greift das nächste Ziel an. Mit <em>W</em> wechselst du die Ausrüstung und mit Q setzt du dein Zusatzgerät ein. Ziehe die Karte zum Verschieben und zoome mit dem Mausrad oder ±.</p><p><em>G</em> Raster &nbsp; · &nbsp; <em>C</em> Zentrieren &nbsp; · &nbsp; <em>R</em> Zurücksetzen</p>",
     ),
 );
@@ -152,7 +155,14 @@ function confirmReset(free) {
       mode +
       " starten</button>",
   );
-  $("yes").onclick = () => reset(free);
+  if (!free) {
+    $("yes").insertAdjacentHTML(
+      "afterend",
+      '<button id="newTeam">Rekrutierung · Terminal Ost</button>',
+    );
+    $("newTeam").onclick = () => openDraft();
+  }
+  $("yes").onclick = () => (team && free ? deploy(null, true) : reset(free));
 }
 button(
   "nav",
@@ -262,20 +272,22 @@ function refreshActions() {
   $("turn").classList.toggle("enemy", phase === "enemy");
   $("location").querySelector("small").textContent = training
     ? "FREIES TRAINING"
-    : "HAFEN SICHERN";
+    : team
+      ? "TERMINAL OST · 20 × 20"
+      : "HAFEN SICHERN";
 }
 function cards() {
   reach =
     training || busy() || !people[selected].ap
       ? []
-      : rangeFor(people[selected], people[selected].ap * stride[selected]);
+      : rangeFor(people[selected], people[selected].ap * people[selected].pace);
   refreshActions();
   let panel = $("squad");
   panel.replaceChildren();
   for (let i = 0; i < 4; i++) {
     let b = document.createElement("button"),
       c = canvas(72, 72);
-    c.getContext("2d").drawImage(faces[i], 0, 0, 72, 72);
+    c.getContext("2d").drawImage(faces[people[i].kind], 0, 0, 72, 72);
     b.append(c);
     b.insertAdjacentHTML(
       "beforeend",
@@ -332,6 +344,7 @@ function choose(i) {
   selected = i;
   cards();
   sfx(510, 0.095, 0.058, 0.2);
+  if (team) focusAgent(people[i]);
   let [x, y] = pos(people[i]),
     k = mag * sc;
   if (
@@ -344,5 +357,11 @@ function choose(i) {
     panY = -y * k;
     camera();
   }
-  tip(names[i] + "  /  " + weapons[people[i].w], 850);
+  tip(
+    names[i] +
+      (team ? " · " + team[i].role : "") +
+      "  /  " +
+      weapons[people[i].w],
+    850,
+  );
 }

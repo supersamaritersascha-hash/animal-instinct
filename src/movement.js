@@ -1,15 +1,25 @@
 const roofs = new Map();
-for (const [x, y, t, w = 1, d = 1] of pier.cargo) {
-  if (
-    t > 2 ||
-    !pier.ladders.some(([i, j]) => i >= x && i < x + w && j >= y && j < y + d)
-  )
-    continue;
-  for (let a = x; a < x + w; a++)
-    for (let b = y; b < y + d; b++) roofs.set(a * 20 + b, { x: a, y: b });
+let size = 12;
+function rebuildRoofs() {
+  roofs.clear();
+  size = pier.size || 12;
+  for (const [x, y, t, w = 1, d = 1] of pier.cargo) {
+    if (
+      t > 2 ||
+      !pier.ladders.some(([i, j]) => i >= x && i < x + w && j >= y && j < y + d)
+    )
+      continue;
+    for (let a = x; a < x + w; a++)
+      for (let b = y; b < y + d; b++) roofs.set(a * size + b, { x: a, y: b });
+  }
 }
+rebuildRoofs();
 const high = ({ x, y }) =>
-  Number.isInteger(x) && Number.isInteger(y) && roofs.has(x * 20 + y);
+  Number.isInteger(x) &&
+  Number.isInteger(y) &&
+  y >= 0 &&
+  y < size &&
+  roofs.has(x * size + y);
 const heightAt = (f) => (high(f) ? 54 : 0);
 function canStep(a, b) {
   if (high(a) === high(b)) return true;
@@ -24,7 +34,7 @@ function pos(f) {
   return [x, y - (f.lift ?? heightAt(f))];
 }
 function groundPos({ x, y }) {
-  return [(x - y) * 56, (x + y - 11) * 24];
+  return [(x - y) * 56, (x + y - (size - 1)) * 24];
 }
 function dist(a, b) {
   return hypot(a.x - b.x, a.y - b.y);
@@ -32,8 +42,8 @@ function dist(a, b) {
 const blocked = (x, y) =>
   x < 0 ||
   y < 0 ||
-  x > 11 ||
-  y > 11 ||
+  x >= size ||
+  y >= size ||
   props.some(
     (o) =>
       !(o.t <= 2 && high({ x, y })) &&

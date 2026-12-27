@@ -128,7 +128,7 @@ function update(dt) {
     m.walk = ((m.steps || 0) + s * (climb ? 3 : 1)) * PI;
     // The advancing foot plants just before the end of each stride.
     if (Math.floor(prev / PI + 0.16) !== Math.floor(m.walk / PI + 0.16)) {
-      const heavy = [0, 2, 6].includes(u.i);
+      const heavy = [0, 2, 6].includes(u.kind);
       playSample(
         5 + ((u.foot++ + u.i) % 4),
         heavy ? 1.14 : 0.86,

@@ -1,6 +1,14 @@
 # Animal Instinct
 
-Isometrisches Taktikspiel im Browser. Am Pier 09 treten vier Agenten gegen vier Wachen an. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
+Isometrisches Taktikspiel im Browser. Wähle zwischen dem Terminal Ost mit sechs Wachen und dem klassischen Pier 09 mit vier Wachen. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
+
+## Phase 4.2 · Terminal Ost
+
+Fixiere im Rekrutierungsbildschirm einzelne Agenten und würfle den Rest neu. „Einsatz starten“ führt auf das 20 × 20 Felder große Terminal. W zeigt die Klasse und den Instinkt jedes Agenten. C zeigt die Gesamtkartenansicht. Mit 1–4 springt die Kamera zum jeweiligen Agenten. R erlaubt einen neuen Versuch mit demselben Team oder eine neue Rekrutierung.
+
+Die erste Patrouille ist sofort aktiv. R 3 und R 5 markieren die beiden Reserven. Sie greifen in der jeweiligen Gegnerphase ein. Steht ein Agent am Ende des Teamzugs höchstens sechs Felder entfernt oder ist eine der Wachen verletzt, ausgeschaltet oder per Drohne markiert, wird das zugehörige Paar früher aktiv.
+
+„Pier 09“ und „Training“ behalten das alte Spielfeld und die freie Waffenkammer. Für die neuen Spielabläufe gibt es zusätzlich den Browsertest `python tests/terminal.py`.
 
 ## Spielen und entwickeln
 
@@ -30,11 +38,13 @@ Der optionale Browsertest läuft nach dem Build mit Python, Playwright und Chrom
 
 ## Waffenkammer
 
-W öffnet die Auswahl für alle vier Agenten. Im Training kannst du jederzeit wechseln. Im Gefecht beginnt nach der ersten Aktion beim Übernehmen ein neuer Kampf. Die Auswahl bleibt bei einem Neustart innerhalb der Sitzung erhalten. Q aktiviert das Zusatzgerät für 1 AP. Ziel anklicken und bestätigen. Der Schild wählt den Träger automatisch. Die Teamgranaten bleiben separat verfügbar.
+Auf dem kleinen Pier öffnet W die Auswahl für alle vier Agenten. Im Training kannst du jederzeit wechseln. Im Gefecht beginnt nach der ersten Aktion beim Übernehmen ein neuer Kampf. Die Auswahl bleibt bei einem Neustart innerhalb der Sitzung erhalten. Q aktiviert das Zusatzgerät für 1 AP. Ziel anklicken und bestätigen. Der Schild wählt den Träger automatisch. Die Teamgranaten bleiben separat verfügbar.
 
 Zum Testen mit Rocco das Wiesel per Enterhaken heranziehen und danach mit dem Schläger zurückstoßen. Weitere Browsertests für alle 18 Animationen laufen mit `python tests/gear.py`.
 
 ## Versionen
+
+- v0.4.3 ergänzt die Rekrutierung, acht spielbare Spezies mit Instinkten und das Terminal Ost mit drei Wachgruppen.
 
 - v0.4.2 überarbeitet die Pistolenhaltung und den Rückstoß. Die Drohne fliegt langsamer und markiert erst im Schwebeflug. Die Musik ist direkt in die Offline-Datei eingebettet.
 

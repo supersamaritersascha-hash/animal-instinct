@@ -9,6 +9,7 @@ with sync_playwright() as pw:
     errors = []
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(Path('dist/index.html').resolve().as_uri())
+    p.click('#classic')
     p.wait_for_selector('.agent')
     assert p.evaluate('backs.length===8 && people[5].duck===1')
     p.keyboard.press('4')

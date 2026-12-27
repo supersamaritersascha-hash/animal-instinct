@@ -40,8 +40,8 @@ function cone(u, b) {
     damage = new Map(),
     objects = new Set(),
     centers = [];
-  for (let x = max(0, u.x - 4); x <= min(11, u.x + 4); x++)
-    for (let y = max(0, u.y - 4); y <= min(11, u.y + 4); y++) {
+  for (let x = max(0, u.x - 4); x <= min(size - 1, u.x + 4); x++)
+    for (let y = max(0, u.y - 4); y <= min(size - 1, u.y + 4); y++) {
       const f = { x, y },
         d = dist(u, f);
       if (!d || d > 4 || high(f) !== high(u) || lineBlocked(u, f)) continue;
@@ -109,7 +109,7 @@ function kitPlan(u, v) {
   if (!u.hp || (!training && (!u.ap || (count && !u.uses))))
     return { error: "Keine AP oder Ladungen übrig" };
   const ally = v?.i < 4,
-    enemy = v?.i >= 4 && v.i < 8;
+    enemy = v?.i >= 4 && !destructible(v);
   if (k === 6) {
     if (!v || (!high(v) && propAt(v.x, v.y) && !destructible(propAt(v.x, v.y))))
       return { error: "Wähle ein freies Feld oder ein Ziel" };

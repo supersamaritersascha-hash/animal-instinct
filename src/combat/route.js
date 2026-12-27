@@ -1,6 +1,6 @@
 export function route(a, b, adj, blocked, step = () => true, limit = Infinity) {
   let q = [{ x: a.x, y: a.y, p: [] }],
-    seen = new Set([a.x * 20 + a.y]);
+    seen = new Set([a.x + "," + a.y]);
   for (let f of q) {
     if (
       b &&
@@ -21,7 +21,7 @@ export function route(a, b, adj, blocked, step = () => true, limit = Infinity) {
     ]) {
       let x = f.x + dx,
         y = f.y + dy,
-        key = x * 20 + y;
+        key = x + "," + y;
       if (
         seen.has(key) ||
         blocked(x, y) ||

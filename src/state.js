@@ -49,6 +49,8 @@ let training = false,
   activeAI = null,
   reach = [],
   historyLog = [];
+// Slots 0–3 always belong to the player. Species select art independently.
+let team = null;
 let originalProps,
   mode = null,
   aimTile = null,
@@ -74,27 +76,39 @@ function reset(free = training) {
   historyLog = [];
   until = 0;
   if (dlg.open) dlg.close();
-  people = pier.units.map(([x, y], i) => ({
-    x,
-    y,
-    i,
-    ...equipment(i),
-    dir: i < 4 ? 1 : -1,
-    hurt: 0,
-    duck: 0,
-    lean: 0,
-    raise: 0,
-    foot: 0,
-    down: 0,
-    ap: i < 4 ? 2 : 0,
-    hp: health[i],
-    maxHp: health[i],
-  }));
+  people = pier.units.map(([x, y], slot) => {
+    // IDs 8 and 9 are reserved for breakable scenery in the combat log.
+    const i = slot < 8 ? slot : slot + 2;
+    const kind = team?.[slot]?.kind ?? (slot < 8 ? slot : slot - 4);
+    const hp = team?.[slot]?.hp ?? health[kind];
+    const alarm = size > 12 && i >= 4 ? (slot < 6 ? 1 : slot < 8 ? 3 : 5) : 1;
+    return {
+      kind,
+      alarm,
+      waiting: alarm > 1,
+      pace: team?.[slot]?.pace ?? stride[kind],
+      x,
+      y,
+      i,
+      ...equipment(slot >= 4 ? kind : i),
+      dir: i < 4 ? 1 : -1,
+      hurt: 0,
+      duck: 0,
+      lean: 0,
+      raise: 0,
+      foot: 0,
+      down: 0,
+      ap: i < 4 ? 2 : 0,
+      hp,
+      maxHp: hp,
+    };
+  });
   selected = 0;
   motion = null;
   for (const u of people) settle(u, 1);
   fx = [];
   shake = 0;
   home();
+  if (team) focusAgent(people[0]);
   cards();
 }

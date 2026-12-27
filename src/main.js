@@ -42,6 +42,7 @@ async function boot() {
   resize();
   floor();
   reset();
+  openDraft(true);
   requestAnimationFrame(frame);
 }
 boot();

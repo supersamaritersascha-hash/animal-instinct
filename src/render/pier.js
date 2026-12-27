@@ -1,12 +1,12 @@
 function floor() {
-  ground = canvas(1500, 800);
+  ground = canvas(112 * size + 156, 48 * size + 224);
   c = ground.getContext("2d");
-  c.translate(750, 390);
-  for (let i = 0; i < 12; i++)
-    for (let j = 0; j < 12; j++) {
+  c.translate(ground.width / 2, ground.height / 2 - 10);
+  for (let i = 0; i < size; i++)
+    for (let j = 0; j < size; j++) {
       let [x, y] = groundPos({ x: i, y: j });
       for (let d of [1, -1])
-        if ((d === 1 ? i : j) === 11) {
+        if ((d === 1 ? i : j) === size - 1) {
           c.save();
           c.translate(x, y);
           c.transform(d, -0.42857, 0, 1, 0, 24);
@@ -53,10 +53,10 @@ function floor() {
         rect("#1a2e47", x - 24, y - 1, 4, 2);
         rect("#6f8ba6", x - 23, y, 2, 1);
       }
-      if (i === 11 || j === 11 || !i || !j) {
+      if (i === size - 1 || j === size - 1 || !i || !j) {
         for (let d of [1, -1])
           for (let t of [1, -1])
-            if ((d === t ? i : j) === (t === 1 ? 11 : 0)) {
+            if ((d === t ? i : j) === (t === 1 ? size - 1 : 0)) {
               c.save();
               c.translate(x, y);
               c.transform(d, (-t * 3) / 7, 0, t, 0, t * 24);
@@ -80,8 +80,8 @@ function floor() {
     }
   for (let d of [-1, 1]) {
     c.save();
-    c.transform(d, 3 / 7, 0, 1, 0, -184);
-    for (let n = 0; n < 460; n += 36) {
+    c.transform(d, 3 / 7, 0, 1, 0, -24 * size + 104);
+    for (let n = 0; n < 56 * size - 212; n += 36) {
       rect("#f9c5738c", n, 0, 25, 3);
       rect("#f9c5737a", n, 122, 26, 3);
     }
@@ -94,6 +94,23 @@ function floor() {
   c.fillText("09", 0, 0);
   rect("#bac9d369", 0, 4, 59, 3);
   c.restore();
+  if (size > 12) {
+    for (const [a, b, label, color] of [
+      [3, 6, "A  /  NORD", "#a2f6ef"],
+      [9, 13, "B  /  QUAI", "#ffda80"],
+      [12, 16, "C  /  SÜD", "#a2f6ef"],
+    ]) {
+      c.save();
+      const [x, y] = groundPos({ x: a, y: b });
+      c.transform(1, -3 / 7, 1, 3 / 7, x - 46, y + 18);
+      c.globalAlpha = 0.52;
+      c.font = "26px slash";
+      c.fillStyle = color;
+      c.fillText(label, 0, 0);
+      for (let n = -5; n < 10; n++) rect(color, n * 36, 7, 23, 3);
+      c.restore();
+    }
+  }
   for (let [x, y, t, w = 1, d = 1] of pier.cargo) {
     let [a, b] = groundPos({ x: x + (w - 1) / 2, y: y + (d - 1) / 2 });
     let obj = { x, y, t, w, d, a, b, z: b + (w + d - 2) * 12 };

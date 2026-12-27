@@ -33,13 +33,13 @@ function point(x, y) {
     )
       return o;
   let f = {
-    x: round((b / 24 + 11 + a / 56) / 2),
-    y: round((b / 24 + 11 - a / 56) / 2),
+    x: round((b / 24 + size - 1 + a / 56) / 2),
+    y: round((b / 24 + size - 1 - a / 56) / 2),
   };
   if (groundView && high(f)) return null;
   const o = propAt(f.x, f.y);
   if (destructible(o)) return o;
-  return f.x >= 0 && f.x < 12 && f.y >= 0 && f.y < 12 ? f : null;
+  return f.x >= 0 && f.x < size && f.y >= 0 && f.y < size ? f : null;
 }
 V.onpointerdown = (e) => {
   drag = { x: e.clientX, y: e.clientY, a: panX, b: panY };
