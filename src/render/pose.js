@@ -41,7 +41,9 @@ function gunTip(u, m) {
   ];
 }
 function settle(u, dt) {
-  const targeting = marked && u.w >= 2 && people[selected] === u;
+  const targeting =
+    ((marked && u.w >= 2) || (mode === "kit" && u.kit === 1 && aimTile)) &&
+    people[selected] === u;
   const active =
     targeting ||
     (motion &&
@@ -54,4 +56,45 @@ function settle(u, dt) {
   u.raise = clamp((u.raise || 0) + (targeting ? 1 : -1) * dt * 7, 0, 1);
   u.duck += clamp(duck - u.duck, -speed, speed);
   u.lean += clamp(lean - u.lean, -speed, speed);
+}
+
+// Hand, pistol slide and the tracer use one grip-relative transform.
+function pistolPose(u, m) {
+  const [x, y] = pos(u),
+    [a, b] = pos(m.v),
+    scale = bodyScale[u.i],
+    dir = Math.sign(a - x) || u.dir;
+  const t = m.t;
+  const lift =
+    (m.primed ? 1 : clamp(t / 0.23, 0, 1)) * clamp((0.88 - t) / 0.26, 0, 1);
+  const age = t - pistolTime;
+  const kick =
+    age >= 0 && age < 0.18
+      ? sin(PI * Math.sqrt(age / 0.18)) * (1 - age / 0.18)
+      : 0;
+  const depth = (b - y) / max(1, hypot(a - x, b - y));
+  const rear = depth < -0.18 && lift > 0.25;
+  const gx = 8 + lift * (rear ? 14 : 7 - 10 * abs(depth)) - kick * 3;
+  const gy = -21 - lift * (rear ? 18 - 5 * depth : 13 - 4 * depth) - kick * 3;
+  const sway = round(sin(time * 3 + u.i * 8));
+  const dx = abs(a - x) / (scale * 1.12) - gx,
+    dy = (b - 34 + 12 * m.v.duck - y) / (scale * 1.1) - gy - sway;
+  const aim =
+    Math.atan2(dy, dx) + Math.asin(clamp(5 / max(5, hypot(dx, dy)), 0, 1));
+  const pitch = 0.88 * (1 - lift) + aim * lift - kick * 0.19;
+  const length = 1 - 0.39 * abs(sin(pitch)) * lift;
+  const barrel = 20 * length;
+  const mx = gx + barrel * cos(pitch) + 5 * sin(pitch);
+  const my = gy + barrel * sin(pitch) - 5 * cos(pitch);
+  return {
+    gx,
+    gy,
+    rear,
+    lift,
+    kick,
+    pitch,
+    length,
+    dir,
+    tip: [x + dir * scale * 1.12 * mx, y + scale * 1.1 * (my + sway)],
+  };
 }

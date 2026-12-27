@@ -73,6 +73,7 @@ onkeydown = (e) => {
   let k = e.key.toLowerCase(),
     id = {
       g: "grid",
+      m: "music",
       h: "level",
       w: "arsenal",
       q: "kit",

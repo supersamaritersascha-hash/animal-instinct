@@ -16,12 +16,14 @@ Agent mit 1–4 auswählen. Ein Klick auf ein Feld bewegt ihn sofort. Türkis ko
 - Im Training wechselt W die Waffe. Angriffe erfolgen direkt mit unbegrenzter Munition. Granaten, Feuerüberwachung und Nachladen gibt es nur im Gefecht.
 - Das Protokoll oben rechts listet die Angriffe und den tatsächlich verursachten Schaden auf.
 
+Die instrumentale Synthwave-Musik „Nachtschicht“ startet nach der ersten Eingabe. M oder das Notensymbol schaltet die Musik unabhängig von den Effekten ein und aus. Die Lautstärke lässt sich in der Hilfe (?) einstellen.
+
 ## Orientierung
 
 - `src/main.js` lädt die Grafiken und startet das Spiel. Die Dateien in `src/render` zeichnen Pier, Figuren und Effekte.
 - `src/combat` enthält Wegsuche und Aktionen. Derzeit teilen sich die meisten Skripte einen Zustand in `src/state.js`. Die Ladereihenfolge steht in `build.js`.
 - `maps/pier09.json` enthält Startfelder, Hindernisse und Lampen. In `data/catalog.json` stehen die Namen und Waffentexte. Die Reihenfolge entspricht den IDs in der Spiellogik.
-- `assets` enthält die Hafenansicht, zwei Figurenbögen, 17 WAV-Effekte und die Schriften Barlow Condensed mit OFL-Lizenz.
+- `assets` enthält die Hafenansicht, zwei Figurenbögen, 18 WAV-Effekte, einen 80 Sekunden langen Synthwave-Loop und die Schriften Barlow Condensed mit OFL-Lizenz.
 - [Spielkonzept und nächste Schritte](docs/Design.md)
 
 Der optionale Browsertest läuft nach dem Build mit Python, Playwright und Chromium über `python tests/browser.py`. Die Umgebungsvariable CHROMIUM kann auf einen vorhandenen Browser zeigen.
@@ -33,6 +35,8 @@ W öffnet die Auswahl für alle vier Agenten. Im Training kannst du jederzeit we
 Zum Testen mit Rocco das Wiesel per Enterhaken heranziehen und danach mit dem Schläger zurückstoßen. Weitere Browsertests für alle 18 Animationen laufen mit `python tests/gear.py`.
 
 ## Versionen
+
+- v0.4.2 überarbeitet die Pistolenhaltung und den Rückstoß. Die Drohne fliegt langsamer und markiert erst im Schwebeflug. Die Musik ist direkt in die Offline-Datei eingebettet.
 
 - v0.4.1 ergänzt die Waffenkammer, sechs neue Primärwaffen, acht Sekundärausrüstungen und sieben neue Sounds.
 

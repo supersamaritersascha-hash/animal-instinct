@@ -27,23 +27,33 @@ function limb(x, y, j, k, w, color, edge) {
 }
 function sprite(u) {
   let { i, w } = u,
+    pistolPreview =
+      !motion &&
+      u.kit === 1 &&
+      mode === "kit" &&
+      people[selected] === u &&
+      aimTile,
     preview = !motion && u.w >= 2 && people[selected] === u && marked,
     m =
       motion?.u === u
         ? motion
-        : preview
-          ? {
-              target: marked,
-              p: [],
-              t: 0.17 * u.raise,
-              angle: Math.atan2(
-                pos(marked)[1] - pos(u)[1],
-                abs(pos(marked)[0] - pos(u)[0]),
-              ),
-            }
-          : null,
-    facing =
-      preview && pos(marked)[0] !== pos(u)[0]
+        : pistolPreview
+          ? { kit: 1, p: [], t: 0.23 * u.raise, v: aimTile }
+          : preview
+            ? {
+                target: marked,
+                p: [],
+                t: 0.17 * u.raise,
+                angle: Math.atan2(
+                  pos(marked)[1] - pos(u)[1],
+                  abs(pos(marked)[0] - pos(u)[0]),
+                ),
+              }
+            : null,
+    pistol = m?.kit === 1 ? pistolPose(u, m) : null,
+    facing = pistol
+      ? pistol.dir
+      : preview && pos(marked)[0] !== pos(u)[0]
         ? Math.sign(pos(marked)[0] - pos(u)[0])
         : u.dir,
     walking = m && m.p.length,
@@ -57,7 +67,7 @@ function sprite(u) {
     sway = round(sin(time * 3 + i * 8)),
     gait = walking ? -cos(step) : 0,
     bob = walking ? round(abs(sin(step)) * 3) : sway;
-  const pose = gunPose(u, m),
+  const pose = pistol || gunPose(u, m),
     duck = u.duck,
     wall = u.lean * facing;
   let swing = 0,
@@ -119,8 +129,7 @@ function sprite(u) {
   c.translate(
     lean +
       (walking ? 2 : 0) +
-      pose.lift * 2 -
-      recoil * 1.4 +
+      (pistol ? 0 : pose.lift * 2 - recoil * 1.4) +
       wall * 8 -
       duck * 4,
     bob + sink,
@@ -140,7 +149,12 @@ function sprite(u) {
     );
     c.imageSmoothingEnabled = false;
   };
-  if (m?.climb || m?.grenade || m?.kit != null) {
+  if (pistol) pistolSprite(pistol, body, i);
+  else if (
+    m?.climb ||
+    m?.grenade ||
+    (m?.kit != null && (m.kit !== 4 || t < 0.42))
+  ) {
     const reach = m.climb ? sin(step) : sin(PI * clamp(t / 0.34, 0, 1));
     for (const side of [-1, 1]) {
       const x = side * 20 + (m.grenade || m.kit != null ? reach * 14 : 0),
@@ -335,5 +349,49 @@ function sprite(u) {
   c.scale(facing * fat * 1.12, fat * 1.1);
   c.imageSmoothingEnabled = false;
   c.drawImage(fig, -75, -111);
+  c.restore();
+}
+function pistolSprite(p, body, i) {
+  const { gx, gy, rear, pitch, length, kick } = p;
+  const arm = (side, handX, handY) => {
+    const sx = side * 14,
+      sy = -32,
+      elbow = rear ? 20 : sx + (handX - sx) * 0.44;
+    const elbowY = rear ? -27 : max(gy, -31) + 7;
+    limb(sx, sy, elbow, elbowY, 9, skin[i], skin[i]);
+    limb(elbow, elbowY, handX, handY, 8, "#283850", "#65778b");
+    line(tint[i], 2, elbow - 1, elbowY - 3, elbow + 1, elbowY + 3);
+  };
+  if (rear) body();
+  arm(1, gx + 2, gy + 3);
+  if (!rear) {
+    body();
+    arm(-1, gx - 2, gy + 2);
+    c.save();
+    c.beginPath();
+    c.rect(-26, -46, 17, 14);
+    c.clip();
+    body();
+    c.restore();
+  }
+  c.save();
+  c.translate(gx, gy);
+  c.rotate(pitch);
+  rect(ink, -5, -5, 9, 15);
+  rect("#685345", -3, -3, 6, 12);
+  rect(ink, 0, -4, 10, 7);
+  rect("#8497a7", 3, -2, 5, 3);
+  rect(ink, -6, -2, 12, 10);
+  rect("#435971", -5, -1, 10, 7);
+  rect("#92a5ba", -4, 0, 8, 2);
+  rect("#223447", -4, 4, 8, 2);
+  c.scale(length, 1);
+  rect(ink, -5, -9, 25, 8);
+  rect("#455b73", -4, -8, 23, 5);
+  rect("#c9d5de", -4 - 3 * kick, -8, 22, 2);
+  rect(ink, 13, -10, 3, 2);
+  rect(tint[i], 11, -6, 4, 2);
+  for (let j = 0; j < 3; j++) rect(ink, -3 + j * 2 - 3 * kick, -6, 1, 3);
+  rect(ink, 18, -8, 2, 6);
   c.restore();
 }

@@ -1,8 +1,7 @@
 function sfx(freq, dur, vol = 0.09, noisePart = 0.4) {
   if (!noise) return;
   try {
-    audio ??= new AudioContext();
-    if (audio.state === "suspended") audio.resume();
+    prepareAudio();
     let n = (audio.sampleRate * dur) | 0,
       b = audio.createBuffer(1, n, audio.sampleRate),
       a = b.getChannelData(0),
@@ -17,15 +16,24 @@ function sfx(freq, dur, vol = 0.09, noisePart = 0.4) {
     }
     let src = audio.createBufferSource();
     src.buffer = b;
-    src.connect(audio.destination);
+    src.connect(effectsGain);
     src.start();
   } catch {}
 }
 const sampleCache = [];
 function prepareAudio() {
-  if (!noise || !window.AudioContext) return;
+  if (!window.AudioContext) return;
   audio ??= new AudioContext();
   if (audio.state === "suspended") audio.resume();
+  if (!effectsGain) {
+    effectsGain = audio.createGain();
+    effectsGain.connect(audio.destination);
+    musicGain = audio.createGain();
+    musicGain.gain.value = 0;
+    musicGain.connect(audio.destination);
+    mixAudio();
+  }
+  if (musicOn && !musicReady) musicReady = startMusic();
   if (!sampleCache.length)
     for (const data of samples) {
       const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
@@ -45,6 +53,49 @@ async function playSample(idx, level = 1, rate = 1) {
   node.playbackRate.value = rate * (0.965 + Math.random() * 0.065);
   gain.gain.value = ([0.81, 0.58, 0.86, 0.54, 0.42][idx] ?? 0.22) * level;
   node.connect(gain);
-  gain.connect(audio.destination);
+  gain.connect(effectsGain);
   node.start();
+}
+
+// Music and effects share a context, but have independent volume and mute controls.
+let musicGain,
+  effectsGain,
+  musicReady,
+  musicSource,
+  musicOn = true,
+  volume = 18;
+function mixAudio() {
+  for (const [id, on] of [
+    ["music", musicOn],
+    ["sound", noise],
+  ]) {
+    const b = $(id);
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on);
+  }
+  if (!musicGain) return;
+  const t = audio.currentTime;
+  musicGain.gain.setTargetAtTime(
+    musicOn && !document.hidden ? volume / 100 : 0,
+    t,
+    0.055,
+  );
+  effectsGain.gain.setTargetAtTime(noise ? 1 : 0, t, 0.008);
+}
+document.addEventListener("visibilitychange", mixAudio);
+async function startMusic() {
+  try {
+    const raw = Uint8Array.from(atob(soundtrack), (c) => c.charCodeAt(0));
+    const buffer = await audio.decodeAudioData(raw.buffer);
+    musicSource = audio.createBufferSource();
+    musicSource.buffer = buffer;
+    musicSource.loop = true;
+    musicSource.loopEnd = Math.min(buffer.duration, 80);
+    musicSource.connect(musicGain);
+    musicSource.start();
+  } catch {
+    musicOn = false;
+    mixAudio();
+    tip("Musik konnte nicht geladen werden");
+  }
 }

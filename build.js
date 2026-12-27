@@ -61,10 +61,14 @@ const js = [
         "mg",
         "mp",
         "pistol",
+        "rotor",
       ].map((name) =>
         readFileSync("assets/audio/" + name + ".wav").toString("base64"),
       ),
     ) +
+    ";",
+  "const soundtrack=" +
+    JSON.stringify(readFileSync("assets/audio/pier09.mp3").toString("base64")) +
     ";",
   body,
 ].join("\n");

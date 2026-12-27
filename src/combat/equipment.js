@@ -197,10 +197,19 @@ function useKit(v) {
     if (extras[u.kit][2]) u.uses--;
   }
   u.dir = Math.sign(pos(v)[0] - pos(u)[0]) || u.dir;
-  motion = { ...q, t: 0, p: [], from: { x: v.x, y: v.y } };
+  motion = {
+    ...q,
+    primed: u.kit === 1 && u.raise > 0.92,
+    t: 0,
+    p: [],
+    from: { x: v.x, y: v.y },
+  };
   cancelAim();
   cards();
 }
+const pistolTime = 0.36,
+  droneScan = 1.48,
+  droneEnd = 2.02;
 function updateKit(m, dt) {
   const { u, v, kit: k, to, from } = m;
   const label = extras[k][0];
@@ -209,13 +218,13 @@ function updateKit(m, dt) {
       playSample(11, 0.7, 1.35);
       setTimeout(() => playSample(4, 0.6, 1.35), 230);
     }
-    if (k === 1) setTimeout(() => playSample(16, 3.2), 260);
+
     if (k === 2) playSample(1, 0.87, 1.28);
     if (k === 3) {
       playSample(4, 0.5, 1.5);
       sfx(600, 0.27, 0.055, 0.1);
     }
-    if (k === 4) sfx(230, 0.84, 0.095, 0.35);
+    if (k === 4) playSample(17, 1.9, 1);
     if (k === 5) playSample(4, 1.2, 0.82);
     if (k === 6) playSample(13, 0.55, 1.28);
     if (k === 7)
@@ -234,8 +243,29 @@ function updateKit(m, dt) {
       m.report = label + " · " + names[v.i] + " herangezogen";
       ignite(v);
     }
-  } else if (m.t >= (k === 6 ? 0.58 : 0.32) && !m.report) {
+  } else if (
+    m.t >=
+      (k === 1 ? pistolTime : k === 4 ? droneScan : k === 6 ? 0.58 : 0.32) &&
+    !m.report
+  ) {
     m.report = label + " · " + names[v.i];
+    const miss = k === 1 && Math.random() * 100 >= m.chance;
+    if (k === 1) {
+      const [x, y] = pistolPose(u, { ...m, t: pistolTime }).tip,
+        [a, b] = pos(v);
+      playSample(16, 3.2);
+      fx.push({
+        type: 1,
+        x,
+        y,
+        a: a + (miss ? 32 : 0),
+        b: b - (miss ? 70 : 34 - v.duck * 12),
+        t: 0,
+        life: 0.095,
+        col: yellow,
+      });
+      shake = 1.8;
+    }
     if (k === 6) destroy(m, v, "charge");
     else if (k === 5) {
       u.barrier = 5;
@@ -245,8 +275,7 @@ function updateKit(m, dt) {
       const n = min(5, v.maxHp - v.hp);
       v.hp += n;
       m.report += " +" + n + " LP";
-    } else if (k === 1 && Math.random() * 100 >= m.chance)
-      m.report += " · Verfehlt";
+    } else if (miss) m.report += " · Verfehlt";
     else {
       if (k === 7) v.stunned = true;
       m.report +=
@@ -256,5 +285,5 @@ function updateKit(m, dt) {
         (v.hp ? (k === 7 ? " · Betäubt" : "") : " · K. o.");
     }
   }
-  if (m.t > 0.91) resolve();
+  if (m.t > (k === 4 ? droneEnd : 0.91)) resolve();
 }

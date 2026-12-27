@@ -20,15 +20,29 @@ button(
 button(
   "nav",
   "sound",
-  "Ton an / aus",
+  "Effekte an / aus",
   "M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 5Q25 12 19 19",
   () => {
     noise = !noise;
     $("sound").classList.toggle("on", noise);
+    mixAudio();
     sfx(450, 0.12);
-    tip(noise ? "Ton an" : "Ton aus");
+    tip(noise ? "Effekte an" : "Effekte aus");
   },
 );
+button(
+  "nav",
+  "music",
+  "Musik an / aus (M)",
+  "M9 18V5L20 3V16M9 9L20 7M9 18A3.5 2.5 0 1 1 2 18A3.5 2.5 0 1 1 9 18M20 16A3.5 2.5 0 1 1 13 16A3.5 2.5 0 1 1 20 16",
+  () => {
+    musicOn = !musicOn;
+    if (musicOn) prepareAudio();
+    mixAudio();
+    tip(musicOn ? "Pier 09 · Nachtschicht ♫" : "Musik aus");
+  },
+);
+mixAudio();
 button(
   "nav",
   "reset",
@@ -78,6 +92,24 @@ function popup(title, body) {
     "</h2>" +
     body +
     '<button class="exit">Zurück zum Pier</button>';
+  if (title === "Freies Training" || title === "Pier 09 · Hafen sichern") {
+    dlg
+      .querySelector("h2")
+      .insertAdjacentHTML(
+        "afterend",
+        '<label class="volume">Musik (M) <input id="volume" type="range" min="0" max="60" value="' +
+          (musicOn ? volume : 0) +
+          '"></label>',
+      );
+    $("volume").oninput = (e) => {
+      musicOn = +e.target.value > 0;
+      if (musicOn) {
+        volume = +e.target.value;
+        prepareAudio();
+      }
+      mixAudio();
+    };
+  }
   dlg.lastChild.onclick = () => dlg.close();
   dlg.showModal();
 }

@@ -1134,3 +1134,31 @@ dialog.rack {
     width: 18px;
   }
 }
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--cyan);
+  font-size: 18px;
+}
+.volume input {
+  flex: 1;
+  accent-color: var(--cyan);
+}
+@media (max-width: 390px) {
+  #brand {
+    font-size: 12px;
+  }
+  #nav button {
+    min-width: 18px;
+    padding: 1px;
+  }
+  #nav {
+    gap: 1px;
+  }
+}
+@media (max-width: 340px) {
+  #brand {
+    display: none;
+  }
+}

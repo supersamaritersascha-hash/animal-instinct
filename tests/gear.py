@@ -43,7 +43,7 @@ with sync_playwright() as pw:
       const raf=window.requestAnimationFrame;
       window.requestAnimationFrame=()=>{};
       const draw=()=>frame(last);
-      const simulate=()=>{for(let i=0;motion&&i<28;i++){update(.05);if(i%3===0)draw()}
+      const simulate=()=>{for(let i=0;motion&&i<50;i++){update(.05);if(i%3===0)draw()}
       if(motion)throw Error('unfinished animation')};
       noise=false;
       try{

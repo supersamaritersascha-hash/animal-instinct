@@ -15,6 +15,21 @@ with sync_playwright() as pw:
     p.click('#hit')
     p.wait_for_function('people[3].raise===1')
     assert p.evaluate('marked.i===5 && cover(people[3],marked)===0')
+    # Music starts on first input and uses one source, also across resets.
+    p.wait_for_function('musicSource?.loop && musicGain.gain.value > 0.1')
+    assert p.evaluate('Math.abs(musicSource.loopEnd-80)<.1')
+    p.evaluate('window.firstTrack=musicSource')
+    p.keyboard.press('m')
+    p.wait_for_function('musicGain.gain.value < .001 && effectsGain.gain.value > .99')
+    p.click('#sound')
+    p.keyboard.press('m')
+    p.wait_for_function('musicGain.gain.value > .1 && effectsGain.gain.value < .001')
+    p.click('#sound')
+    p.click('#help')
+    p.locator('#volume').fill('13')
+    p.wait_for_function('Math.abs(musicGain.gain.value-.13)<.002')
+    p.click('.exit')
+    assert p.evaluate('musicSource===firstTrack && musicSource.buffer.duration>79.9')
     p.keyboard.press('Escape')
     p.keyboard.press('2')
     p.click('#hit')
@@ -34,7 +49,7 @@ with sync_playwright() as pw:
     p.click('[data-w="1"]')
     p.click("#equip")
     assert p.evaluate('people[0].w===1')
-    assert p.evaluate('Promise.all(sampleCache).then(a=>a.length===17&&a.every(b=>b.duration>0.1))')
+    assert p.evaluate('Promise.all(sampleCache).then(a=>a.length===18&&a.every(b=>b.duration>0.1))')
     p.click('#mode')
     p.click('#yes')
     # Actual map clicks, including selection of a projected elevated tile.
@@ -116,7 +131,7 @@ with sync_playwright() as pw:
         p.keyboard.press('4')
         if os.getenv('SNAPS'):
             p.screenshot(path=f'../qa{w}.png')
-        assert p.evaluate('''[...document.querySelectorAll('#actions button,#skills button,.agent')].every(b=>{
+        assert p.evaluate('''[...document.querySelectorAll('#actions button,#skills button,.agent,#nav button')].every(b=>{
            const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+.1
         })''')
     assert not errors, errors

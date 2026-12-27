@@ -218,10 +218,6 @@ function equipmentEffects(m) {
     line("#bbc5d4", 2, sx, sy, i, j);
     oval(cyan, i, j, 4, 4);
   }
-  if (k === 1 && t > 0.24 && t < 0.34) {
-    line(yellow, 3, sx, sy, ex, ey);
-    glow("#ffeb7a", sx, sy, 26);
-  }
   if (k === 2 && t < 0.42) {
     line("#fff", 4, i - 12, j + 15, i + 14, j - 16);
     glow(cyan, i, j, 14);
@@ -233,12 +229,7 @@ function equipmentEffects(m) {
       rect("#63ffb8", ex + z * 20 - 7, h + 5, 15, 5);
     }
   }
-  if (k === 4) {
-    const h = j - 47 * p;
-    line("#64ffdf99", 1, i, h, ex, ey);
-    c.translate(i, h + sin(t * 42) * 2);
-    drawExtra(4);
-  }
+  if (k === 4) drawScout(m);
   if (k === 5) {
     c.translate(x, y - 48);
     c.scale(2, 2);
@@ -273,7 +264,58 @@ function kitPreview(u, v) {
   const [x, y] = pos(u),
     [a, b] = pos(v);
   c.setLineDash([6, 6]);
-  line(cyan, 2, x, y - 30, a, b - 30);
+  const start =
+    u.kit === 1 && aimTile && u.raise > 0.97
+      ? pistolPose(u, { v, t: 0.23 }).tip
+      : [x, y - 30];
+  line(cyan, 2, ...start, a, b - 34 + (v.duck || 0) * 12);
   c.setLineDash([]);
   return q.summary + (aimTile ? " · Bestätigen" : " · Ziel wählen");
+}
+
+function drawScout({ u, v, t }) {
+  const [x, y] = pos(u),
+    [a, b] = pos(v);
+  const f = clamp((t - 0.18) / (droneScan - 0.18), 0, 1),
+    p = f * f * (3 - 2 * f);
+  const lift = clamp(t / 0.32, 0, 1),
+    rise = clamp((t - 1.82) / 0.2, 0, 1);
+  const dx = x + u.dir * 23,
+    dy = y - 42;
+  const i = dx + (a - dx) * p,
+    j =
+      dy +
+      (b - 112 - dy) * p -
+      42 * lift * (1 - p) -
+      28 * sin(p * PI) +
+      2 * sin(t * 12) -
+      30 * rise;
+  c.globalAlpha = clamp(t * 10, 0, 1) * (1 - rise);
+  if (t > droneScan - 0.12) {
+    const q = clamp((t - droneScan + 0.12) / 0.53, 0, 1),
+      scan = b - 68 + q * 65;
+    poly("#4afde82c", i, j, a - 33, scan, a + 33, scan);
+    line(cyan, 2, a - 26, scan, a + 26, scan);
+    glow("#47fff366", a, scan, 35, 9);
+  }
+  c.translate(i, j);
+  c.rotate(Math.sign(a - dx) * sin(f * 2 * PI) * 0.16);
+  c.scale(1.1, 1.1);
+  drawExtra(4);
+  for (const side of [-1, 1]) {
+    const h = side * 13,
+      r = cos(t * 123);
+    oval("#b2eaff52", h, -7, 11, 3);
+    line(
+      "#e6feff",
+      1.6,
+      h - 10 * r,
+      -7 - 2 * sin(t * 123),
+      h + 10 * r,
+      -7 + 2 * sin(t * 123),
+    );
+    rect(ink, h - 2, -9, 4, 5);
+    rect(side > 0 ? red : cyan, h - 1, -9, 2, 2);
+  }
+  glow("#54ffe5b8", 0, 4, 11);
 }

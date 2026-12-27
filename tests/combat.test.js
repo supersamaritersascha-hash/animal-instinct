@@ -391,3 +391,35 @@ test("Sprengladung und Betäubung wirken nur im vorgesehenen Bereich und Zeitrau
   assert.ok(run("people[5].hp===6&&people[5].stunned&&people[5].ap===0"));
   assert.ok(run("startTurn();endTurn();!people[5].stunned&&people[5].ap===2"));
 });
+test("Pistole zielt unabhängig von der Primärwaffe und feuert synchron aus der Mündung", () => {
+  const run = match();
+  run(
+    "choose(1);const a=people[1],v=people[5];selectKit();command(v);update(.2);command(v);motion.chance=100;const sounds=[];playSample=i=>sounds.push(i);update(.34)",
+  );
+  assert.ok(run("v.hp===8&&!sounds.length&&motion.primed"));
+  run(
+    "update(.02+1e-6);const ray=fx.find(f=>f.type===1),tipXY=pistolPose(a,{v,t:pistolTime}).tip",
+  );
+  assert.ok(
+    run(
+      "v.hp===5&&sounds.join(',')==='16'&&ray.x===tipXY[0]&&ray.y===tipXY[1]",
+    ),
+  );
+  assert.ok(
+    run("pistolPose(a,{v,t:.4}).kick>0&&pistolPose(a,{v,t:.7}).kick===0"),
+  );
+  assert.ok(
+    run(
+      "[[3,3],[7,9],[7,5],[2,9]].every(([x,y])=>{const f={x,y,duck:0};const pose=pistolPose(a,{v:f,t:pistolTime});return pose.tip.every(Number.isFinite)&&pose.dir===(Math.sign(pos(f)[0]-pos(a)[0])||a.dir)})",
+    ),
+  );
+});
+test("Drohne markiert erst im Schwebeflug und startet den Rotor nur einmal", () => {
+  const run = match();
+  run(
+    "const sounds=[];playSample=i=>sounds.push(i);choose(3);const v=people[5];selectKit();command(v);command(v);for(let i=0;i<27;i++)update(.05)",
+  );
+  assert.ok(run("!v.tagged&&motion.kit===4"));
+  assert.ok(run("for(let i=0;i<4;i++)update(.05);v.tagged&&!!motion"));
+  assert.ok(run("finish();sounds.join(',')==='17'&&people[3].ap===1"));
+});
