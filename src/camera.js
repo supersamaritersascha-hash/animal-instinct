@@ -1,6 +1,15 @@
 function resize() {
-  W = V.width = innerWidth;
-  H = V.height = innerHeight;
+  W = innerWidth;
+  H = innerHeight;
+  // Keep hit-testing in CSS pixels. Limit supersampling on very large displays.
+  const scale = clamp(
+    max(1.5, window.devicePixelRatio || 1),
+    1,
+    max(1, min(3, Math.sqrt(6500000 / (W * H)))),
+  );
+  V.width = round(W * scale);
+  V.height = round(H * scale);
+  ctx.setTransform(V.width / W, 0, 0, V.height / H, 0, 0);
   sc = min(W / 1250, H / 755);
   camera();
 }
@@ -30,7 +39,7 @@ function zoom(f, x = W / 2, y = H * 0.515) {
   camera();
 }
 function focusAgent(u) {
-  mag = max(mag, min(1.45, max(1, H / W)));
+  mag = max(mag, min(1.8, max(1.12, H / W)));
   const [x, y] = pos(u);
   panX = -x * mag * sc;
   panY = -y * mag * sc;

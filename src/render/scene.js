@@ -54,7 +54,9 @@ function frame(now) {
     round(oy + shake * (Math.random() - 0.5)),
   );
   c.scale(k, k);
+  c.imageSmoothingEnabled = k < 1;
   c.drawImage(ground, -ground.width / 2, 10 - ground.height / 2);
+  c.imageSmoothingEnabled = false;
   drawTerrain();
   hot = mouse && !drag && !busy() ? point(...mouse) : null;
   if (grid)
@@ -305,5 +307,41 @@ function frame(now) {
       y = (i * 311 + time * 470) % H;
     line("#9dd6ff30", 1, x, y, x - 2, y + 9);
   }
+  drawAlarm();
   requestAnimationFrame(frame);
+}
+
+// Screen-space overlay stays legible even in the full terminal overview.
+function drawAlarm() {
+  let label = "";
+  for (const v of people) {
+    if (!(v.signalUntil > time)) continue;
+    if (v.alertText) label = v.alertText;
+    if (!v.hp) continue;
+    const [a, b] = pos(v),
+      k = mag * sc;
+    const x = round(ox + a * k),
+      y = round(
+        oy + (b - 108) * k - 26 - abs(sin((v.signalUntil - time) * 7)) * 7,
+      );
+    c.save();
+    c.translate(x, y);
+    glow("#ff382ea0", 0, 0, 36);
+    poly(ink, 0, -23, 18, -6, 0, 18, -18, -6);
+    poly("#ff493c", 0, -20, 15, -6, 0, 14, -15, -6);
+    rect("#fff7cd", -2, -15, 4, 12);
+    rect("#fff7cd", -2, 0, 4, 4);
+    c.restore();
+  }
+  if (!label) return;
+  c.save();
+  c.font = "22px slash";
+  c.textAlign = "center";
+  const w = min(W - 32, c.measureText(label).width + 44),
+    y = H < 520 ? 48 : 78;
+  rect("#220f1af5", (W - w) / 2, y, w, 38);
+  rect("#ff5642", (W - w) / 2, y, w, 3);
+  c.fillStyle = "#ffcc96";
+  c.fillText(label, W / 2, y + 27, w - 18);
+  c.restore();
 }

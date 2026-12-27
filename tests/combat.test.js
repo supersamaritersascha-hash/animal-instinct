@@ -494,3 +494,34 @@ test("Wiesel als Agent, Nahkampfinstinkt und Zusatzgerät gegen Reserve", () => 
   );
   assert.equal(run("plan(people[0],people[8]).damage"), 6);
 });
+test("Patrouille bewegt sich ohne Angriff auf einem freien Abschnitt", () => {
+  const run = terminalMatch();
+  run("phase='enemy'; patrol(people[8]);");
+  assert.equal(run("motion.duty"), "patrol");
+  run("finish()");
+  assert.ok(run("people[8].x===18 && people[8].waiting && !people[8].ap"));
+});
+test("Alarm auf Beschuss erfolgt einmal und führt sofort in Deckung", () => {
+  const run = terminalMatch();
+  run("detectGuards(false,people[6]);detectGuards(false,people[6])");
+  assert.ok(
+    run(
+      "historyLog.length===1 && phase==='alert' && people[7].signalUntil>time",
+    ),
+  );
+  run("for(let i=0;i<200 && phase==='alert';i++) update(.05)");
+  assert.ok(
+    run(
+      "phase==='player' && people.slice(6,8).every(a=>edges(a).length && !a.waiting && !a.scatter)",
+    ),
+  );
+});
+test("Reaktionsfeuer löst Alarm aus und beendet die Patrouille", () => {
+  const run = terminalMatch();
+  run(`phase="enemy";
+    Object.assign(people[3],{x:17,y:5,w:3,ammo:3,watch:true,watchAP:2});
+    Object.assign(people[8],{hp:20,maxHp:20});
+    patrol(people[8]);finish();`);
+  assert.ok(run("people[3].ammo===2 && !people[3].watch"));
+  assert.ok(run("people[8].scatter && people[8].x===17 && !people[9].waiting"));
+});

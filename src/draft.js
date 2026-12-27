@@ -88,7 +88,7 @@ function openDraft(initial = false, inspect = false) {
     ${initial ? "" : '<button id="leaveDraft" aria-label="Zurück">✕</button>'}</div>
     <div class="briefLine">Sichere das Terminal. Nimm die Dächer im Norden, den direkten Weg über den Kai oder die Südflanke.</div>
     <div id="recruits"></div>
-    <div class="briefLine"><em>RESERVE</em> &nbsp; Je zwei Wachen greifen ab Runde 3 (R 3) und 5 (R 5) ein. Nähe (6 Felder), Schaden oder Markierung alarmieren die Gruppe früher.</div>
+    <div class="briefLine"><em>RESERVE</em> &nbsp; Zwei Patrouillen werden in Runde 3 und 5 gerufen. Nähe (6 Felder), Beschuss oder Markierung lösen vorher Alarm aus. Die Gruppe sucht sofort Deckung.</div>
     <div class="briefFoot">
     ${
       inspect

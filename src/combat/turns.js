@@ -1,32 +1,136 @@
 function endTurn() {
   if (training || busy()) return;
-  home();
+  if (!team) home();
   cancelAim();
   phase = "enemy";
   activeAI = null;
   delay = 0.75;
+  tip("Syndikat am Zug", 800);
+  detectGuards(true);
+  for (const v of people)
+    v.ap = v.i >= 4 && !v.waiting && v.hp && !v.stunned ? 2 : 0;
+  cards();
+}
+
+// Each patrol walks one short leg per enemy phase. Normal movement still
+// handles collision, ladders, smoke, footsteps and overwatch.
+const circuits = {
+  6: [
+    [13, 13],
+    [15, 13],
+    [15, 14],
+    [13, 14],
+  ],
+  7: [
+    [11, 4],
+    [11, 6],
+    [10, 6],
+    [10, 5],
+  ],
+  10: [
+    [16, 3],
+    [18, 3],
+    [18, 2],
+    [16, 2],
+  ],
+  11: [
+    [16, 7],
+    [14, 7],
+    [14, 6],
+    [16, 6],
+  ],
+};
+function patrol(v) {
+  v.walkedOn = turn;
+  const routePoints = circuits[v.i];
+  let at = v.waypoint || 0;
+  for (let n = 0; n < routePoints.length; n++) {
+    const [x, y] = routePoints[at];
+    if (!blocked(x, y)) {
+      const p = path(v, { x, y });
+      if (p?.length && p.length <= 4 && !p.some(burning)) {
+        v.waypoint = at;
+        return guardWalk(v, p.slice(0, 2), "patrol");
+      }
+    }
+    at = (at + 1) % routePoints.length;
+  }
+}
+function guardWalk(u, p, duty) {
+  activeAI = u;
+  motion = { u, p, duty, t: 0, walk: 0, from: { x: u.x, y: u.y } };
+  cards();
+}
+function detectGuards(clock = false, target = null) {
+  if (!team) return;
+  const alerted = [];
   for (const v of people) {
-    if (
-      v.waiting &&
-      (turn >= v.alarm ||
-        v.hp < v.maxHp ||
-        v.tagged ||
-        living(true).some((a) => dist(a, v) <= 6))
-    ) {
-      for (const mate of people)
-        if (mate.alarm === v.alarm) mate.waiting = false;
-      historyLog.unshift(
-        "R" +
-          turn +
-          "   Reserve alarmiert · Gruppe " +
-          (v.alarm === 3 ? "2" : "3"),
-      );
+    if (!v.waiting) continue;
+    const cause =
+      v === target || v.hp < v.maxHp
+        ? "Beschuss"
+        : v.tagged
+          ? "Markierung"
+          : living(true).some((a) => dist(a, v) <= 6)
+            ? "Nähe"
+            : clock && turn >= v.alarm
+              ? "Funkruf"
+              : "";
+    if (!cause) continue;
+    const group = v.alarm === 3 ? 2 : 3;
+    historyLog.unshift(
+      "R" + turn + "   Alarm · Gruppe " + group + " · " + cause,
+    );
+    for (const mate of people)
+      if (mate.alarm === v.alarm) {
+        mate.waiting = false;
+        if (!mate.hp) continue;
+        mate.signalUntil = time + 2.2;
+        mate.scatter = !mate.stunned;
+        alerted.push(mate);
+      }
+  }
+  if (!alerted.length) return;
+  const v = alerted[0];
+  const msg = "ALARM  ·  " + alerted.map((a) => names[a.i]).join(" + ");
+  v.alertText = msg;
+  delay = 1.05;
+  if (phase === "player") phase = "alert";
+  focusAgent(v);
+  sfx(890, 0.32, 0.23, 0.04);
+  setTimeout(() => {
+    if (people.includes(v)) sfx(1420, 0.46, 0.25, 0.035);
+  }, 145);
+}
+function refuge(v) {
+  const threats = living(true).sort((a, b) => dist(v, a) - dist(v, b));
+  let best = 0,
+    pathToCover = null;
+  for (const f of [{ x: v.x, y: v.y, p: [] }, ...rangeFor(v, v.pace)]) {
+    if (f.p.some(burning) || burning(f) || !edges(f).length) continue;
+    const defenses = threats.map(
+      (a) => cover(a, f) || (lineBlocked(a, f) ? 40 : 0),
+    );
+    const score =
+      defenses[0] * 2 + defenses.reduce((a, b) => a + b, 0) - f.p.length * 2;
+    if (score > best) {
+      best = score;
+      pathToCover = f.p;
     }
   }
-  for (let v of people)
-    v.ap = v.i >= 4 && !v.waiting && v.hp && !v.stunned ? 2 : 0;
-  tip("Syndikat am Zug", 800);
-  cards();
+  return pathToCover;
+}
+function scatterStep() {
+  const v = living(false).find((a) => a.scatter);
+  if (!v) return false;
+  v.scatter = false;
+  const p = refuge(v);
+  if (p?.length) {
+    focusAgent(v);
+    if (v.ap) v.ap--;
+    guardWalk(v, p, "cover");
+  }
+  return true;
 }
 function startTurn() {
   turn++;
@@ -47,7 +151,7 @@ function startTurn() {
   tip("Runde " + turn + " · Dein Zug", 1000);
 }
 function resolve() {
-  let { u, target: v, total, report, resume } = motion;
+  let { u, target: v, total, report, resume, duty } = motion;
   motion = null;
   if (training) return cards();
   if (report) {
@@ -72,16 +176,25 @@ function resolve() {
     cards();
     return;
   }
+  if (phase === "alert") {
+    delay = 0.14;
+    cards();
+    return;
+  }
+  detectGuards(false, v);
   if (phase === "enemy") {
     if (resume && v.hp) {
       if (interrupt(resume)) return;
-      if (resume.p.length || resume.target) {
+      if (
+        (resume.p.length || resume.target) &&
+        !(resume.duty === "patrol" && v.scatter)
+      ) {
         motion = resume;
         cards();
         return;
       }
     }
-    delay = 0.55;
+    delay = max(delay, duty ? 0.12 : 0.55);
     cards();
     return;
   }
@@ -89,7 +202,7 @@ function resolve() {
     const next = living(true).find((a) => a.ap);
     if (next) {
       selected = next.i;
-      if (team) {
+      if (team && phase === "player") {
         const [x, y] = pos(next);
         const px = x * sc * mag + ox,
           py = y * sc * mag + oy;
@@ -108,7 +221,17 @@ function advance(dt) {
   if (training || motion) return;
   delay -= dt;
   if (delay > 0) return;
-  if (phase === "enemy") return enemyStep();
+  if (phase === "alert" || phase === "enemy") {
+    if (scatterStep()) return;
+    if (phase === "alert") {
+      phase = "player";
+      activeAI = null;
+      focusAgent(people[selected]);
+      cards();
+      return;
+    }
+    return enemyStep();
+  }
   if (phase === "player" && !living(true).some((u) => u.ap)) return endTurn();
   if (phase === "victory" || phase === "defeat") {
     const win = phase === "victory";
@@ -137,7 +260,15 @@ function advance(dt) {
 // Each enemy compares legal attacks with positions reachable for one AP.
 function enemyStep() {
   const u = living(false).find((u) => u.ap);
-  if (!u) return startTurn();
+  if (!u) {
+    const guard = living(false).find(
+      (v) => v.waiting && v.walkedOn !== turn && !v.stunned,
+    );
+    if (!guard) return startTurn();
+    focusAgent(guard);
+    return patrol(guard);
+  }
+  if (team && activeAI !== u) focusAgent(u);
   activeAI = u;
   const targets = living(true).sort((a, b) => dist(u, a) - dist(u, b));
   if (u.w >= 2 && !u.ammo) return reloadGun(u);

@@ -120,7 +120,18 @@ function update(dt) {
     let f = m.from,
       b = p[0],
       climb = high(f) !== high(b),
-      s = min(1, (m.t += dt) / (climb ? 0.72 : dist(f, b) * 0.185)),
+      s = min(
+        1,
+        (m.t += dt) /
+          (climb
+            ? 0.72
+            : dist(f, b) *
+              (m.duty === "patrol"
+                ? 0.29
+                : m.duty === "cover"
+                  ? 0.135
+                  : 0.185)),
+      ),
       prev = m.walk;
     m.climb = climb;
     const h = climb ? clamp((s - 0.14) / 0.72, 0, 1) : s;

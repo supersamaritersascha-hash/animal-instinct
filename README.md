@@ -6,7 +6,7 @@ Isometrisches Taktikspiel im Browser. Wähle zwischen dem Terminal Ost mit sechs
 
 Fixiere im Rekrutierungsbildschirm einzelne Agenten und würfle den Rest neu. „Einsatz starten“ führt auf das 20 × 20 Felder große Terminal. W zeigt die Klasse und den Instinkt jedes Agenten. C zeigt die Gesamtkartenansicht. Mit 1–4 springt die Kamera zum jeweiligen Agenten. R erlaubt einen neuen Versuch mit demselben Team oder eine neue Rekrutierung.
 
-Die erste Patrouille ist sofort aktiv. R 3 und R 5 markieren die beiden Reserven. Sie greifen in der jeweiligen Gegnerphase ein. Steht ein Agent am Ende des Teamzugs höchstens sechs Felder entfernt oder ist eine der Wachen verletzt, ausgeschaltet oder per Drohne markiert, wird das zugehörige Paar früher aktiv.
+Die erste Patrouille ist sofort aktiv. R 3 und R 5 markieren die beiden Reserven. Sie greifen in der jeweiligen Gegnerphase ein. Die Reserven patrouillieren vor ihrem Einsatz. Nach einer Aktion lösen Nähe (höchstens sechs Felder), Beschuss oder Drohnenmarkierung früher Alarm aus. Ein Doppelton, rote Ausrufezeichen und das Protokoll zeigen die Alarmierung. Die Wachen suchen in einem Bewegungsradius Deckung und meiden Feuer. Eine Deckungsbewegung in der eigenen Phase kostet einen AP, im Spielerzug ist sie eine einmalige freie Reaktion.
 
 „Pier 09“ und „Training“ behalten das alte Spielfeld und die freie Waffenkammer. Für die neuen Spielabläufe gibt es zusätzlich den Browsertest `python tests/terminal.py`.
 
@@ -43,6 +43,8 @@ Auf dem kleinen Pier öffnet W die Auswahl für alle vier Agenten. Im Training k
 Zum Testen mit Rocco das Wiesel per Enterhaken heranziehen und danach mit dem Schläger zurückstoßen. Weitere Browsertests für alle 18 Animationen laufen mit `python tests/gear.py`.
 
 ## Versionen
+
+- v0.4.4 bringt Patrouillen, Alarm und die Deckungsreaktion. Die Spielfläche berücksichtigt die Pixeldichte des Displays, die Figuren werden in dreifacher Auflösung gezeichnet. C zeigt die Übersicht, 1–4 fokussiert wieder einen Agenten.
 
 - v0.4.3 ergänzt die Rekrutierung, acht spielbare Spezies mit Instinkten und das Terminal Ost mit drei Wachgruppen.
 

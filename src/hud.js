@@ -263,9 +263,11 @@ function refreshActions() {
       " &nbsp; / &nbsp; <strong>" +
       (phase === "player"
         ? "DEIN ZUG"
-        : phase === "enemy"
-          ? "SYNDIKAT"
-          : "ENDE") +
+        : phase === "alert"
+          ? "ALARM"
+          : phase === "enemy"
+            ? "SYNDIKAT"
+            : "ENDE") +
       "</strong> &nbsp; · &nbsp; " +
       living(false).length +
       (living(false).length === 1 ? " FEIND" : " FEINDE");

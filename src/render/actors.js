@@ -1,4 +1,4 @@
-const fig = canvas(160, 134),
+const fig = canvas(480, 402),
   fc = fig.getContext("2d");
 const tint = [
     "#ff9137",
@@ -86,6 +86,7 @@ function sprite(u) {
     tilt = (m.angle || 0) * aim;
   }
   c = fc;
+  c.setTransform(3, 0, 0, 3, 0, 0);
   c.clearRect(0, 0, 160, 134);
   c.save();
   c.translate(75, 111);
@@ -347,8 +348,8 @@ function sprite(u) {
   c.save();
   c.translate(round(x), round(y));
   c.scale(facing * fat * 1.12, fat * 1.1);
-  c.imageSmoothingEnabled = false;
-  c.drawImage(fig, -75, -111);
+  c.imageSmoothingEnabled = true;
+  c.drawImage(fig, -75, -111, 160, 134);
   c.restore();
 }
 function pistolSprite(p, body, i) {
