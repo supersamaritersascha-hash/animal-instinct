@@ -70,8 +70,10 @@ function deploy(roster, free = false, campaign = false) {
   team = roster;
   Object.assign(
     pier,
-    { rails: [], buildings: [], theme: null },
-    team ? [terminal, neonMap, glassMap][run?.stage || 0] : classicMap,
+    { rails: [], buildings: [], theme: null, foes: null },
+    team
+      ? variant(run?.stage || 0, run ? run.code : newCode(), run?.lab?.foes)
+      : classicMap,
   );
   names.splice(0, 4, ...(team ? team.map((a) => a.name) : classicNames));
   names[10] = "Ratte II";
@@ -100,6 +102,7 @@ function openDraft(initial = false, inspect = false) {
     <div class="briefTop"><div><small>ANIMAL INSTINCT &nbsp; / &nbsp; GREEN VENOM</small>
     <h2>${inspect ? "Dein Einsatzteam" : "Rekrutierung"}</h2></div>
     <div class="briefMap"><em>3 MISSIONEN</em> &nbsp; / &nbsp; 2 AUFSTIEGE</div>
+    ${inspect ? "" : '<button id="openLab">⚙ Testmodus</button>'}
     ${initial ? "" : '<button id="leaveDraft" aria-label="Zurück">✕</button>'}</div>
     <div class="briefLine">${inspect && run ? "Stufe " + (run.stage + 1) + " · " + 100 * run.stage + " EP · " + missions[run.stage][1] : "Wähle für die Kampagne pro Agent einen Startperk aus Spezies, Primärwaffe oder Zusatzgerät. Fixierte Agenten behalten ihre Wahl."}</div>
     <div id="recruits"></div>
@@ -185,7 +188,12 @@ function openDraft(initial = false, inspect = false) {
       "afterend",
       '<button id="backup">Missionsstart exportieren</button>',
     );
-    $("backup").onclick = saveFile;
+    if (run.lab) {
+      $("backup").textContent = "Testmodus bearbeiten";
+      $("backup").onclick = () => openLab(run.lab);
+    } else $("backup").onclick = saveFile;
+    dlg.querySelector(".briefLine").textContent +=
+      " · Kartencode " + (run.code || "Original");
     dlg.querySelectorAll("article").forEach((el, i) =>
       team[i].perks.forEach((id) => {
         const node = document.createElement("div");
@@ -237,6 +245,16 @@ function openDraft(initial = false, inspect = false) {
         (+stage.value ? " · Frühere Aufstiegsperks werden ausgelost." : "");
     };
     stage.onchange();
+    $("openLab").onclick = () =>
+      openLab({
+        stage: +stage.value,
+        code: newCode(),
+        assist: $("assist").checked,
+        squad: roster.map((a) => ({
+          ...a,
+          perks: [choices.get(a).pick ?? choices.get(a).ids[0]],
+        })),
+      });
     storageControls($("brief"));
     $("campaign").onclick = () =>
       beginRun(

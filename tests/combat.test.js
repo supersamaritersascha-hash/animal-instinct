@@ -29,6 +29,7 @@ function match() {
   };
   vm.createContext(env);
   const source = [
+    "variants",
     "state",
     "perks",
     "campaign",
@@ -742,3 +743,55 @@ test("Absprung ohne Leiter ist nur abwärts möglich", () => {
     ),
   );
 });
+
+for (const stage of [0, 1, 2])
+  test(
+    "Reproduzierbare Aufstellungen, freie Zugänge und Missionsziele · " +
+      (stage + 1),
+    () => {
+      const g = campaignMatch(stage);
+      g(`const terminal=${read("maps/terminal.json", "utf8")},neonMap=${read("maps/neon.json", "utf8")},glassMap=${read("maps/glass.json", "utf8")};
+ function buildVariant(s){
+  const level=variant(run.stage,s);
+  if(JSON.stringify(level)!==JSON.stringify(variant(run.stage,s)))return false;
+  Object.assign(pier,level);
+  rebuildRoofs();
+  originalProps=pier.cargo.map(([x,y,t,w=1,d=1])=>({x,y,t,w,d})).concat(pier.lights.map(([x,y])=>({x,y,t:5,w:1,d:1})));
+  reset();
+  const tiles=new Set();
+  for(const a of props)for(let x=a.x;x<a.x+a.w;x++)for(let y=a.y;y<a.y+a.d;y++){
+    if(x<0||y<0||x>=size||y>=size||tiles.has(x*size+y))return false;
+    tiles.add(x*size+y);
+  }
+  for(const a of people){
+    if(tiles.has(cellId(a)))return false;
+    tiles.add(cellId(a));
+  }
+  if(run.stage===2&&(!people[8].boss||!people.slice(4,8).every(a=>a.kind>=8&&!a.waiting&&a.alarm===1&&a.ammo>0)))return false;
+  if(!pier.ladders.every(([x,y,i,j])=>!propAt(i,j)))return false;
+  const targets=run.stage===1?[...caches,consoleTile,exitTile]:caches;
+  if(!targets.every(f=>!propAt(f.x,f.y)))return false;
+  if(s<6&&!targets.every(f=>path(people[0],f)?.length)) return false;
+  return true;
+ }`);
+      const variants = new Set(),
+        lineups = new Set(),
+        cover = new Set(),
+        parking = new Set();
+      for (let n = 1; n <= 40; n++) {
+        assert.ok(g("buildVariant(" + n + ")"), "Code " + n);
+        variants.add(g("JSON.stringify(pier.units)"));
+        lineups.add(g("JSON.stringify(pier.foes)"));
+        cover.add(
+          g("JSON.stringify(pier.cargo.filter(a=>[3,4].includes(a[2])))"),
+        );
+        parking.add(
+          g(
+            "JSON.stringify(pier.cargo.filter(a=>a[2]>=6&&a[2]<=9).map(a=>a.slice(0,2)))",
+          ),
+        );
+      }
+      for (const v of [variants, lineups, cover]) assert.ok(v.size >= 5);
+      if (stage === 1) assert.ok(parking.size >= 5);
+    },
+  );

@@ -11,7 +11,7 @@ const dispatches = [
   ],
   [
     "Der Anruf kam aus dem alten Gewächshaus. Ich kenne die Stimme jetzt. Mantis. Früher hat sie für mich gearbeitet.",
-    "Sie hat vier Arme, zwei Klingen und zwei Schusswaffen. Wenn sie zum Sprung ansetzt, raus aus der markierten Zone.",
+    "Vier bewaffnete Käfer sichern das Gewächshaus. Sie wissen, dass ihr kommt. Wenn Mantis springt, raus aus der roten Zone!",
     "Schaltet Mantis aus. Und falls sie euch erzählt, von wem sie eure Namen hat … hört erst mal zu.",
   ],
 ];

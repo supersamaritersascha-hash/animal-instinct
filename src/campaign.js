@@ -17,7 +17,7 @@ const missions = [
   ],
   [
     "The Greenhouse",
-    "Besiege Mantis. Verlasse markierte Sprungzonen vor dem Ende deines Zugs.",
+    "Besiege Mantis. Alle vier Käfer sind alarmiert. Verlasse rote Sprungzonen vor Zugende.",
     [
       [9, 16],
       [15, 8],
@@ -35,6 +35,7 @@ let run = null,
   saved = null,
   savedHere = false;
 function checkpoint() {
+  if (run?.lab) return;
   saved = JSON.stringify(run);
   savedHere = false;
   try {
@@ -119,6 +120,10 @@ function resumeGame(text) {
     }
     run = {
       format: data.format,
+      code:
+        Number.isInteger(data.code) && data.code > 0 && data.code <= 999999
+          ? data.code
+          : 0,
       assist: data.assist === true,
       stage: data.stage,
       squad,
@@ -175,6 +180,7 @@ function beginRun(
 ) {
   run = {
     format: 2,
+    code: newCode(),
     assist,
     stage,
     van: false,
@@ -219,10 +225,6 @@ function initMission() {
       a.waiting = false;
       a.alarm = 1;
     }
-    for (const a of people.slice(6, 8)) {
-      a.waiting = true;
-      a.alarm = 5;
-    }
     Object.assign(people[8], {
       boss: true,
       hp: 45,
@@ -242,6 +244,24 @@ function missionWon() {
 }
 function finishMission(win) {
   const s = run.stage;
+  if (run.lab) {
+    popup(
+      win ? "Testziel erreicht" : "Test beendet",
+      "<p>" +
+        missions[s][0] +
+        " · " +
+        turn +
+        " Runden · Kartencode " +
+        (run.code || "Original") +
+        '</p><button id="retry">Test wiederholen</button><button id="adjust">Aufstellung bearbeiten</button>',
+    );
+    $("retry").onclick = launchMission;
+    $("adjust").onclick = () => openLab(run.lab);
+    dlg.lastChild.textContent = "Zur Rekrutierung";
+    dlg.lastChild.onclick = () => openDraft(true);
+    dlg.oncancel = (e) => e.preventDefault();
+    return;
+  }
   if (!win || s === 2) {
     popup(
       win ? "Green Venom · Sieg" : "Einsatz gescheitert",
@@ -335,6 +355,7 @@ function showVan() {
     });
     run = {
       format: run.format,
+      code: run.code,
       assist: run.assist,
       stage: n,
       van: false,
@@ -397,7 +418,13 @@ function objectiveHud() {
     f = interactable(u),
     boss = people[8];
   $("location").firstChild.nodeValue =
-    "0" + (s + 1) + (run.assist ? "  /  PROBELAUF" : "  /  GREEN VENOM");
+    "0" +
+    (s + 1) +
+    (run.lab
+      ? "  /  TESTMODUS"
+      : run.assist
+        ? "  /  PROBELAUF"
+        : "  /  GREEN VENOM");
   $("location").querySelector("small").textContent =
     missions[s][0].toUpperCase();
   $("goal").textContent =

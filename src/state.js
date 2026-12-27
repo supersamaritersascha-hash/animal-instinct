@@ -86,7 +86,13 @@ function reset(free = training) {
   people = pier.units.map(([x, y], slot) => {
     // IDs 8 and 9 are reserved for breakable scenery in the combat log.
     const i = slot < 8 ? slot : slot + 2;
-    const kind = team?.[slot]?.kind ?? (slot < 8 ? slot : slot - 4);
+    const foeSpec = pier.foes?.[slot - 4];
+    const kind =
+      team?.[slot]?.kind ?? foeSpec?.kind ?? (slot < 8 ? slot : slot - 4);
+    if (slot >= 4)
+      names[i] =
+        enemyLabels[kind - 4] +
+        (foeSpec ? " " + (slot - 3) : slot >= 8 ? " II" : "");
     const hp = team?.[slot]?.hp ?? health[kind];
     const alarm = size > 12 && i >= 4 ? (slot < 6 ? 1 : slot < 8 ? 3 : 5) : 1;
     return {
@@ -97,7 +103,7 @@ function reset(free = training) {
       x,
       y,
       i,
-      ...equipment(slot >= 4 ? kind : i),
+      ...equipment(slot >= 4 ? kind : i, foeSpec?.w),
       dir: i < 4 ? 1 : -1,
       hurt: 0,
       duck: 0,

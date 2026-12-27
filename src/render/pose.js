@@ -1,5 +1,5 @@
 // One local coordinate system for the weapon, the hands and the tracer origin.
-const bodyScale = [1.11, 1, 1.14, 1, 0.86, 0.92, 1.06, 1];
+const bodyScale = [1.11, 1, 1.14, 1, 0.86, 0.92, 1.06, 1, 0.9, 0.98, 1.07];
 function gunPose(u, m) {
   const t = m?.p.length ? 0 : m?.t || 0,
     firing = u.w >= 2 && !!m?.target && !m.p.length;

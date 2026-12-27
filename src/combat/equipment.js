@@ -23,8 +23,8 @@ const startingGear = () => [
   [3, 4],
 ];
 let loadout = startingGear();
-function equipment(i) {
-  const [w, kit] = i < 4 ? loadout[i] : [[3], [1], [2], [3]][i - 4];
+function equipment(i, override) {
+  const [w, kit] = i < 4 ? loadout[i] : [override ?? enemyArms[i - 4]];
   return {
     w,
     kit,

@@ -1,5 +1,5 @@
-const health = [13, 10, 15, 11, 7, 8, 12, 10],
-  stride = [4, 5, 4, 4, 5, 5, 4, 4];
+const health = [13, 10, 15, 11, 7, 8, 12, 10, 6, 8, 11],
+  stride = [4, 5, 4, 4, 5, 5, 4, 4, 6, 4, 3];
 const foe = (a, b) => a.i < 4 !== b.i < 4;
 const living = (side) => people.filter((v) => v.hp > 0 && v.i < 4 === side);
 const busy = () => !!motion || phase !== "player";
@@ -192,7 +192,10 @@ function plan(u, b) {
   let damage = u.w === 2 && d > 3 ? 5 : power[u.w];
   damage += primaryBonus(u, b, d);
   if (!gun && instinct) damage++;
-  if (u.i >= 4) damage = [4, 2, d <= 3 ? 5 : 4, 2][u.w];
+  if (u.i >= 4) {
+    damage = [4, 2, d <= 3 ? 5 : 4, 2, 6, 1, 1, 5, 5, 5][u.w];
+    if (u.kind >= 8 && (u.w === 2 || u.w === 3)) damage--;
+  }
   let hits = times[u.w].length;
   let f = p.at(-1) || u,
     push = u.w === 0 ? layerCell(b.x * 2 - f.x, b.y * 2 - f.y, b) : null;

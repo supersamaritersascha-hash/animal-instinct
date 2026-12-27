@@ -143,7 +143,11 @@ function popup(title, body) {
         "afterend",
         "<p><em>Green Venom</em> · " +
           missions[run.stage][1] +
-          " Z zeigt das Ziel. X öffnet Vorräte oder kopiert Daten. Gehe auf das Feld oder direkt daneben. W zeigt gelernte Perks und exportiert deinen Kontrollpunkt.</p>",
+          " Z zeigt das Ziel. X öffnet Vorräte oder kopiert Daten. Gehe auf das Feld oder direkt daneben. " +
+          (run.lab
+            ? "W öffnet die Teamansicht und den Testeditor."
+            : "W zeigt gelernte Perks und exportiert deinen Kontrollpunkt.") +
+          "</p>",
       );
   }
   dlg.lastChild.onclick = () => dlg.close();
@@ -213,6 +217,13 @@ function confirmReset(free) {
       '<button id="newTeam">Rekrutierung · Terminal Ost</button>',
     );
     $("newTeam").onclick = () => openDraft();
+    if (run?.lab) {
+      $("yes").insertAdjacentHTML(
+        "afterend",
+        '<button id="adjust">Testmodus bearbeiten</button>',
+      );
+      $("adjust").onclick = () => openLab(run.lab);
+    }
   }
   $("yes").onclick = () =>
     team && free ? deploy(null, true) : run ? launchMission() : reset(free);

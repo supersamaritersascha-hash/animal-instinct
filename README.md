@@ -2,6 +2,20 @@
 
 Isometrisches Taktikspiel im Browser. „Kampagne starten“ beginnt Operation Green Venom. Das Terminal Ost und der klassische Pier bleiben einzeln spielbar. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
 
+## Version 0.7.0 · Testmodus und Einsatzvarianten
+
+In der Rekrutierung öffnet „Testmodus“ eine einzelne Probemission. Wähle die Karte, dann den Kartencode und die Gegner. „Neue Variante“ würfelt die Aufstellung samt Gegnern erneut aus. Die kleine Draufsicht zeigt die Startfelder und das Ziel. Bei Nachtschicht sind alle Gegner das Ziel.
+
+- Klicke auf die vier Porträts, um Spezies, Primärwaffe, Zusatzgerät und bis zu drei der neun passenden Perks pro Agent festzulegen. Ein erneuter Klick entfernt einen Perk. Ein Ausrüstungswechsel entfernt unpassende Perks.
+- Bei den Gegnern lassen sich Spezies und Waffen einzeln wählen. Mantis und ihre vier Käfer bleiben im Gewächshaus fest eingeplant. Dort kann man die Käferarten und Bewaffnung ändern. „Probelauf“ gibt dem Team einen zusätzlichen AP und zu Beginn drei Schildpunkte.
+- W oder R öffnet im Test die Möglichkeit zum Bearbeiten. Ein Neustart wiederholt die Aufstellung. Der Test endet nach einer Mission und lässt den Kampagnenspeicher unverändert.
+
+Der Kartencode ist im Teamfenster (W) sichtbar. Er bestimmt die Ausgangslage pro Mission, einschließlich der gegnerischen Besetzung, der Positionen von Kisten und Fässern und der geparkten Fahrzeuge. Gebäude, Ziele und Leitern bleiben am selben Ort. Der Code legt keine Trefferwürfe fest. Alte Spielstände ohne Code verwenden die ursprüngliche Geometrie, im Test wählbar mit 0.
+
+Mantis wird von vier bereits alarmierten Käfern begleitet. Der türkise Laufkäfer trägt eine Maschinenpistole, der orange Hirschkäfer ein Sturmgewehr und der violette Panzerkäfer eine Schrotflinte. Eine der drei Arten kommt doppelt vor. Für den Sieg genügt es, Mantis auszuschalten.
+
+`npm test` prüft unter anderem 120 Varianten. `python tests/lab.py` prüft im Browser Konfiguration, Neustart, Alarm und die Trennung vom Kampagnenspeicher.
+
 ## Version 0.6.8
 
 - Das Menü unter den vier Agenten legt die Startmission fest. Bei einem späteren Einstieg erhält jeder Agent zusätzlich zum gewählten Startperk je einen zufälligen Perk für die übersprungenen Aufstiege. Auch ein Direkteinstieg ersetzt den Kontrollpunkt.

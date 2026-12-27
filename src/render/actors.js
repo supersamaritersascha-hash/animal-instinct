@@ -9,6 +9,9 @@ const tint = [
     "#ff7843",
     "#ff4856",
     "#cb3b62",
+    "#3df3de",
+    "#ff8c44",
+    "#bf89ff",
   ],
   skin = [
     "#8797ad",
@@ -19,6 +22,9 @@ const tint = [
     "#a25832",
     "#d77283",
     "#64728b",
+    "#197476",
+    "#8b493b",
+    "#644395",
   ];
 function limb(x, y, j, k, w, color, edge) {
   line(ink, w + 3, x, y, j, k);
@@ -145,8 +151,9 @@ function sprite(u) {
   c.translate(0, -18);
   c.rotate(walkLean + lean * 0.018 + 0.225 * duck + 0.17 * wall);
   c.translate(0, 18);
-  const wide = [59, 57, 62, 56, 52, 53, 60, 55][i];
+  const wide = [59, 57, 62, 56, 52, 53, 60, 55, 53, 56, 61][i];
   const body = () => {
+    if (i >= 8) return beetleBody(i, pose.rear || m?.climb, step);
     c.imageSmoothingEnabled = true;
     c.drawImage(
       pose.rear || m?.climb ? backs[i] : faces[i],
@@ -335,17 +342,18 @@ function sprite(u) {
       glove(hx, hy);
       // Rim of the shoulder overlaps the forearm.
       c.imageSmoothingEnabled = true;
-      c.drawImage(
-        backs[i],
-        123,
-        78,
-        56,
-        43,
-        -round(wide * 0.51) + (wide * 123) / 180,
-        -75 + (59 * 78) / 180,
-        (wide * 56) / 180,
-        (59 * 43) / 180,
-      );
+      if (i < 8)
+        c.drawImage(
+          backs[i],
+          123,
+          78,
+          56,
+          43,
+          -round(wide * 0.51) + (wide * 123) / 180,
+          -75 + (59 * 78) / 180,
+          (wide * 56) / 180,
+          (59 * 43) / 180,
+        );
       c.imageSmoothingEnabled = false;
     }
   }

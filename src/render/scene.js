@@ -373,7 +373,7 @@ function frame(now) {
     }
     let [x, y] = pos(v),
       sel = v === (phase === "enemy" ? activeAI : u);
-    y -= v.boss ? 137 : [97, 92, 99, 94, 77, 82, 96, 92][v.kind];
+    y -= v.boss ? 137 : [97, 92, 99, 94, 77, 82, 96, 92, 101, 114, 118][v.kind];
     y += round(v.duck * 13 + abs(v.lean) * 3);
     const side = moving(v) ? [] : edges(v);
     if (side.length) {
