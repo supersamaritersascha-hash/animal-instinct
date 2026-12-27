@@ -106,7 +106,10 @@ function reset(free = training) {
   if (run) initMission();
   selected = 0;
   motion = null;
-  for (const u of people) settle(u, 1);
+  for (const u of people) {
+    faceView(u);
+    settle(u, 1);
+  }
   fx = [];
   shake = 0;
   home();

@@ -22,8 +22,9 @@ function shield(x, y, level) {
 function drawEdges(v, col) {
   const [x, y] = pos(v);
   for (const { dx, dy, value } of edges(v)) {
-    const h = dx - dy,
-      k = dx + dy;
+    const [vx, vy] = viewDelta(dx, dy),
+      h = vx - vy,
+      k = vx + vy;
     for (let n of value === 40 ? [1, 0.8] : [1]) {
       let ax = x + h * 28 * n,
         ay = y + k * 12 * n;
@@ -205,7 +206,8 @@ function frame(now) {
             y < o.z &&
             y > o.z - (o.t === 5 ? 105 : o.t <= 2 ? 100 : 43) &&
             abs(x - o.a) < (o.t <= 2 ? 107 : 32) &&
-            (o.t > 2 || y < o.b + (x - o.a) * (o.d > 1 ? -1 : 1) * 0.43 + 44)
+            (o.t > 2 ||
+              y < o.b + (x - o.a) * (propDepth(o) > 1 ? -1 : 1) * 0.43 + 44)
           );
         })
       )

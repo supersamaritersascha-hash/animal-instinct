@@ -124,10 +124,13 @@ svg {
 #zoom {
   position: absolute;
   right: 2.4vw;
-  top: 48%;
+  top: 33%;
   display: grid;
   gap: 4px;
 }
+#rotation { display:grid; grid-template-columns:repeat(2,1fr); gap:3px; justify-self:center; }
+#rotation button { min-width:28px; width:30px; padding:3px; }
+#angle { grid-column:1/-1; text-align:center; font:14px hud; color:var(--cyan); background:#071321ee; }
 footer {
   position: absolute;
   inset: auto 0 0;

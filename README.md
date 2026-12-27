@@ -58,6 +58,7 @@ Zum Testen mit Rocco das Wiesel per Enterhaken heranziehen und danach mit dem Sc
 
 ## Versionen
 
+- v0.5.3 ergänzt vier Kamerawinkel (A/D oder Drehpfeile), bei unverändertem taktischem Spielfeld. Während einer Aktion ist die Drehung gesperrt.
 - v0.5.2 bündelt Levelaufstiege, 78 Perks, drei Einsätze, Kontrollpunkte und den ersten Bosskampf.
 
 - v0.4.4 bringt Patrouillen, Alarm und die Deckungsreaktion. Die Spielfläche berücksichtigt die Pixeldichte des Displays, die Figuren werden in dreifacher Auflösung gezeichnet. C zeigt die Übersicht, 1–4 fokussiert wieder einen Agenten.

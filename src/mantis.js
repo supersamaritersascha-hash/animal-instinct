@@ -34,7 +34,7 @@ function prepareLeap() {
 function bossMove(u, special, tiles, to = null) {
   const [x, y] = pos(u);
   const v = tiles[0] || to;
-  if (v) u.dir = Math.sign(pos(v)[0] - x) || u.dir;
+  if (v) faceToward(u, v);
   motion = {
     u,
     special,

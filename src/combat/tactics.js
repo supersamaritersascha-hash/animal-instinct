@@ -38,7 +38,7 @@ function aimGrenade(f) {
   }
   u.ap--;
   stock[mode]--;
-  u.dir = Math.sign(pos(f)[0] - pos(u)[0]) || u.dir;
+  faceToward(u, f);
   motion = { u, p: [], t: 0, grenade: mode, to: aimTile };
   cancelAim();
   cards();

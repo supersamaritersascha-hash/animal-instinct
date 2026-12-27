@@ -64,8 +64,8 @@ button(
         ? (team
             ? "<p><em>Team (W)</em> zeigt die individuellen Instinkte. Sie gelten für die Primärwaffe. Die Ausrüstung ist für den Einsatz festgelegt. C zeigt die Übersicht, 1–4 fokussiert einen Agenten.</p>"
             : "<p><em>Waffen (W)</em> öffnet die Waffenkammer. Wähle für jeden Agenten eine Primärwaffe und ein Zusatzgerät. Nach der ersten Aktion erfordert der Wechsel einen Neustart. Im Training kannst du jederzeit wechseln.</p>") +
-            "<p><em>Q</em> aktiviert die Sekundärausrüstung für 1 AP. Ziel wählen und bestätigen. Escape bricht ab.</p><p>Erfülle den Auftrag. Jeder Agent erhält zwei Aktionspunkte (AP), im Probelauf drei. Türkise Felder kosten einen, goldene mindestens zwei AP. Die Reichweite hängt von der Spezies ab.</p><p>Klicke einen Gegner für die Vorschau an. Ein zweiter Klick oder die Leertaste bestätigt, Esc bricht ab. Im Nahkampf kostet der Angriff einen AP plus Anlauf. Schüsse außer denen der Maschinenpistole beenden den Agentenzug. Pro Salve wird eine Ladung verbraucht.</p><p>Ein halber Schild zeigt Kisten und Fässer an (−22 Prozentpunkte), ein voller Schild Container (−40 an der Ecke oder ganz blockierte Sicht). Die Striche am Boden zeigen die geschützte Seite. Beim Zielen bedeutet ein durchgestrichener Schild, dass dein Schuss die Deckung umgeht. Die Flinte reicht sechs Felder weit, das Gewehr zehn. <em>Nachladen (N)</em> kostet einen AP. Wähle dafür einen Agenten mit einer Fernwaffe.</p><p><em>Gelbe Leitern</em> führen automatisch aufs angeklickte Dach. Mit H blendest du Dächer aus, um Felder dahinter anzuklicken. Von oben gibt es 15 Prozentpunkte auf Schüsse nach unten. Ein Sturz kostet 3 LP.</p><p><em>Feuerüberwachung (O)</em> beendet den Agentenzug. Deine Figur schießt einmal auf den ersten sichtbaren laufenden Feind in Reichweite (−15 Prozentpunkte). Nur ein ausgelöster Schuss verbraucht Munition.</p><p>Ein Treffer zerstört eine Kiste oder ein Fass. Fässer explodieren für 6 Schaden, entzünden andere Fässer und hinterlassen bis Ende der Folgerunde Feuer. Betreten kostet 2 LP.</p><p><em>Splitter (F) und Rauch (S)</em> gibt es je einmal pro Team. Der Wurf kostet 1 AP und reicht 6 Felder. Splitter machen 4 Schaden, Rauch blockiert Schüsse bis zur nächsten Runde. Auch Verbündete sind betroffen. Die stärkste Explosion pro Feld zählt.</p><p>1–4 Agent · N Nachladen · E Zug beenden · G Raster · C Zentrieren · R Neustart</p>"
-        : "<p>Am Pier kannst du alle vier Agenten und ihre Waffen ausprobieren. Die Wachen reagieren auf Treffer und bleiben zum Üben stehen. Kisten und Fässer zeigen Halbdeckung, Container Volldeckung. Im Training triffst du immer und hast unbegrenzt Munition. Nachladen, Granaten und Feuerüberwachung gibt es im Gefecht.</p><p>Wähle einen Agenten mit <em>1–4</em> oder per Klick. Klicke auf den Boden zum Laufen oder auf einen Gegner zum Angreifen. Im Nahkampf läuft dein Agent automatisch heran.</p><p><em>Leertaste</em> greift das nächste Ziel an. Mit <em>W</em> wechselst du die Ausrüstung und mit Q setzt du dein Zusatzgerät ein. Ziehe die Karte zum Verschieben und zoome mit dem Mausrad oder ±.</p><p><em>G</em> Raster &nbsp; · &nbsp; <em>C</em> Zentrieren &nbsp; · &nbsp; <em>R</em> Zurücksetzen</p>",
+            "<p><em>Q</em> aktiviert die Sekundärausrüstung für 1 AP. Ziel wählen und bestätigen. Escape bricht ab.</p><p>Erfülle den Auftrag. Jeder Agent erhält zwei Aktionspunkte (AP), im Probelauf drei. Türkise Felder kosten einen, goldene mindestens zwei AP. Die Reichweite hängt von der Spezies ab.</p><p>Klicke einen Gegner für die Vorschau an. Ein zweiter Klick oder die Leertaste bestätigt, Esc bricht ab. Im Nahkampf kostet der Angriff einen AP plus Anlauf. Schüsse außer denen der Maschinenpistole beenden den Agentenzug. Pro Salve wird eine Ladung verbraucht.</p><p>Ein halber Schild zeigt Kisten und Fässer an (−22 Prozentpunkte), ein voller Schild Container (−40 an der Ecke oder ganz blockierte Sicht). Die Striche am Boden zeigen die geschützte Seite. Beim Zielen bedeutet ein durchgestrichener Schild, dass dein Schuss die Deckung umgeht. Die Flinte reicht sechs Felder weit, das Gewehr zehn. <em>Nachladen (N)</em> kostet einen AP. Wähle dafür einen Agenten mit einer Fernwaffe.</p><p><em>Gelbe Leitern</em> führen automatisch aufs angeklickte Dach. Mit H blendest du Dächer aus, um Felder dahinter anzuklicken. Von oben gibt es 15 Prozentpunkte auf Schüsse nach unten. Ein Sturz kostet 3 LP.</p><p><em>Feuerüberwachung (O)</em> beendet den Agentenzug. Deine Figur schießt einmal auf den ersten sichtbaren laufenden Feind in Reichweite (−15 Prozentpunkte). Nur ein ausgelöster Schuss verbraucht Munition.</p><p>Ein Treffer zerstört eine Kiste oder ein Fass. Fässer explodieren für 6 Schaden, entzünden andere Fässer und hinterlassen bis Ende der Folgerunde Feuer. Betreten kostet 2 LP.</p><p><em>Splitter (F) und Rauch (S)</em> gibt es je einmal pro Team. Der Wurf kostet 1 AP und reicht 6 Felder. Splitter machen 4 Schaden, Rauch blockiert Schüsse bis zur nächsten Runde. Auch Verbündete sind betroffen. Die stärkste Explosion pro Feld zählt.</p><p>A/D Kamera um 90° drehen · 1–4 Agent · N Nachladen · E Zug beenden · G Raster · C Zentrieren · R Neustart</p>"
+        : "<p>Am Pier kannst du alle vier Agenten und ihre Waffen ausprobieren. Die Wachen reagieren auf Treffer und bleiben zum Üben stehen. Kisten und Fässer zeigen Halbdeckung, Container Volldeckung. Im Training triffst du immer und hast unbegrenzt Munition. Nachladen, Granaten und Feuerüberwachung gibt es im Gefecht.</p><p>Wähle einen Agenten mit <em>1–4</em> oder per Klick. Klicke auf den Boden zum Laufen oder auf einen Gegner zum Angreifen. Im Nahkampf läuft dein Agent automatisch heran.</p><p><em>Leertaste</em> greift das nächste Ziel an. Mit <em>W</em> wechselst du die Ausrüstung und mit Q setzt du dein Zusatzgerät ein. Ziehe die Karte zum Verschieben und zoome mit dem Mausrad oder ±.</p><p><em>A/D</em> Kamera um 90° drehen &nbsp; · &nbsp; <em>G</em> Raster &nbsp; · &nbsp; <em>C</em> Zentrieren &nbsp; · &nbsp; <em>R</em> Zurücksetzen</p>",
     ),
 );
 button("zoom", "plus", "Vergrößern", "M5 12H19M12 5V19", () => zoom(1.25));
@@ -88,6 +88,27 @@ button(
   },
 );
 button("zoom", "minus", "Verkleinern", "M5 12H19", () => zoom(0.8));
+const rotation = document.createElement("div");
+rotation.id = "rotation";
+$("zoom").append(rotation);
+button(
+  "rotation",
+  "rotLeft",
+  "90° links (A)",
+  "M9 4L3 10L9 16M3 10H15A5 5 0 0 1 15 20H10",
+  () => rotateView(-1),
+);
+button(
+  "rotation",
+  "rotRight",
+  "90° rechts (D)",
+  "M15 4L21 10L15 16M21 10H9A5 5 0 0 0 9 20H14",
+  () => rotateView(1),
+);
+const angle = document.createElement("span");
+angle.id = "angle";
+angle.textContent = "0°";
+rotation.append(angle);
 function popup(title, body) {
   dlg.innerHTML =
     "<h2>" +

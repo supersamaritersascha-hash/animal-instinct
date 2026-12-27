@@ -205,7 +205,7 @@ function useKit(v) {
     u.ap--;
     if (extras[u.kit][2]) u.uses--;
   }
-  u.dir = Math.sign(pos(v)[0] - pos(u)[0]) || u.dir;
+  faceToward(u, v);
   motion = {
     ...q,
     primed: u.kit === 1 && u.raise > 0.92,

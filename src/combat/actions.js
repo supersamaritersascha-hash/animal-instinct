@@ -25,7 +25,7 @@ function strike(m) {
   if (landed && m.object) destroy(m, v, v.t === 3 ? "crate" : "barrel");
   else if (landed) {
     v.hurt = 1;
-    v.dir = a > x ? -1 : 1;
+    faceToward(v, u);
     if (!training) {
       const loss = actual;
       m.total += loss;
@@ -155,7 +155,7 @@ function update(dt) {
       : s;
     u.x = f.x + (b.x - f.x) * shift;
     u.y = f.y + (b.y - f.y) * shift;
-    if (pos(b)[0] !== pos(f)[0]) u.dir = Math.sign(pos(b)[0] - pos(f)[0]);
+    faceToward(u, b, f);
     let [xx, yy] = pos(u),
       k = mag * sc;
     if (!drag) {
@@ -187,7 +187,7 @@ function update(dt) {
   } else if (v) {
     let [x, y] = pos(u),
       [a, b] = pos(v);
-    if (a !== x) u.dir = a < x ? -1 : 1;
+    faceToward(u, v);
     m.angle = Math.atan2(b - y, abs(a - x));
     m.t += dt;
     if (m.hits < m.hitsPlanned && m.t > times[u.w][m.hits]) {

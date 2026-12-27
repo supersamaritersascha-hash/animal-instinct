@@ -1,5 +1,68 @@
 const roofs = new Map();
-let size = 12;
+let size = 12,
+  viewTurn = 0;
+// Only the projection rotates: all rules and saved games use world coordinates.
+function viewCoords({ x, y }, turn = viewTurn) {
+  const n = size - 1;
+  switch (turn) {
+    case 1:
+      return { x: n - y, y: x };
+    case 2:
+      return { x: n - x, y: n - y };
+    case 3:
+      return { x: y, y: n - x };
+    default:
+      return { x, y };
+  }
+}
+function worldCoords(f) {
+  return viewCoords(f, (4 - viewTurn) % 4);
+}
+function viewDelta(dx, dy) {
+  switch (viewTurn) {
+    case 1:
+      return [-dy, dx];
+    case 2:
+      return [-dx, -dy];
+    case 3:
+      return [dy, -dx];
+    default:
+      return [dx, dy];
+  }
+}
+function groundWorld(a, b) {
+  return worldCoords({
+    x: (b / 24 + size - 1 + a / 56) / 2,
+    y: (b / 24 + size - 1 - a / 56) / 2,
+  });
+}
+function faceToward(u, v, from = u) {
+  const dx = v.x - from.x,
+    dy = v.y - from.y;
+  if (dx || dy) u.facing = [dx, dy];
+  faceView(u);
+}
+function faceView(u) {
+  const [dx, dy] = viewDelta(...(u.facing || [u.i < 4 ? 1 : -1, 0]));
+  u.dir = Math.sign(dx - dy) || u.dir || 1;
+}
+function ladderScreen(x, y, i, j) {
+  const [a, b] = pos({ x, y }),
+    [dx, dy] = viewDelta(i - x, j - y);
+  return {
+    a,
+    b,
+    lx: a + 28 * (dx - dy),
+    ly: b + 12 * (dx + dy),
+    slope: (-(dx - dy) * 3 * (dx + dy)) / 7,
+  };
+}
+function projectProp(o) {
+  [o.a, o.b] = groundPos({ x: o.x + (o.w - 1) / 2, y: o.y + (o.d - 1) / 2 });
+  o.z = o.b + (o.w + o.d - 2) * 12;
+  return o;
+}
+const propDepth = (o) => (viewTurn % 2 ? o.w : o.d);
 function rebuildRoofs() {
   roofs.clear();
   size = pier.size || 12;
@@ -33,7 +96,8 @@ function pos(f) {
   const [x, y] = groundPos(f);
   return [x, y - (f.lift ?? heightAt(f))];
 }
-function groundPos({ x, y }) {
+function groundPos(f) {
+  const { x, y } = viewCoords(f);
   return [(x - y) * 56, (x + y - (size - 1)) * 24];
 }
 function dist(a, b) {

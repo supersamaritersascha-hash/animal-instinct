@@ -627,3 +627,14 @@ test("Levelvorteile bleiben bei Missionsneustart erhalten", () => {
     ),
   );
 });
+
+test("Kamera: alle vier Projektionen sind invertierbar und verändern keine Kampfregeln", () => {
+  const run = match();
+  const baseline = run("JSON.stringify([plan(people[3],people[7]),edges(people[5]),path(people[0],{x:3,y:7}),people.map(u=>[u.hp,u.ap,u.x,u.y])])");
+  for (let quarter=0;quarter<4;quarter++) {
+    run("viewTurn="+quarter);
+    assert.ok(run("(()=>{for(let x=0;x<size;x++)for(let y=0;y<size;y++){const f=groundWorld(...groundPos({x,y}));if(f.x!==x||f.y!==y)return false;}return true;})()"));
+    assert.equal(run("JSON.stringify([plan(people[3],people[7]),edges(people[5]),path(people[0],{x:3,y:7}),people.map(u=>[u.hp,u.ap,u.x,u.y])])"),baseline);
+    assert.ok(run("pier.ladders.every(([x,y,i,j])=>canStep({x,y},{x:i,y:j}))"));
+  }
+});

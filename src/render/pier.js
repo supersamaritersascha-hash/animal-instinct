@@ -1,10 +1,12 @@
-function floor() {
+function floor(repaint = false) {
+  const oldSeed = seed;
+  if (repaint) seed = 59;
   ground = canvas(112 * size + 156, 48 * size + 224);
   c = ground.getContext("2d");
   c.translate(ground.width / 2, ground.height / 2 - 10);
   for (let i = 0; i < size; i++)
     for (let j = 0; j < size; j++) {
-      let [x, y] = groundPos({ x: i, y: j });
+      let [x, y] = groundPos(worldCoords({ x: i, y: j }));
       for (let d of [1, -1])
         if ((d === 1 ? i : j) === size - 1) {
           c.save();
@@ -28,7 +30,10 @@ function floor() {
         y,
         0.975,
       );
-      if (run?.stage) districtTile(i, j, x, y);
+      if (run?.stage) {
+        const f = worldCoords({ x: i, y: j });
+        districtTile(f.x, f.y, x, y);
+      }
       line("#58708880", 1, x - 53, y, x, y - 23, x + 54, y);
       for (let k = 0; k < 110; k++) {
         let a = rand() - 0.5,
@@ -112,21 +117,23 @@ function floor() {
       c.restore();
     }
   }
-  for (let [x, y, t, w = 1, d = 1] of pier.cargo) {
-    let [a, b] = groundPos({ x: x + (w - 1) / 2, y: y + (d - 1) / 2 });
-    let obj = { x, y, t, w, d, a, b, z: b + (w + d - 2) * 12 };
-    props.push(obj);
+  if (!repaint) {
+    for (const [x, y, t, w = 1, d = 1] of pier.cargo)
+      props.push({ x, y, t, w, d });
+    for (const [x, y] of pier.lights) props.push({ x, y, w: 1, d: 1, t: 5 });
+  }
+  for (const o of props) {
+    const { a, b, t } = projectProp(o);
     if (t <= 2) {
       c.save();
       c.translate(a, b + 4);
-      c.scale(d > 1 ? -1 : 1, 1);
+      c.scale(propDepth(o) > 1 ? -1 : 1, 1);
       poly("#060e2088", -112, -22, 54, 49, 114, 23, -54, -49);
       c.restore();
     }
   }
-  for (let [x, y] of pier.lights) {
-    let [a, b] = groundPos({ x, y });
-    props.push({ x, y, w: 1, d: 1, a, b, z: b, t: 5 });
+  for (const { a, b, t } of props) {
+    if (t !== 5) continue;
     glow("#ffb34495", a, b, 144, 61);
     for (let k = 0; k < 50; k++)
       rect(
@@ -140,8 +147,11 @@ function floor() {
   glow("#4bf8ff42", -315, -49, 274, 150);
   glow("#ff444431", 300, 50, 294, 158);
   c = ctx;
+  if (repaint) seed = oldSeed;
 }
-function prop({ a, b, t, d }) {
+function prop(o) {
+  const { a, b, t } = o,
+    d = propDepth(o);
   c.save();
   c.translate(a, b);
   if (run?.stage && districtProp(t, d, a, b)) {

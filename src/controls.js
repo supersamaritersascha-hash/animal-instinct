@@ -14,14 +14,18 @@ function point(x, y) {
       });
   if (u) return u;
   if (!groundView)
-    for (const f of roofs.values()) {
+    for (const f of [...roofs.values()].sort((a, b) => pos(b)[1] - pos(a)[1])) {
       const [i, j] = pos(f);
       if (abs(a - i) / 56 + abs(b - j) / 24 < 1) return f;
     }
   if (!groundView)
     for (const [x, y, i, j] of pier.ladders) {
-      const [px, py] = pos({ x, y });
-      if (abs(a - px - 28 * (i - x - j + y)) < 14 && b > py + 8 && b < py + 64)
+      const { lx, ly, slope } = ladderScreen(x, y, i, j);
+      if (
+        abs(a - lx) < 14 &&
+        b - ly - (a - lx) * slope > -8 &&
+        b - ly - (a - lx) * slope < 55
+      )
         return high(people[selected]) ? { x: i, y: j } : { x, y };
     }
   for (const o of props)
@@ -32,10 +36,8 @@ function point(x, y) {
       b <= o.b + 6
     )
       return o;
-  let f = {
-    x: round((b / 24 + size - 1 + a / 56) / 2),
-    y: round((b / 24 + size - 1 - a / 56) / 2),
-  };
+  const world = groundWorld(a, b);
+  let f = { x: round(world.x), y: round(world.y) };
   if (groundView && high(f)) return null;
   const o = propAt(f.x, f.y);
   if (destructible(o)) return o;
@@ -86,6 +88,8 @@ onkeydown = (e) => {
       e: "end",
       r: "reset",
       c: "center",
+      a: "rotLeft",
+      d: "rotRight",
       " ": "hit",
       "+": "plus",
       "-": "minus",

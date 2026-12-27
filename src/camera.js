@@ -20,6 +20,26 @@ function camera() {
   ox = W / 2 + panX;
   oy = H * 0.515 + panY;
 }
+function rotateView(step) {
+  if (busy() || drag) return tip("Kamera · Drehung nach der Aktion möglich");
+  const anchor = groundWorld(-panX / (mag * sc), -panY / (mag * sc));
+  viewTurn = (viewTurn + step + 4) % 4;
+  for (const o of originalProps || []) projectProp(o);
+  floor(true);
+  for (const u of people) {
+    faceView(u);
+    settle(u, 1);
+  }
+  // Existing transients have screen-space coordinates, not world coordinates.
+  fx = [];
+  shake = 0;
+  const [a, b] = groundPos(anchor);
+  panX = -a * mag * sc;
+  panY = -b * mag * sc;
+  camera();
+  $("angle").textContent = viewTurn * 90 + "°";
+  tip("Kamera · " + viewTurn * 90 + "°");
+}
 function home() {
   mag =
     size === 12

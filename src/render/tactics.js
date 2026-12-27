@@ -29,11 +29,12 @@ function drawTerrain() {
     }
   if (!groundView)
     for (const [x, y, i, j] of pier.ladders) {
-      const [a, b] = pos({ x, y }),
-        d = i - x - j + y;
+      const { a, b, lx, ly, slope } = ladderScreen(x, y, i, j);
       c.save();
-      c.translate(a + 27 * d, b + 12);
-      c.transform(1, (-d * 3) / 7, 0, 1, 0, 0);
+      // A ladder on the far face is shown as a translucent access marker.
+      if (ly < b) c.globalAlpha = 0.48;
+      c.translate(lx, ly);
+      c.transform(1, slope, 0, 1, 0, 0);
       for (const t of [-11, 11]) {
         line(ink, 7, t, -8, t, 55);
         line("#ffb22e", 4, t, -8, t, 55);

@@ -51,7 +51,10 @@ function settle(u, dt) {
         (motion.target === u && motion.push)));
   const wall = !active && u.hp ? edges(u)[0] : null;
   const duck = wall?.value === 22 ? 1 : 0,
-    lean = wall?.value === 40 ? wall.dx - wall.dy : 0;
+    lean =
+      wall?.value === 40
+        ? viewDelta(wall.dx, wall.dy).reduce((a, b) => a - b)
+        : 0;
   const speed = dt * (active ? 10 : 5.5);
   u.raise = clamp((u.raise || 0) + (targeting ? 1 : -1) * dt * 7, 0, 1);
   u.duck += clamp(duck - u.duck, -speed, speed);
