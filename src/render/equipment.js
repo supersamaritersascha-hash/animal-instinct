@@ -253,7 +253,8 @@ function equipmentEffects(m) {
   c.restore();
 }
 function kitPreview(u, v) {
-  const [label, range, , description] = extras[u.kit];
+  const [label, range] = kitStats(u),
+    description = extras[u.kit][3];
   for (const a of people)
     if (a.hp && !kitPlan(u, a).error) tile("#41e7e766", ...pos(a), 0.88);
   if (!v) return label + " · " + description + " · " + range + " Felder";

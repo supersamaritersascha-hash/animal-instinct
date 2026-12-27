@@ -1,10 +1,24 @@
 # Animal Instinct
 
-Isometrisches Taktikspiel im Browser. Wähle zwischen dem Terminal Ost mit sechs Wachen und dem klassischen Pier 09 mit vier Wachen. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
+Isometrisches Taktikspiel im Browser. „Kampagne starten“ beginnt Operation Green Venom. Das Terminal Ost und der klassische Pier bleiben einzeln spielbar. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
+
+## Phase 5.1 und 5.2 · Green Venom
+
+- Nachtschicht (20 × 20). Besiege sechs Wachen am Terminal Ost.
+- Neon Alley (24 × 24). Gehe auf das pinke Terminal oder sein direktes Nachbarfeld. Kopiere mit X die Daten für 1 AP. Erreiche dann mit einem Agenten die türkise Fluchtzone. Gegner dürfen überleben. Fahrzeuge explodieren bei Beschuss.
+- The Greenhouse (26 × 26). Besiege den vierarmigen Sub-Agenten Mantis. Die vier Begleiter müssen nicht besiegt werden. Verlasse die rote Sprungzone und rechne nach dem ersten Treffer mit einem Reflexsprung.
+
+Mit Z oder Klick auf das Missionsziel springt die Kamera zum Ziel. X öffnet auch gelb markierte Vorräte auf dem eigenen Feld oder direkt daneben. Sie füllen das aktuelle Magazin, geben dem Team eine Splittergranate und dem Agenten eine zusätzliche Ladung für begrenzte Geräte. W zeigt die erworbenen Perks.
+
+Der optionale Probelauf gibt jedem Agenten pro Zug 3 statt 2 AP und zu Missionsbeginn 3 Schildpunkte. Im Van gibt es nach den ersten beiden Einsätzen je 100 EP und eine Fähigkeit pro Agent. Wähle in jeder Zeile eine der drei Karten aus. Bis zur Abfahrt kannst du die Wahl ändern.
+
+Der Browser speichert einen Kontrollpunkt am Missionsbeginn und im Van nach jeder Auswahl. Eine neue Kampagne ersetzt ihn. Für andere Geräte oder eine neue HTML-Datei kannst du im Van und im Teammenü eine JSON-Datei exportieren und im Startbildschirm wieder laden. Während des Gefechts enthält die Datei den Missionsanfang. Bei gesperrtem Browserspeicher nutze den Export.
+
+Der zusätzliche Test `python tests/campaign.py` spielt zwei vollständige Probeläufe in Chromium und prüft das Laden im Browser sowie den JSON-Export und -Import.
 
 ## Phase 4.2 · Terminal Ost
 
-Fixiere im Rekrutierungsbildschirm einzelne Agenten und würfle den Rest neu. „Einsatz starten“ führt auf das 20 × 20 Felder große Terminal. W zeigt die Klasse und den Instinkt jedes Agenten. C zeigt die Gesamtkartenansicht. Mit 1–4 springt die Kamera zum jeweiligen Agenten. R erlaubt einen neuen Versuch mit demselben Team oder eine neue Rekrutierung.
+Fixiere im Rekrutierungsbildschirm einzelne Agenten und würfle den Rest neu. „Einzelgefecht“ führt auf das 20 × 20 Felder große Terminal. W zeigt die Klasse und den Instinkt jedes Agenten. C zeigt die Gesamtkartenansicht. Mit 1–4 springt die Kamera zum jeweiligen Agenten. R erlaubt einen neuen Versuch mit demselben Team oder eine neue Rekrutierung.
 
 Die erste Patrouille ist sofort aktiv. R 3 und R 5 markieren die beiden Reserven. Sie greifen in der jeweiligen Gegnerphase ein. Die Reserven patrouillieren vor ihrem Einsatz. Nach einer Aktion lösen Nähe (höchstens sechs Felder), Beschuss oder Drohnenmarkierung früher Alarm aus. Ein Doppelton, rote Ausrufezeichen und das Protokoll zeigen die Alarmierung. Die Wachen suchen in einem Bewegungsradius Deckung und meiden Feuer. Eine Deckungsbewegung in der eigenen Phase kostet einen AP, im Spielerzug ist sie eine einmalige freie Reaktion.
 
@@ -43,6 +57,8 @@ Auf dem kleinen Pier öffnet W die Auswahl für alle vier Agenten. Im Training k
 Zum Testen mit Rocco das Wiesel per Enterhaken heranziehen und danach mit dem Schläger zurückstoßen. Weitere Browsertests für alle 18 Animationen laufen mit `python tests/gear.py`.
 
 ## Versionen
+
+- v0.5.2 bündelt Levelaufstiege, 78 Perks, drei Einsätze, Kontrollpunkte und den ersten Bosskampf.
 
 - v0.4.4 bringt Patrouillen, Alarm und die Deckungsreaktion. Die Spielfläche berücksichtigt die Pixeldichte des Displays, die Figuren werden in dreifacher Auflösung gezeichnet. C zeigt die Übersicht, 1–4 fokussiert wieder einen Agenten.
 

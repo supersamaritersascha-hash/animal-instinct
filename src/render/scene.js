@@ -47,7 +47,17 @@ function frame(now) {
     sw,
     sw / 1.78,
   );
-  rect("#020d2250", 0, 0, W, H);
+  rect(
+    run?.stage === 1
+      ? "#410d4b88"
+      : run?.stage === 2
+        ? "#001d19ed"
+        : "#020d2250",
+    0,
+    0,
+    W,
+    H,
+  );
   c.save();
   c.translate(
     round(ox + shake * (Math.random() - 0.5)),
@@ -58,6 +68,7 @@ function frame(now) {
   c.drawImage(ground, -ground.width / 2, 10 - ground.height / 2);
   c.imageSmoothingEnabled = false;
   drawTerrain();
+  if (run) drawMission();
   hot = mouse && !drag && !busy() ? point(...mouse) : null;
   if (grid)
     for (let i = 0; i < size; i++)
@@ -182,7 +193,8 @@ function frame(now) {
     if (o.v) {
       c.save();
       if (groundView && high(o.v)) c.globalAlpha = 0.25;
-      sprite(o.v);
+      if (o.v.boss) drawMantis(o.v);
+      else sprite(o.v);
       c.restore();
     } else {
       c.save();
@@ -206,13 +218,13 @@ function frame(now) {
     if (!v.hp || (groundView && high(v))) continue;
     let [x, y] = pos(v),
       sel = v === (phase === "enemy" ? activeAI : u);
-    y -= [97, 92, 99, 94, 77, 82, 96, 92][v.kind];
+    y -= v.boss ? 137 : [97, 92, 99, 94, 77, 82, 96, 92][v.kind];
     y += round(v.duck * 13 + abs(v.lean) * 3);
     const side = moving(v) ? [] : edges(v);
     if (side.length) {
       const vs = !training && v.i >= 4 && u.w >= 2 && focus === v && !busy();
       const effective = vs
-        ? v.tagged || [7, 8, 9].includes(u.w)
+        ? v.tagged || perk(u, "pierce") || [7, 8, 9].includes(u.w)
           ? 0
           : cover(u, v)
         : side[0].value;
@@ -242,7 +254,7 @@ function frame(now) {
       rect(ink, x - 24, y - 5, 48, 10);
       rect("#402638", x - 22, y - 3, bar, 6);
       rect(col, x - 22, y - 3, (bar * v.hp) / v.maxHp, 6);
-      for (let j = 1; j < v.maxHp; j++)
+      for (let j = v.boss ? 5 : 1; j < v.maxHp; j += v.boss ? 5 : 1)
         rect("#08112575", x - 22 + (j * bar) / v.maxHp, y - 3, 1, 6);
       if (v === marked) {
         line(
@@ -308,6 +320,7 @@ function frame(now) {
     line("#9dd6ff30", 1, x, y, x - 2, y + 9);
   }
   drawAlarm();
+  if (run?.stage === 1) drawDestination();
   requestAnimationFrame(frame);
 }
 

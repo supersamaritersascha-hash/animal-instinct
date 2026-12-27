@@ -1,6 +1,6 @@
 # Animal Instinct
 
-Vier tierische Agenten arbeiten sich durch drei Stadtbezirke bis zum Syndikatsboss vor. Ein Durchlauf soll 60 bis 90 Minuten dauern. Aktuell sind das Terminal Ost und Pier 09 als Einzelgefechte spielbar. Am kleinen Pier gibt es außerdem das freie Training. Die Kampagne bleibt ein späterer Meilenstein.
+Vier tierische Agenten arbeiten sich durch drei Stadtbezirke bis zum Syndikatsboss vor. Ein Durchlauf soll 60 bis 90 Minuten dauern. Aktuell sind das Terminal Ost und Pier 09 als Einzelgefechte spielbar. Am kleinen Pier gibt es außerdem das freie Training. Die Testkampagne Green Venom verbindet drei Missionen.
 
 ## Team und Entwicklung
 
@@ -17,7 +17,7 @@ Im Terminal Ost wird das Team vor dem Einsatz ausgewürfelt. Jede Spezies, Prim�
 | Boris | Keiler | 14 | 4 | Angriff mit 2 AP begonnen |
 | Lupo | Wolf | 11 | 5 | Verbündeter in höchstens 3 Feldern |
 
-Der Instinkt gilt für Angriffe mit der Primärwaffe gegen Wachen. Er erhöht die Trefferchance um 10 Prozentpunkte bis maximal 98 %. Nahkampf erhält einen zusätzlichen Schadenspunkt pro Treffer. Flammenwerfer und Granatwerfer erhalten den Bonus nur gegen das anvisierte Hauptziel. Ab Phase 4.3 sollen beim Aufstieg jeweils drei Perks zur Wahl stehen, je einer für Spezies, Waffe und Zusatzgerät.
+Der Instinkt gilt für Angriffe mit der Primärwaffe gegen Wachen. Er erhöht die Trefferchance um 10 Prozentpunkte bis maximal 98 %. Nahkampf erhält einen zusätzlichen Schadenspunkt pro Treffer. Flammenwerfer und Granatwerfer erhalten den Bonus nur gegen das anvisierte Hauptziel. Beim Aufstieg stehen je ein Perk für Spezies, Primärwaffe und Zusatzgerät zur Wahl.
 
 Das Terminal bietet 400 Felder, 13 begehbare Container mit 17 Leitern und drei markierte Routen. Der Norden bietet erhöhte Stellungen, der direkte Weg am Kai kurze Sichtlinien und explosive Fässer, die Südflanke führt an der ersten Patrouille vorbei. Wie am kleinen Pier müssen alle Wachen besiegt werden.
 
@@ -51,9 +51,15 @@ Ein halber Schild zeigt die Hocke an niedriger Deckung, ein voller die angelehnt
 
 Zum Testen in Runde 1 Viktor auf das rote Dach links unten schicken. Von dort auf das untere der beiden roten Fässer zwischen Ratte und Keiler schießen, um beide zur Explosion zu bringen. In einem zweiten Durchgang stattdessen Feuerüberwachung aktivieren und das Protokoll nach der Gegnerphase ansehen.
 
+## Green Venom · v0.5.2
+
+In der Testkampagne steigen alle vier Agenten nach jedem der ersten beiden Einsätze um eine Stufe auf. Drei individuelle Angebote pro Stufe werden aus 26 Pools mit je drei Einträgen gezogen. Bereits erworbene Fähigkeiten sind ausgeschlossen. Die Reihenfolge in `src/perks.js` bestimmt die IDs der gespeicherten Perks. Es gibt keinen EP-Vorteil durch den letzten Treffer. Das Team regeneriert im Van die Hälfte der fehlenden LP, aufgerundet. Ausgeschaltete Agenten kommen mit einem Viertel ihrer maximalen LP zurück.
+
+Mantis hat 45 LP, 3 AP und eine Sprungreichweite von 8 Feldern. Im Jagdmodus springt er in ungeraden Runden und greift bevorzugt aus der Distanz an. Ab 30 LP sucht er das Duell und springt jede Runde, sofern das Ziel frei bleibt. Ab 15 LP verursacht er einen zusätzlichen Schaden. Er wählt verletzte oder isolierte Beute für seine Sprünge. Der Klingensturm trifft alle angrenzenden Agenten auf derselben Ebene. Beim Kreuzfeuer kann er zwei Ziele angreifen. Die Trefferchance regulärer Schüsse gegen ihn ist um 15 Prozentpunkte reduziert. Ein Reflexsprung nach einem Treffer im Spielerzug ersetzt den angekündigten Sprung.
+
 ## Weitere Meilensteine
 
 - Phase 4.1 (v0.4.1) bringt die freie Wahl aus 80 Ausrüstungspaaren zum Testen.
-- Phase 4.2 (v0.4.3) führt zufällige Klassen ein. Phase 4.3 ergänzt die Perks und Phase 4.4 eine Serie von drei Gefechten.
-- v0.5 verbindet Missionen über eine verzweigte Karte mit Beute, Händlern, Verletzungen und Speicherständen.
+- Phase 4.2 (v0.4.3) führt zufällige Klassen ein. Die Aufgaben aus 4.3 und 4.4 wurden in Phase 5.1 und 5.2 integriert.
+- Als Nächstes sollen eine verzweigte Karte, Händler und bleibende Verletzungen folgen.
 - v0.6 bis v0.9 erweitern Bosse, Kartenmodule, Effekte und Balancing. Vor v1.0 soll ein kompletter Durchlauf einschließlich Speichern und Laden getestet sein.

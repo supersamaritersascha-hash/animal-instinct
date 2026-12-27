@@ -30,6 +30,9 @@ function match() {
   vm.createContext(env);
   const source = [
     "state",
+    "perks",
+    "campaign",
+    "mantis",
     "movement",
     "combat/equipment",
     "combat/rules",
@@ -524,4 +527,103 @@ test("Reaktionsfeuer löst Alarm aus und beendet die Patrouille", () => {
     patrol(people[8]);finish();`);
   assert.ok(run("people[3].ammo===2 && !people[3].watch"));
   assert.ok(run("people[8].scatter && people[8].x===17 && !people[9].waiting"));
+});
+
+function campaignMatch(stage) {
+  const game = terminalMatch();
+  const map = ["terminal", "neon", "glass"][stage];
+  game(`Object.assign(pier,${read("maps/" + map + ".json", "utf8")});
+    names[10]="Ratte II"; names[11]="Wiesel II";names[12]="Keiler II";names[13]="Wolf II";
+    team=team.map(a=>({...a,life:a.hp,perks:[]}));
+    run={stage:${stage},squad:team};
+    rebuildRoofs();
+    originalProps = pier.cargo.map(([x,y,t,w=1,d=1])=>({x,y,t,w,d})).concat(pier.lights.map(([x,y])=>({x,y,t:5,w:1,d:1})));
+    reset();`);
+  return game;
+}
+for (const [stage, length] of [20, 24, 26].entries())
+  test("Kampagne · Karte " + length + "×" + length, () => {
+    const game = campaignMatch(stage);
+    assert.ok(
+      game(
+        "size===" + length + " && people.every(a=>!propAt(a.x,a.y)||high(a))",
+      ),
+    );
+    assert.ok(
+      game(
+        "pier.ladders.every(([x,y,i,j])=>high({x,y})&&!propAt(i,j)&&canStep({x,y},{x:i,y:j}))",
+      ),
+    );
+    assert.ok(
+      game("caches.every(f=>!propAt(f.x,f.y)&&path(people[0],f)?.length)"),
+    );
+    assert.ok(game("people.slice(4).every(a=>path(people[0],a,true)?.length)"));
+  });
+test("26 Pools mit drei positiven, anwendbaren Perks", () => {
+  const g = campaignMatch(0);
+  assert.ok(
+    g(
+      "skills.length===26 && skills.every((row,i)=>row.length===3&&row.every(([name,text,key,n],j)=>name&&text&&n>0&&bonuses({perks:[3*i+j]})[key]===n))",
+    ),
+  );
+  assert.equal(g("new Set(skills.flat().map(p=>p[0])).size"), 78);
+});
+test("Terminal und Flucht sind beide erforderlich, auch nach Ausschalten aller Gegner", () => {
+  const g = campaignMatch(1);
+  assert.ok(
+    g(
+      "!propAt(consoleTile.x,consoleTile.y)&&path(people[0],consoleTile).length && path(consoleTile,exitTile).length",
+    ),
+  );
+  g("living(false).forEach(a=>a.hp=0);Object.assign(people[0],exitTile)");
+  assert.ok(g("!missionWon()"));
+  g("Object.assign(people[0],consoleTile);interact()");
+  assert.ok(g("hacked&&people[0].ap===1&&!missionWon()"));
+  assert.ok(g("Object.assign(people[0],exitTile);missionWon()"));
+});
+test("Vorräte nur einmal nutzbar, Plünderer spart einen AP", () => {
+  const g = campaignMatch(1);
+  g(
+    "const a=people[0];Object.assign(a,caches[0]);a.mods={loot:1};a.hp=1;interact();interact()",
+  );
+  assert.ok(g("a.hp===4&&a.ap===2&&stock.frag===2&&caches.length===1"));
+});
+test("Mantis warnt vor Sprüngen und wechselt von Kreuzfeuer zu Revolver und Klingen", () => {
+  const g = campaignMatch(2);
+  assert.ok(
+    g(
+      "const boss=people[8]; boss.ap=3;boss.warning&&dist(boss,boss.warning)<=8",
+    ),
+  );
+  g(
+    "phase='enemy';bossTurn(boss);finish();Object.assign(boss,{x:10,y:20,ap:3,hp:45});Object.assign(people[0],{x:9,y:20});Object.assign(people[1],{x:9,y:19});bossTurn(boss)",
+  );
+  assert.equal(g("motion.special"), "Kreuzfeuer");
+  assert.equal(g("motion.tiles.length"), 2);
+  g("finish();people[0].x=8;people[1].x=8;people[3].x=7;bossTurn(boss)");
+  assert.equal(g("motion.special"), "Revolver");
+  g("finish();boss.hp=13;people[0].x=9;bossTurn(boss)");
+  assert.equal(g("motion.special"), "Klingensturm");
+  assert.ok(g("finish();boss.hp=0;missionWon()"));
+});
+test("Reflexsprung höchstens einmal pro Runde", () => {
+  const g = campaignMatch(2);
+  g(
+    "const b=people[8];function fire(){wound(b,1);motion={u:people[0],target:b,total:1};resolve()}fire()",
+  );
+  assert.equal(g("motion.special"), "Reflexsprung");
+  assert.ok(
+    g(
+      "finish();for(let i=0;i<5;i++)update(.05);fire(); !motion&&b.dodged===turn",
+    ),
+  );
+});
+test("Levelvorteile bleiben bei Missionsneustart erhalten", () => {
+  const g = campaignMatch(2);
+  g("team[0].perks=[0,28];team[0].life=5;reset()");
+  assert.ok(
+    g(
+      "people[0].maxHp===team[0].hp+4&&people[0].hp===5&&people[0].mods.hunt===2",
+    ),
+  );
 });

@@ -103,6 +103,7 @@ function reset(free = training) {
       maxHp: hp,
     };
   });
+  if (run) initMission();
   selected = 0;
   motion = null;
   for (const u of people) settle(u, 1);

@@ -8,7 +8,7 @@ function endTurn() {
   tip("Syndikat am Zug", 800);
   detectGuards(true);
   for (const v of people)
-    v.ap = v.i >= 4 && !v.waiting && v.hp && !v.stunned ? 2 : 0;
+    v.ap = v.i >= 4 && !v.waiting && v.hp && !v.stunned ? (v.boss ? 3 : 2) : 0;
   cards();
 }
 
@@ -42,7 +42,54 @@ const circuits = {
 };
 function patrol(v) {
   v.walkedOn = turn;
-  const routePoints = circuits[v.i];
+  const routePoints =
+    run?.stage === 2
+      ? {
+          6: [
+            [18, 12],
+            [17, 12],
+            [16, 12],
+          ],
+          7: [
+            [12, 8],
+            [10, 8],
+            [10, 7],
+          ],
+        }[v.i]
+      : run?.stage === 1
+        ? {
+            6: [
+              [15, 17],
+              [16, 17],
+              [16, 16],
+            ],
+            7: [
+              [11, 8],
+              [11, 7],
+              [10, 7],
+            ],
+            10: [
+              [17, 9],
+              [18, 9],
+              [18, 10],
+            ],
+            11: [
+              [18, 4],
+              [18, 5],
+              [17, 5],
+            ],
+            12: [
+              [20, 12],
+              [21, 12],
+              [21, 13],
+            ],
+            13: [
+              [8, 5],
+              [9, 5],
+              [9, 6],
+            ],
+          }[v.i]
+        : circuits[v.i];
   let at = v.waypoint || 0;
   for (let n = 0; n < routePoints.length; n++) {
     const [x, y] = routePoints[at];
@@ -77,7 +124,7 @@ function detectGuards(clock = false, target = null) {
               ? "Funkruf"
               : "";
     if (!cause) continue;
-    const group = v.alarm === 3 ? 2 : 3;
+    const group = (v.alarm + 1) / 2;
     historyLog.unshift(
       "R" + turn + "   Alarm · Gruppe " + group + " · " + cause,
     );
@@ -144,13 +191,31 @@ function startTurn() {
   clouds = [];
   fires = fires.filter((f) => f.expires > turn);
   for (let u of living(true)) {
-    u.ap = 2;
+    u.ap = run?.assist ? 3 : 2;
+    u.barrier = perk(u, "guard");
+    u.hp = min(
+      u.maxHp,
+      u.hp +
+        perk(u, "regen") +
+        living(true)
+          .filter((a) => a !== u && dist(a, u) < 1.5)
+          .reduce((n, a) => n + perk(a, "aura"), 0),
+    );
     u.watch = false;
   }
+  prepareLeap();
   choose(living(true)[0].i);
-  tip("Runde " + turn + " · Dein Zug", 1000);
+  tip(
+    "Runde " +
+      turn +
+      (run?.stage === 2 && people[8].warning
+        ? " · Mantis springt in die rote Zone!"
+        : " · Dein Zug"),
+    2000,
+  );
 }
 function resolve() {
+  const prior = motion;
   let { u, target: v, total, report, resume, duty } = motion;
   motion = null;
   if (training) return cards();
@@ -170,11 +235,30 @@ function resolve() {
     historyLog.unshift("R" + turn + "   " + summary);
     tip(summary, 1300);
   }
-  if (!living(false).length || !living(true).length) {
+  const victim = v || prior.v;
+  if (victim?.i >= 4 && !destructible(victim) && victim.hp === 0) rewardKill(u);
+  if (!living(true).length || missionWon()) {
     phase = living(true).length ? "victory" : "defeat";
     delay = 0.45;
     cards();
     return;
+  }
+  if (run?.stage === 2 && phase === "player" && !prior.special) {
+    const boss = people[8];
+    const hit = boss.recoilPending;
+    boss.recoilPending = false;
+    if (boss.hp > 0 && !boss.stunned && boss.dodged !== turn && hit) {
+      const to = jumpTile(boss, u, true);
+      if (to) {
+        boss.dodged = turn;
+        boss.hurt = 0;
+        phase = "alert";
+        focusAgent(boss);
+        tip("Mantis · Reflexsprung", 1200);
+        bossMove(boss, "Reflexsprung", [], to);
+        return;
+      }
+    }
   }
   if (phase === "alert") {
     delay = 0.14;
@@ -226,6 +310,8 @@ function advance(dt) {
     if (phase === "alert") {
       phase = "player";
       activeAI = null;
+      if (!people[selected].ap || !people[selected].hp)
+        selected = living(true).find((a) => a.ap)?.i ?? living(true)[0].i;
       focusAgent(people[selected]);
       cards();
       return;
@@ -236,6 +322,7 @@ function advance(dt) {
   if (phase === "victory" || phase === "defeat") {
     const win = phase === "victory";
     phase = "done";
+    if (run) return finishMission(win);
     popup(
       win ? "Pier gesichert" : "Einsatz gescheitert",
       "<p>Runde " +
@@ -270,6 +357,7 @@ function enemyStep() {
   }
   if (team && activeAI !== u) focusAgent(u);
   activeAI = u;
+  if (u.boss) return bossTurn(u);
   const targets = living(true).sort((a, b) => dist(u, a) - dist(u, b));
   if (u.w >= 2 && !u.ammo) return reloadGun(u);
   const options = targets.map((v) => plan(u, v)).filter((q) => !q.error);

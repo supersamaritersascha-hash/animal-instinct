@@ -15,7 +15,9 @@ function strike(m) {
     m.origin = gunTip(u, m);
     return;
   }
-  const actual = landed ? min(v.hp, absorb(v, m.damage)) : m.damage;
+  const actual = landed
+    ? min(v.hp, absorb(v, m.damage + (m.hits === 1 ? perk(u, "blade") : 0)))
+    : m.damage;
   if (w === 2)
     setTimeout(() => {
       if (noise) playSample(4, 0.48);
@@ -28,6 +30,7 @@ function strike(m) {
       const loss = actual;
       m.total += loss;
       v.hp -= loss;
+      if (v.boss && loss && phase === "player") v.recoilPending = true;
       if (!v.hp && !v.down) v.down = 0.001;
     }
   }
@@ -105,6 +108,7 @@ function update(dt) {
   let m = motion;
   if (!m) return;
   let { u, p, target: v } = m;
+  if (m.special) return bossAnimation(m, dt);
   if (m.kit != null) return updateKit(m, dt);
   if (m.grenade) {
     m.t += dt;

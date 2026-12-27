@@ -70,6 +70,10 @@ function cone(u, b) {
   return { centers, damage, tiles: affected, cone: tiles, objects };
 }
 function absorb(v, n) {
+  if (n > 0 && perk(v, "soak") && v.soaked !== turn) {
+    v.soaked = turn;
+    n = max(0, n - perk(v, "soak"));
+  }
   const saved = min(v.barrier || 0, n);
   if (saved) {
     v.barrier -= saved;
@@ -105,7 +109,7 @@ function pullDestination(u, v) {
 }
 function kitPlan(u, v) {
   const k = u.kit,
-    [title, range, count] = extras[k];
+    [title, range, count] = kitStats(u);
   if (!u.hp || (!training && (!u.ap || (count && !u.uses))))
     return { error: "Keine AP oder Ladungen übrig" };
   const ally = v?.i < 4,
@@ -139,22 +143,27 @@ function kitPlan(u, v) {
   if (k === 0 && !to)
     return { error: "Zugbahn blockiert oder Ziel schon neben dir" };
   const area = k === 6 ? blast(v, "charge") : null;
+  if (area) tuneBlast(area, perk(u, "charge"), false);
   const chance = training
     ? 100
     : clamp(
-        85 + (v.tagged ? 15 : -cover(u, v)) + (high(u) && !high(v) ? 15 : 0),
+        85 +
+          perk(u, "laser") -
+          (v.boss ? 15 : 0) +
+          (v.tagged ? 15 : -cover(u, v)) +
+          (high(u) && !high(v) ? 15 : 0),
         10,
         98,
       );
   const detail = [
     "Heranziehen" + (to && burning(to) ? " · Feuer −2 LP" : ""),
-    "3 Schaden · " + chance + " %",
-    "4 Schaden",
-    "+" + min(5, v.maxHp - v.hp) + " LP",
+    3 + perk(u, "impact") + " Schaden · " + chance + " %",
+    4 + perk(u, "impact") + " Schaden",
+    "+" + min(5 + perk(u, "med"), v.maxHp - v.hp) + " LP",
     "Deckung ignorieren · +15 %",
-    "5 Schaden abfangen",
-    area ? "7 Schaden" + warning(area) : "",
-    "2 Schaden · Betäubung",
+    5 + perk(u, "wall") + " Schaden abfangen",
+    area ? 7 + perk(u, "charge") + " Schaden" + warning(area) : "",
+    2 + perk(u, "impact") + " Schaden · Betäubung",
   ][k];
   return {
     u,
@@ -241,7 +250,8 @@ function updateKit(m, dt) {
     if (t === 1 && !m.report) {
       delete v.lift;
       m.report = label + " · " + names[v.i] + " herangezogen";
-      ignite(v);
+      if (perk(u, "barb")) wound(v, 3);
+      if (v.hp) ignite(v);
     }
   } else if (
     m.t >=
@@ -268,19 +278,26 @@ function updateKit(m, dt) {
     }
     if (k === 6) destroy(m, v, "charge");
     else if (k === 5) {
-      u.barrier = 5;
-      m.report = label + " · 5 Schutzpunkte";
-    } else if (k === 4) v.tagged = true;
-    else if (k === 3) {
-      const n = min(5, v.maxHp - v.hp);
+      u.barrier = 5 + perk(u, "wall");
+      if (perk(u, "share"))
+        for (const a of living(true))
+          if (a !== u && dist(u, a) <= 2) a.barrier = max(5, a.barrier);
+      m.report = label + " · " + u.barrier + " Schutzpunkte";
+    } else if (k === 4) {
+      v.tagged = true;
+      if (perk(u, "scan"))
+        for (const a of living(false)) if (dist(v, a) <= 3) a.tagged = true;
+    } else if (k === 3) {
+      const n = min(5 + perk(u, "med"), v.maxHp - v.hp);
       v.hp += n;
       m.report += " +" + n + " LP";
     } else if (miss) m.report += " · Verfehlt";
     else {
+      if (perk(u, "drain")) u.hp = min(u.maxHp, u.hp + 3);
       if (k === 7) v.stunned = true;
       m.report +=
         " −" +
-        wound(v, k === 1 ? 3 : k === 2 ? 4 : 2) +
+        wound(v, (k === 1 ? 3 : k === 2 ? 4 : 2) + perk(u, "impact")) +
         " LP" +
         (v.hp ? (k === 7 ? " · Betäubt" : "") : " · K. o.");
     }

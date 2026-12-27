@@ -8,7 +8,7 @@ function point(x, y) {
         let [i, j] = pos(v);
         return (
           abs(a - i - (j - b > 25 ? v.lean * 12 : 0)) < 26 &&
-          b > j - (v.i < 4 ? 82 : 73) + v.duck * 13 &&
+          b > j - (v.boss ? 112 : v.i < 4 ? 82 : 73) + v.duck * 13 &&
           b < j + 6
         );
       });
@@ -77,6 +77,8 @@ onkeydown = (e) => {
       h: "level",
       w: "arsenal",
       q: "kit",
+      x: "interact",
+      z: "goal",
       o: "watch",
       f: "frag",
       s: "smoke",
@@ -93,8 +95,8 @@ onkeydown = (e) => {
     const u = people[selected];
     if (training) return tip("Training · Unbegrenzte Munition");
     if (u.w < 2) return tip("Nahkampfwaffen haben kein Magazin");
-    if (u.ammo === capacity[u.w])
-      return tip("Magazin voll · " + u.ammo + "/" + capacity[u.w]);
+    if (u.ammo === maxClip(u))
+      return tip("Magazin voll · " + u.ammo + "/" + maxClip(u));
   }
   if (k === "escape") {
     cancelAim();

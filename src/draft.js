@@ -8,7 +8,7 @@ const species = [
   ["Viktor", "Krokodil", 11, 4, "Hinterhalt", "Neben einer Deckung"],
   ["Pip", "Ratte", 8, 6, "Ausguck", "Auf einem Containerdach"],
   ["Jinx", "Wiesel", 9, 5, "Flanke", "Ziel ohne wirksame Deckung"],
-  ["Boris", "Keiler", 14, 4, "Auftakt", "Angriff mit 2 AP begonnen"],
+  ["Boris", "Keiler", 14, 4, "Auftakt", "Angriff mit mindestens 2 AP begonnen"],
   ["Lupo", "Wolf", 11, 5, "Rudel", "Verbündeter im Umkreis von 3 Feldern"],
 ].map(([name, animal, hp, pace, trait, trigger], kind) => ({
   name,
@@ -64,12 +64,19 @@ function recruit(locked = []) {
     };
   });
 }
-function deploy(roster, free = false) {
+function deploy(roster, free = false, campaign = false) {
+  if (!campaign) run = null;
+  dlg.oncancel = null;
   team = roster;
-  Object.assign(pier, team ? terminal : classicMap);
+  Object.assign(
+    pier,
+    team ? [terminal, neonMap, glassMap][run?.stage || 0] : classicMap,
+  );
   names.splice(0, 4, ...(team ? team.map((a) => a.name) : classicNames));
   names[10] = "Ratte II";
   names[11] = "Wiesel II";
+  names[12] = "Keiler II";
+  names[13] = "Wolf II";
   loadout = team ? team.map((a) => [a.w, a.kit]) : startingGear();
   props = [];
   originalProps = null;
@@ -82,18 +89,18 @@ function openDraft(initial = false, inspect = false) {
   let roster = inspect ? team : recruit();
   const locked = [false, false, false, false];
   dlg.innerHTML = `<div id="brief">
-    <div class="briefTop"><div><small>PIER 09 &nbsp; / &nbsp; TERMINAL OST</small>
+    <div class="briefTop"><div><small>ANIMAL INSTINCT &nbsp; / &nbsp; GREEN VENOM</small>
     <h2>${inspect ? "Dein Einsatzteam" : "Rekrutierung"}</h2></div>
-    <div class="briefMap"><em>20 × 20</em> FELDER &nbsp; / &nbsp; 6 WACHEN</div>
+    <div class="briefMap"><em>3 MISSIONEN</em> &nbsp; / &nbsp; 2 AUFSTIEGE</div>
     ${initial ? "" : '<button id="leaveDraft" aria-label="Zurück">✕</button>'}</div>
-    <div class="briefLine">Sichere das Terminal. Nimm die Dächer im Norden, den direkten Weg über den Kai oder die Südflanke.</div>
+    <div class="briefLine">${inspect && run ? "Stufe " + (run.stage + 1) + " · " + 100 * run.stage + " EP · " + missions[run.stage][1] : "Nachtschicht → Neon Alley → The Greenhouse. Stelle dein Team zusammen und jage den Sub-Agenten Mantis."}</div>
     <div id="recruits"></div>
-    <div class="briefLine"><em>RESERVE</em> &nbsp; Zwei Patrouillen werden in Runde 3 und 5 gerufen. Nähe (6 Felder), Beschuss oder Markierung lösen vorher Alarm aus. Die Gruppe sucht sofort Deckung.</div>
+    <div class="briefLine"><em>${inspect && run ? "AUFTRAG" : "NACHTSCHICHT"}</em> &nbsp; ${inspect && run ? "Z zeigt das Ziel. X öffnet Vorräte oder hackt das Terminal auf dem eigenen oder einem direkt angrenzenden Feld. Der Spielstand enthält den Missionsbeginn." : "Schalte sechs Wachen aus. Nähe, Beschuss oder Markierung alarmieren die Reserve vorzeitig. X öffnet Vorräte für 1 AP."}</div>
     <div class="briefFoot">
     ${
       inspect
         ? '<button id="redraft">Neues Team planen</button><button id="backTeam">Zurück zum Einsatz</button>'
-        : '<button id="classic">Pier 09 · 12 × 12</button><button id="practice">Training</button><button id="roll">⟳ Neu würfeln</button><button id="deploy">Einsatz starten &nbsp; →</button>'
+        : '<button id="classic">Pier 09 · 12 × 12</button><button id="practice">Training</button><button id="roll">⟳ Neu würfeln</button><button id="deploy">Einzelgefecht</button><button id="campaign">Kampagne starten →</button>'
     }
     </div></div>`;
   function paint() {
@@ -132,6 +139,25 @@ function openDraft(initial = false, inspect = false) {
   paint();
   dlg.oncancel = initial ? (e) => e.preventDefault() : null;
   if (!initial) $("leaveDraft").onclick = () => dlg.close();
+  if (inspect && run) {
+    $("redraft").insertAdjacentHTML(
+      "afterend",
+      '<button id="backup">Missionsstart exportieren</button>',
+    );
+    $("backup").onclick = saveFile;
+    dlg.querySelectorAll("article").forEach((el, i) =>
+      team[i].perks.forEach((id) => {
+        const node = document.createElement("div");
+        node.className = "trait";
+        node.innerHTML =
+          "<strong>" +
+          perkName(id) +
+          "</strong>" +
+          skills[Math.floor(id / 3)][id % 3][1];
+        el.append(node);
+      }),
+    );
+  }
   if (inspect) {
     $("backTeam").onclick = () => dlg.close();
     $("redraft").onclick = () => openDraft();
@@ -141,13 +167,24 @@ function openDraft(initial = false, inspect = false) {
       paint();
       sfx(420, 0.09);
     };
+    dlg
+      .querySelector(".briefFoot")
+      .insertAdjacentHTML(
+        "beforebegin",
+        '<label class="trial"><input type="checkbox" id="assist"> Probelauf · 3 AP pro Runde und 3 Schildpunkte in Runde 1</label>',
+      );
+    storageControls($("brief"));
+    $("campaign").onclick = () => beginRun(roster, $("assist").checked);
+    if (readSave())
+      $("saveNote").textContent =
+        "Eine neue Kampagne ersetzt den gespeicherten Kontrollpunkt.";
     $("deploy").onclick = () => deploy(roster);
     $("classic").onclick = () => deploy(null);
     $("practice").onclick = () => deploy(null, true);
     if (!initial) {
-      $("deploy").textContent = "Einsatz ersetzen →";
+      $("deploy").textContent = "Einzelgefecht";
       dlg.querySelector(".briefLine").textContent =
-        "Ein neuer Einsatz, der kleine Pier und das Training ersetzen das laufende Gefecht. Mit ✕ kehrst du zurück.";
+        "Ein Neustart beendet das Gefecht. Eine neue Kampagne ersetzt deinen Kontrollpunkt. Mit ✕ kehrst du zurück.";
     }
   }
   dlg.onclose = () => {

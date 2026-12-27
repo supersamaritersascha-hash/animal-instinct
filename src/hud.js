@@ -64,7 +64,7 @@ button(
         ? (team
             ? "<p><em>Team (W)</em> zeigt die individuellen Instinkte. Sie gelten für die Primärwaffe. Die Ausrüstung ist für den Einsatz festgelegt. C zeigt die Übersicht, 1–4 fokussiert einen Agenten.</p>"
             : "<p><em>Waffen (W)</em> öffnet die Waffenkammer. Wähle für jeden Agenten eine Primärwaffe und ein Zusatzgerät. Nach der ersten Aktion erfordert der Wechsel einen Neustart. Im Training kannst du jederzeit wechseln.</p>") +
-            "<p><em>Q</em> aktiviert die Sekundärausrüstung für 1 AP. Ziel wählen und bestätigen. Escape bricht ab.</p><p>Schalte alle Wachen aus. Jeder Agent erhält pro Runde zwei Aktionspunkte (AP). Türkise Felder kosten einen, goldene zwei AP. Die Reichweite hängt von der Spezies ab.</p><p>Klicke einen Gegner für die Vorschau an. Ein zweiter Klick oder die Leertaste bestätigt, Esc bricht ab. Im Nahkampf kostet der Angriff einen AP plus Anlauf. Schüsse außer denen der Maschinenpistole beenden den Agentenzug. Pro Salve wird eine Ladung verbraucht.</p><p>Ein halber Schild zeigt Kisten und Fässer an (−22 Prozentpunkte), ein voller Schild Container (−40 an der Ecke oder ganz blockierte Sicht). Die Striche am Boden zeigen die geschützte Seite. Beim Zielen bedeutet ein durchgestrichener Schild, dass dein Schuss die Deckung umgeht. Die Flinte reicht sechs Felder weit, das Gewehr zehn. <em>Nachladen (N)</em> kostet einen AP. Wähle dafür einen Agenten mit einer Fernwaffe.</p><p><em>Gelbe Leitern</em> führen automatisch aufs angeklickte Dach. Mit H blendest du Dächer aus, um Felder dahinter anzuklicken. Von oben gibt es 15 Prozentpunkte auf Schüsse nach unten. Ein Sturz kostet 3 LP.</p><p><em>Feuerüberwachung (O)</em> beendet den Agentenzug. Deine Figur schießt einmal auf den ersten sichtbaren laufenden Feind in Reichweite (−15 Prozentpunkte). Nur ein ausgelöster Schuss verbraucht Munition.</p><p>Ein Treffer zerstört eine Kiste oder ein Fass. Fässer explodieren für 6 Schaden, entzünden andere Fässer und hinterlassen bis Ende der Folgerunde Feuer. Betreten kostet 2 LP.</p><p><em>Splitter (F) und Rauch (S)</em> gibt es je einmal pro Team. Der Wurf kostet 1 AP und reicht 6 Felder. Splitter machen 4 Schaden, Rauch blockiert Schüsse bis zur nächsten Runde. Auch Verbündete sind betroffen. Die stärkste Explosion pro Feld zählt.</p><p>1–4 Agent · N Nachladen · E Zug beenden · G Raster · C Zentrieren · R Neustart</p>"
+            "<p><em>Q</em> aktiviert die Sekundärausrüstung für 1 AP. Ziel wählen und bestätigen. Escape bricht ab.</p><p>Erfülle den Auftrag. Jeder Agent erhält zwei Aktionspunkte (AP), im Probelauf drei. Türkise Felder kosten einen, goldene mindestens zwei AP. Die Reichweite hängt von der Spezies ab.</p><p>Klicke einen Gegner für die Vorschau an. Ein zweiter Klick oder die Leertaste bestätigt, Esc bricht ab. Im Nahkampf kostet der Angriff einen AP plus Anlauf. Schüsse außer denen der Maschinenpistole beenden den Agentenzug. Pro Salve wird eine Ladung verbraucht.</p><p>Ein halber Schild zeigt Kisten und Fässer an (−22 Prozentpunkte), ein voller Schild Container (−40 an der Ecke oder ganz blockierte Sicht). Die Striche am Boden zeigen die geschützte Seite. Beim Zielen bedeutet ein durchgestrichener Schild, dass dein Schuss die Deckung umgeht. Die Flinte reicht sechs Felder weit, das Gewehr zehn. <em>Nachladen (N)</em> kostet einen AP. Wähle dafür einen Agenten mit einer Fernwaffe.</p><p><em>Gelbe Leitern</em> führen automatisch aufs angeklickte Dach. Mit H blendest du Dächer aus, um Felder dahinter anzuklicken. Von oben gibt es 15 Prozentpunkte auf Schüsse nach unten. Ein Sturz kostet 3 LP.</p><p><em>Feuerüberwachung (O)</em> beendet den Agentenzug. Deine Figur schießt einmal auf den ersten sichtbaren laufenden Feind in Reichweite (−15 Prozentpunkte). Nur ein ausgelöster Schuss verbraucht Munition.</p><p>Ein Treffer zerstört eine Kiste oder ein Fass. Fässer explodieren für 6 Schaden, entzünden andere Fässer und hinterlassen bis Ende der Folgerunde Feuer. Betreten kostet 2 LP.</p><p><em>Splitter (F) und Rauch (S)</em> gibt es je einmal pro Team. Der Wurf kostet 1 AP und reicht 6 Felder. Splitter machen 4 Schaden, Rauch blockiert Schüsse bis zur nächsten Runde. Auch Verbündete sind betroffen. Die stärkste Explosion pro Feld zählt.</p><p>1–4 Agent · N Nachladen · E Zug beenden · G Raster · C Zentrieren · R Neustart</p>"
         : "<p>Am Pier kannst du alle vier Agenten und ihre Waffen ausprobieren. Die Wachen reagieren auf Treffer und bleiben zum Üben stehen. Kisten und Fässer zeigen Halbdeckung, Container Volldeckung. Im Training triffst du immer und hast unbegrenzt Munition. Nachladen, Granaten und Feuerüberwachung gibt es im Gefecht.</p><p>Wähle einen Agenten mit <em>1–4</em> oder per Klick. Klicke auf den Boden zum Laufen oder auf einen Gegner zum Angreifen. Im Nahkampf läuft dein Agent automatisch heran.</p><p><em>Leertaste</em> greift das nächste Ziel an. Mit <em>W</em> wechselst du die Ausrüstung und mit Q setzt du dein Zusatzgerät ein. Ziehe die Karte zum Verschieben und zoome mit dem Mausrad oder ±.</p><p><em>G</em> Raster &nbsp; · &nbsp; <em>C</em> Zentrieren &nbsp; · &nbsp; <em>R</em> Zurücksetzen</p>",
     ),
 );
@@ -94,7 +94,7 @@ function popup(title, body) {
     title +
     "</h2>" +
     body +
-    '<button class="exit">Zurück zum Pier</button>';
+    '<button class="exit">Zurück zum Einsatz</button>';
   if (title === "Freies Training" || title === "Pier 09 · Hafen sichern") {
     dlg
       .querySelector("h2")
@@ -112,6 +112,17 @@ function popup(title, body) {
       }
       mixAudio();
     };
+  }
+  if (run && title === "Pier 09 · Hafen sichern") {
+    dlg.querySelector("h2").textContent = missions[run.stage][0];
+    dlg
+      .querySelector("h2")
+      .insertAdjacentHTML(
+        "afterend",
+        "<p><em>Green Venom</em> · " +
+          missions[run.stage][1] +
+          " Z zeigt das Ziel. X öffnet Vorräte oder kopiert Daten. Gehe auf das Feld oder direkt daneben. W zeigt gelernte Perks und exportiert deinen Kontrollpunkt.</p>",
+      );
   }
   dlg.lastChild.onclick = () => dlg.close();
   dlg.showModal();
@@ -214,7 +225,7 @@ function refreshActions() {
         "M4 10A8 8 0 1 1 5 17M4 4V10H10",
         "Nachladen",
         "N",
-        u.ammo + "/" + capacity[u.w] + " · 1 AP",
+        u.ammo + "/" + maxClip(u) + " · 1 AP",
       );
   $("weapon").classList.toggle("empty", !training && gun && !u.ammo);
   $("watch").hidden = training || !canWatch(u.w);
@@ -236,7 +247,7 @@ function refreshActions() {
   }
   $("weapon").title = training ? "Waffe wechseln (W)" : "Nachladen · 1 AP (N)";
   $("weapon").disabled =
-    busy() || (!training && (!u.ap || u.ammo === capacity[u.w]));
+    busy() || (!training && (!u.ap || u.ammo === maxClip(u)));
   $("hit").disabled = busy() || (!!mode && !aimTile) || (!training && !u.ap);
   $("hit").querySelector("span").textContent = mode
     ? mode === "kit"
@@ -277,6 +288,8 @@ function refreshActions() {
     : team
       ? "TERMINAL OST · 20 × 20"
       : "HAFEN SICHERN";
+  $("location").firstChild.nodeValue = "PIER 09  /  NACHTSCHICHT";
+  objectiveHud();
 }
 function cards() {
   reach =
@@ -324,7 +337,7 @@ function cards() {
           " LP &nbsp; " +
           u.ap +
           " AP" +
-          (u.w > 1 ? " &nbsp; " + u.ammo + "/" + capacity[u.w] : "") +
+          (u.w > 1 ? " &nbsp; " + u.ammo + "/" + maxClip(u) : "") +
           "</small>",
       );
     }
@@ -333,7 +346,7 @@ function cards() {
       " · " +
       weapons[u.w] +
       (u.w > 1 && !training
-        ? " · " + u.ammo + " von " + capacity[u.w] + " Ladungen"
+        ? " · " + u.ammo + " von " + maxClip(u) + " Ladungen"
         : "");
     b.onclick = () => choose(i);
     panel.append(b);

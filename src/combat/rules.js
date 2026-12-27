@@ -62,7 +62,8 @@ function plan(u, b) {
     return { error: "Kein gültiges Ziel" };
   if (target && gun && !free) {
     if (!u.ammo) return { error: "Magazin leer · Nachladen mit N" };
-    if (dist(u, b) > ranges[u.w]) return { error: "Außer Reichweite" };
+    if (dist(u, b) > ranges[u.w] + perk(u, "long"))
+      return { error: "Außer Reichweite" };
     const error = u.w !== 7 && obstruction(u, b);
     if (error) return { error };
   }
@@ -85,7 +86,7 @@ function plan(u, b) {
       edges(u).length > 0,
       high(u),
       !cover(u, b) || b.tagged || u.w === 8,
-      u.ap === 2,
+      u.ap >= 2,
       living(true).some((a) => a.i !== u.i && dist(a, u) <= 3),
     ][u.kind];
   if (u.w === 7 || u.w === 9) {
@@ -96,23 +97,32 @@ function plan(u, b) {
       return { error: "Feuer nur bis 4 Felder auf gleicher Ebene" };
     const area = u.w === 7 ? blast(b, "launcher") : cone(u, b);
     if (instinct && area.damage.has(b)) area.damage.set(b, 6);
+    tuneBlast(area, perk(u, "blast"), perk(u, "safe"));
     return {
       ...q,
       area,
       instinct,
       chance: 100,
       hits: 1,
-      damage: instinct ? 6 : 5,
+      damage: (instinct ? 6 : 5) + perk(u, "blast"),
     };
   }
   if (destructible(b))
     return { ...q, chance: 100, hits: 1, damage: 1, object: true };
   const bonus = gun && high(u) && !high(b) ? 15 : 0;
-  const armor = gun && !b.tagged && u.w !== 8 ? cover(u, b) : 0,
-    penalty = u.w === 4 && d < 4 ? 30 : u.w === 5 && u.ap < 2 ? 20 : 0,
+  const armor =
+      gun && !perk(u, "pierce") && !b.tagged && u.w !== 8 ? cover(u, b) : 0,
+    penalty = perk(u, "steady")
+      ? 0
+      : u.w === 4 && d < 4
+        ? 30
+        : u.w === 5 && u.ap < 2
+          ? 20
+          : 0,
     falloff = gun
       ? round(
-          max(0, d - [0, 0, 2, 4, 10, 4, 2, 0, 5][u.w]) *
+          (perk(u, "long") ? 0.5 : 1) *
+            max(0, d - [0, 0, 2, 4, 10, 4, 2, 0, 5][u.w]) *
             [0, 0, 11, 5, 2, 4, 8, 0, 4][u.w],
         )
       : 0;
@@ -122,6 +132,9 @@ function plan(u, b) {
       : clamp(
           (u.i < 4 ? [0, 0, 96, 96, 98, 81, 90, 100, 94][u.w] : 86) +
             bonus +
+            perk(u, "aim") -
+            perk(b, "avoid") -
+            (b.boss ? 15 : 0) +
             (instinct ? 10 : 0) +
             (b.tagged ? 15 : 0) -
             armor -
@@ -131,6 +144,7 @@ function plan(u, b) {
           98,
         );
   let damage = u.w === 2 && d > 3 ? 5 : power[u.w];
+  damage += primaryBonus(u, b, d);
   if (!gun && instinct) damage++;
   if (u.i >= 4) damage = [4, 2, d <= 3 ? 5 : 4, 2][u.w];
   let hits = times[u.w].length;
@@ -194,11 +208,13 @@ function describe(q) {
     chance +
     " %" +
     (hits > 1 ? " je Treffer" : "") +
+    (perk(u, "blade") ? " · Zweiter Hieb +2" : "") +
     (q.instinct
       ? u.w < 2
         ? " · Instinkt +1 Schaden"
         : " · Instinkt +10 %"
       : "") +
+    (v.boss && u.w > 1 ? " · Ausweichen −15 %" : "") +
     (q.bonus ? " · Höhe +15 %" : "") +
     (q.penalty
       ? " · " +
@@ -209,7 +225,7 @@ function describe(q) {
       : "") +
     (v.tagged && u.w > 1
       ? " · Markiert +15 %"
-      : u.w === 8
+      : u.w === 8 || perk(u, "pierce")
         ? " · Deckung ignoriert"
         : armor
           ? " · " + coverName(armor) + " −" + armor + " %"
@@ -286,16 +302,9 @@ function perform(q) {
   if (!q.p.length) sfx(360, 0.08, 0.04);
 }
 function reloadGun(u) {
-  if (
-    training ||
-    motion ||
-    !u.hp ||
-    !u.ap ||
-    u.w < 2 ||
-    u.ammo >= capacity[u.w]
-  )
+  if (training || motion || !u.hp || !u.ap || u.w < 2 || u.ammo >= maxClip(u))
     return;
-  u.ammo = capacity[u.w];
+  u.ammo = maxClip(u);
   u.ap--;
   cancelAim();
   motion = { u, p: [], reload: true, t: 0 };

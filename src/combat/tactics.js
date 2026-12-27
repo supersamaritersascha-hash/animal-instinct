@@ -106,6 +106,7 @@ function wound(v, n) {
   v.hurt = 1;
   if (training) return 0;
   v.hp -= loss;
+  if (v.boss && loss && phase === "player") v.recoilPending = true;
   if (!v.hp) {
     v.down = 0.001;
     v.ap = 0;
@@ -124,7 +125,7 @@ function wound(v, n) {
   return loss;
 }
 function ignite(v) {
-  if (!burning(v) || training) return;
+  if (!burning(v) || training || perk(v, "fire")) return;
   const n = wound(v, 2);
   historyLog.unshift(
     "R" + turn + "   Feuer · " + names[v.i] + " −" + n + " LP",

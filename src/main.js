@@ -39,6 +39,8 @@ async function boot() {
   ]);
   sliceAtlas(sheet, faces);
   sliceAtlas(rearSheet, backs);
+  $("goal").onclick = findObjective;
+  $("interact").onclick = interact;
   resize();
   floor();
   reset();

@@ -113,7 +113,8 @@ function openArsenal() {
 $("arsenal").onclick = openArsenal;
 $("kit").onclick = selectKit;
 function refreshGear(u) {
-  const [name, range, count, desc] = extras[u.kit];
+  const [name, range, count] = kitStats(u),
+    desc = extras[u.kit][3];
   $("arsenal").textContent = team ? "Team" : "Waffen";
   $("arsenal").title = team ? "Einsatzteam (W)" : "Waffenkammer (W)";
   $("arsenal").disabled = busy();

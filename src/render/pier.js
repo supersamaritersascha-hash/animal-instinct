@@ -28,6 +28,7 @@ function floor() {
         y,
         0.975,
       );
+      if (run?.stage) districtTile(i, j, x, y);
       line("#58708880", 1, x - 53, y, x, y - 23, x + 54, y);
       for (let k = 0; k < 110; k++) {
         let a = rand() - 0.5,
@@ -91,10 +92,10 @@ function floor() {
   c.transform(1, 0.428, -1, 0.428, -29, 133);
   c.fillStyle = "#bad0d66b";
   c.font = "64px hud";
-  c.fillText("09", 0, 0);
+  c.fillText(run?.stage === 1 ? "86" : run?.stage === 2 ? "G3" : "09", 0, 0);
   rect("#bac9d369", 0, 4, 59, 3);
   c.restore();
-  if (size > 12) {
+  if (size === 20) {
     for (const [a, b, label, color] of [
       [3, 6, "A  /  NORD", "#a2f6ef"],
       [9, 13, "B  /  QUAI", "#ffda80"],
@@ -143,6 +144,10 @@ function floor() {
 function prop({ a, b, t, d }) {
   c.save();
   c.translate(a, b);
+  if (run?.stage && districtProp(t, d, a, b)) {
+    c.restore();
+    return;
+  }
   if (t === 5) {
     rect(ink, -6, -12, 12, 16);
     rect("#485064", -4, -14, 8, 12);

@@ -1213,3 +1213,56 @@ dialog:has(#brief) {
   .briefFoot { position:sticky; bottom:-16px; background:#0b1828; padding:6px; box-shadow:0 -8px 18px #061324aa }
   #recruits { padding-bottom:4px }
 }
+#mission:not([hidden]){position:absolute;top:76px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center}
+#mission button{font:18px slash;color:var(--cyan);padding:7px 12px;white-space:nowrap}
+#mission #interact{background:var(--acid);color:#091226}
+#brief #campaign,#travel{background:var(--acid);color:var(--dark);font:20px slash;text-transform:uppercase}
+#brief #deploy{background:#0b1528;color:white;font:16px hud;text-transform:none}
+#storage{display:flex;gap:8px;align-items:center;color:#adbed3;font-size:15px;margin-top:8px}
+#saveNote,#saveState{margin-right:auto}
+#brief #storage button{font-size:15px;padding:4px 10px}
+dialog:has(#van){width:min(1110px,96vw);max-width:96vw;padding:16px;max-height:96dvh;background:#06121e}
+.dash{padding:14px 20px;position:relative;overflow:hidden;background:repeating-linear-gradient(90deg,transparent 0 30%,#06131e70 30.2% 31%),linear-gradient(112deg,#12344c,#1b2847,#92376f);border-bottom:2px solid #ec5fb4}
+.dash h2{margin:4px 0}
+#offerGrid{display:grid;gap:7px}
+.offerRow{display:grid;grid-template-columns:1fr repeat(3,1.25fr);gap:8px}
+.offerRow button{margin:0;padding:8px 11px;background:#102338;display:flex;flex-direction:column;gap:3px}
+.offerRow button:hover{border-color:var(--acid)}
+.offerRow button[aria-pressed=true]{border-color:#5ffff0;background:#104046;box-shadow:inset 4px 0 var(--cyan)}
+.offerRow button[aria-pressed=true] b:after{content:" ✓";color:var(--cyan)}
+.offerRow button small{color:var(--cyan);font:14px hud;text-transform:uppercase;letter-spacing:1px}
+.offerRow b{font:21px slash}
+.offerRow span{font:14px/1.26 Arial;color:#c5d5e4}
+.driver{display:flex;align-items:center;gap:6px;background:#0f1e2d;font-size:19px}
+.driver canvas{width:36%}
+.driver small{font:15px hud;letter-spacing:0;color:#ffda8b}
+#van .briefFoot button{width:auto;text-align:center}
+#van .briefFoot{margin-top:7px}
+#van .briefLine{margin:9px 0}
+@media(max-width:980px){
+ .briefFoot{gap:4px;flex-wrap:wrap}
+ #brief button{padding:6px 9px}
+ #mission:not([hidden]){top:58px;left:auto;right:7%;transform:none;flex-direction:column}
+ #mission button{font-size:14px;padding:5px}
+ .offerRow{grid-template-columns:repeat(3,1fr);gap:4px}
+ .driver{grid-column:1/-1}
+ .driver canvas{width:46px}
+ .driver small{display:inline;margin-left:10px}
+ .dash:after{display:none}
+}
+@media(max-width:700px){
+ #brief #campaign{grid-column:1/-1;grid-row:1}
+ #storage{flex-wrap:wrap}
+ #mission:not([hidden]){top:80px;right:4%}
+ #saveState{display:none}
+ .offerRow button{padding:6px;min-width:0;overflow-wrap:anywhere}
+ .offerRow b{font:16px hud}
+ .offerRow span,.offerRow button small{font-size:12px}
+ #van .briefFoot button{font-size:14px;padding:6px}
+}
+.trial{display:flex;align-items:center;gap:8px;color:#8ceee7;font:17px hud;margin:8px 0;cursor:pointer}.trial input{width:18px;height:18px;accent-color:#5ffff0}
+.dash:after{display:none}
+.dash canvas{position:absolute;right:0;bottom:0;height:100%;image-rendering:pixelated}
+@media(max-width:850px){.dash canvas{display:none}}
+#storage button:disabled,#travel:disabled{opacity:.55}
+#goal:before{content:"◎ ";color:#ffc851}
