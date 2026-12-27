@@ -4,11 +4,11 @@ Vier tierische Agenten arbeiten sich durch drei Stadtbezirke bis zum Syndikatsbo
 
 ## Team und Entwicklung
 
-Rocco (Nashorn) soll Deckung durchbrechen, Finn (Hai) verwundete Gegner verfolgen, Bruno (Nilpferd) Treffer abfangen und Viktor (Krokodil) aus dem Hinterhalt angreifen. Die Spezies bleibt fest. Jeder Agent würfelt beim Start je eine Primär- und Sekundärausrüstung. Bei jedem Aufstieg wählt er einen Perk aus drei Angeboten, je eines pro Entwicklungsbereich.
+Rocco (Nashorn) soll Deckung durchbrechen, Finn (Hai) verwundete Gegner verfolgen, Bruno (Nilpferd) Treffer abfangen und Viktor (Krokodil) aus dem Hinterhalt angreifen. Langfristig sollen alle Gegnerspezies auch als eigene Agenten rekrutierbar sein, darunter Ratte, Wiesel, Keiler und Wolf. Die Spezies eines Agenten bleibt fest. In Phase 4.2 erhält jeder Agent beim Start zufällig eine Primärwaffe und ein Zusatzgerät. Bei jedem Aufstieg wählt er einen Perk aus drei Angeboten, je eines pro Entwicklungsbereich.
 
-Primärwaffen sind Sturmgewehr, Schrotflinte, Scharfschützengewehr, Maschinengewehr, Maschinenpistole, Granatwerfer, Armbrust, Flammenwerfer, Katana und Baseballschläger. Im Training funktionieren Sturmgewehr, Schrotflinte, Katana und Schläger. Das Katana trifft zweimal. Der Schläger versetzt ein Ziel um ein freies Feld. Für die spätere Balance soll die Vorschau beide Treffer bzw. das Rückstoßfeld zeigen.
+Primärwaffen sind Sturmgewehr, Schrotflinte, Scharfschützengewehr, Maschinengewehr, Maschinenpistole, Granatwerfer, Armbrust, Flammenwerfer, Katana und Baseballschläger. Alle zehn Waffen sind im Training und im Gefecht verfügbar. Das Katana trifft zweimal. Der Schläger versetzt ein Ziel um ein freies Feld. Die Vorschau zeigt beide Treffer bzw. das Rückstoßfeld.
 
-Als Sekundärausrüstung sind Pistole, Messer, Sanitätsausrüstung, Drohne, Schild, Sprengstoff, Enterhaken und Elektroschocker geplant. Kombinationen wie Enterhaken und Schrotflinte können später eigene Perks freischalten.
+Als Sekundärausrüstung sind Pistole, Messer, Sanitätsausrüstung, Drohne, Schild, Sprengstoff, Enterhaken und Elektroschocker verfügbar. Kombinationen wie Enterhaken und Schrotflinte können später eigene Perks freischalten.
 
 ## Umgesetzt in v0.2.0
 
@@ -20,7 +20,7 @@ Als Sekundärausrüstung sind Pistole, Messer, Sanitätsausrüstung, Drohne, Sch
 
 ## Regeln auf Pier 09
 
-Finn läuft fünf, alle anderen Agenten vier Schritte pro AP. Nahkampf kostet zusätzlich einen AP, trifft sicher und kann bei zwei AP in direkter Nachbarschaft wiederholt werden. Die Schrotflinte fasst zwei Ladungen, das Gewehr drei Salven. Nachladen kostet einen AP. Jeder Schuss oder Feuerstoß verbraucht alle verbliebenen AP. Jeder der drei Treffer eines Feuerstoßes wird einzeln gewürfelt.
+Finn läuft fünf, alle anderen Agenten vier Schritte pro AP. Nahkampf kostet zusätzlich einen AP, trifft sicher und kann bei zwei AP in direkter Nachbarschaft wiederholt werden. Die Schrotflinte fasst zwei Ladungen, das Gewehr drei Salven. Nachladen kostet einen AP. Fernangriffe mit der Primärwaffe verbrauchen alle verbliebenen AP, außer bei der Maschinenpistole (1 AP). Jeder der drei Treffer eines Feuerstoßes wird einzeln gewürfelt.
 
 Kisten und Fässer geben auf der zugewandten Seite 22 Prozentpunkte Deckung. Ein Treffer zerstört sie und entfernt ihren Deckungsbonus. Container unterbrechen die direkte Sichtlinie. An einer Ecke mit freier Sicht können sie die Trefferchance um 40 Prozentpunkte senken.
 
@@ -37,6 +37,8 @@ Ein halber Schild zeigt die Hocke an niedriger Deckung, ein voller die angelehnt
 Zum Testen in Runde 1 Viktor auf das rote Dach links unten schicken. Von dort auf das untere der beiden roten Fässer zwischen Ratte und Keiler schießen, um beide zur Explosion zu bringen. In einem zweiten Durchgang stattdessen Feuerüberwachung aktivieren und das Protokoll nach der Gegnerphase ansehen.
 
 ## Weitere Meilensteine
-- v0.4 ergänzt die zufälligen Klassen, Perks und Waffenvarianten.
+
+- Phase 4.1 (v0.4.1) bringt die freie Wahl aus 80 Ausrüstungspaaren zum Testen.
+- Phase 4.2 führt zufällige Klassen ein, Phase 4.3 die Perks und Phase 4.4 eine Serie von drei Gefechten.
 - v0.5 verbindet Missionen über eine verzweigte Karte mit Beute, Händlern, Verletzungen und Speicherständen.
 - v0.6 bis v0.9 erweitern Bosse, Kartenmodule, Effekte und Balancing. Vor v1.0 soll ein kompletter Durchlauf einschließlich Speichern und Laden getestet sein.

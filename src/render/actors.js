@@ -140,10 +140,10 @@ function sprite(u) {
     );
     c.imageSmoothingEnabled = false;
   };
-  if (m?.climb || m?.grenade) {
+  if (m?.climb || m?.grenade || m?.kit != null) {
     const reach = m.climb ? sin(step) : sin(PI * clamp(t / 0.34, 0, 1));
     for (const side of [-1, 1]) {
-      const x = side * 20 + (m.grenade ? reach * 14 : 0),
+      const x = side * 20 + (m.grenade || m.kit != null ? reach * 14 : 0),
         y = -40 - side * reach * 15;
       limb(
         side * 14,
@@ -182,7 +182,8 @@ function sprite(u) {
     c.rotate(ang);
     c.scale(span, 1);
     c.lineCap = "butt";
-    if (gun) {
+    if (gun && w >= 4) drawGun(w, recoil, acc);
+    else if (gun) {
       rect(ink, -12, -5, 40, 9);
       rect("#3e5065", -11, -4, 25, 5);
       rect("#a2baca", -10, -4, 28, 1);
@@ -266,10 +267,10 @@ function sprite(u) {
       rect("#1c2b42", x - 2, y, 5, 3);
     };
     if (!(rear && span < 0.72)) glove(ex, ey);
-    if (gun && sin(ang) > 0.68 && aim > 0.7) {
+    if (gun && w !== 8 && sin(ang) > 0.68 && aim > 0.7) {
       // From the front the bore is visible beyond the gloved support hand.
-      const ax = X + 30 * span * cos(ang) + sin(ang),
-        ay = Y + 30 * span * sin(ang) - cos(ang);
+      const ax = X + (muzzle[w] - 1) * span * cos(ang) + sin(ang),
+        ay = Y + (muzzle[w] - 1) * span * sin(ang) - cos(ang);
       line(ink, 8, ax - 8 * cos(ang), ay - 8 * sin(ang), ax, ay);
       line("#626f83", 4, ax - 8 * cos(ang), ay - 8 * sin(ang), ax, ay);
       oval(ink, ax, ay, 5, 4);

@@ -15,12 +15,74 @@
     "Schläger",
     "Katana",
     "Schrotflinte",
-    "Sturmgewehr"
+    "Sturmgewehr",
+    "Scharfschützengewehr",
+    "Maschinengewehr",
+    "Maschinenpistole",
+    "Granatwerfer",
+    "Armbrust",
+    "Flammenwerfer"
   ],
   "info": [
     "Schwerer Schwung · stößt das Ziel ein Feld zurück, wenn Platz ist.",
     "Schneller Ausfallschritt mit zwei präzisen Hieben.",
-    "Ein kräftiger Schuss mit Streuung und Pumpbewegung.",
-    "Kurzer Feuerstoß mit drei Schüssen."
+    "7 Schaden auf bis zu drei Felder, danach 5.",
+    "Kurzer Feuerstoß mit drei Schüssen.",
+    "Unter 4 Feldern sinkt die Trefferchance um 30 Punkte.",
+    "Fünf Schüsse. Mit nur einem AP sinkt die Chance um 20 Punkte.",
+    "Kurze Salve für 1 AP. Danach kannst du laufen oder erneut schießen.",
+    "Bogenschuss auf Gegner, Kiste oder Fass. Trifft im Bereich von 3 × 3 Feldern auch Verbündete. Keine Feuerüberwachung.",
+    "Ignoriert Deckung bei freier Sicht. Nach jedem Schuss nachladen.",
+    "Feuerkegel auf gleicher Ebene. Trifft auch Verbündete und setzt den Boden in Brand. Keine Feuerüberwachung."
+  ],
+  "extras": [
+    [
+      "Enterhaken",
+      6,
+      2,
+      "Zieht einen Feind auf ein Nachbarfeld. Gleiche Ebene, freie Zugbahn."
+    ],
+    [
+      "Pistole",
+      6,
+      3,
+      "3 Schaden mit 85 % Grundchance. Unabhängig vom Hauptmagazin."
+    ],
+    [
+      "Messer",
+      1,
+      0,
+      "4 sichere Schaden gegen einen direkt benachbarten Feind."
+    ],
+    [
+      "Sanitätsset",
+      2,
+      2,
+      "Heilt dich oder einen Verbündeten um bis zu 5 LP."
+    ],
+    [
+      "Drohne",
+      10,
+      2,
+      "Markiert einen Feind bis zur nächsten Runde. Dein Team ignoriert seine Deckung und erhält +15 auf die Trefferchance."
+    ],
+    [
+      "Schild",
+      0,
+      2,
+      "Fängt bis zur nächsten Runde 5 Schaden für dich ab."
+    ],
+    [
+      "Sprengladung",
+      3,
+      1,
+      "7 Schaden im Bereich von 3 × 3 Feldern. Zerstört Kisten und zündet Fässer. Vorsicht vor Eigenbeschuss."
+    ],
+    [
+      "Elektroschocker",
+      2,
+      1,
+      "2 Schaden und Betäubung. Das Ziel setzt in der nächsten Gegnerphase aus."
+    ]
   ]
 }

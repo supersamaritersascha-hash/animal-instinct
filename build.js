@@ -16,10 +16,13 @@ const parts = [
   "state",
   "camera",
   "audio",
+  "combat/equipment",
   "combat/rules",
   "combat/tactics",
   "combat/turns",
   "hud",
+  "arsenal",
+  "render/equipment",
   "movement",
   "controls",
   "render/draw",
@@ -35,7 +38,7 @@ const parts = [
 const body = parts.map((p) => read("src/" + p + ".js")).join("\n;\n");
 const js = [
   '"use strict";',
-  "const {names,weapons,info}=" + json("data/catalog.json") + ";",
+  "const {names,weapons,info,extras}=" + json("data/catalog.json") + ";",
   "const pier=" + json("maps/pier09.json") + ";",
   read("src/combat/route.js").replace(/^export /, ""),
   "const samples=" +
@@ -51,6 +54,13 @@ const js = [
         "step2",
         "step3",
         "boom",
+        "sniper",
+        "bow",
+        "flame",
+        "tube",
+        "mg",
+        "mp",
+        "pistol",
       ].map((name) =>
         readFileSync("assets/audio/" + name + ".wav").toString("base64"),
       ),

@@ -75,7 +75,8 @@ function frame(now) {
       else rect("#ffd45d90", x - 2, y - 1, 4, 2);
     }
   const focus = aimTile || marked || hot;
-  if (mode) note = grenadePreview(u, focus);
+  if (mode === "kit") note = kitPreview(u, focus);
+  else if (mode) note = grenadePreview(u, focus);
   else if (focus && !busy()) {
     let [x, y] = pos(focus);
     if (focus.i < 4)
@@ -83,6 +84,13 @@ function frame(now) {
     else {
       const q = plan(u, focus),
         color = q.error ? red : q.target ? yellow : cyan;
+      if (q.area) {
+        if (u.w === 7) {
+          blastPreview(focus, "launcher");
+          for (let j = 1; j <= 24; j++)
+            oval(yellow, ...arcPoint(u, focus, j / 24), 2, 2);
+        } else for (const f of q.area.tiles) tile("#ff622c70", ...pos(f), 0.94);
+      }
       if (q.object && focus.t === 4) blastPreview(focus, "barrel");
       tile(q.error ? "#fa455136" : "#ffdc753a", x, y, 0.97);
       line(color, 2, x - 54, y, x, y - 23, x + 54, y, x, y + 23, x - 54, y);
@@ -96,7 +104,7 @@ function frame(now) {
         line(red, 3, x, y, a, b);
       }
       if (!q.error && !q.target) drawEdges(focus, "#ebffff");
-      if (q.target && u.w >= 2) {
+      if (q.target && u.w >= 2 && !q.area) {
         const [a, b] = pos(u);
         c.setLineDash([6, 5]);
         const direction = Math.sign(x - a) || u.dir;
@@ -201,13 +209,31 @@ function frame(now) {
     const side = moving(v) ? [] : edges(v);
     if (side.length) {
       const vs = !training && v.i >= 4 && u.w >= 2 && focus === v && !busy();
-      const effective = vs ? cover(u, v) : side[0].value;
-      const blockedShot = vs && lineBlocked(u, v);
+      const effective = vs
+        ? v.tagged || [7, 8, 9].includes(u.w)
+          ? 0
+          : cover(u, v)
+        : side[0].value;
+      const blockedShot = vs && u.w !== 7 && lineBlocked(u, v);
       shield(x + 36, y, blockedShot ? 40 : effective);
     }
     let col = sel ? yellow : v.i < 4 ? cyan : red;
     if (!training) {
       statusIcon(v, x - 38, y);
+      if (v.tagged || v.stunned || v.barrier) {
+        const msg = v.stunned
+          ? "BETÄUBT"
+          : v.tagged
+            ? "MARKIERT"
+            : "SCHILD " + v.barrier;
+        c.save();
+        c.font = "13px hud";
+        c.textAlign = "center";
+        rect(ink, x - 29, y - 29, 58, 18);
+        c.fillStyle = v.stunned ? yellow : cyan;
+        c.fillText(msg, x, y - 15);
+        c.restore();
+      }
       const bar = 44;
       rect(ink, x - 24, y - 5, 48, 10);
       rect("#402638", x - 22, y - 3, bar, 6);

@@ -62,7 +62,7 @@ function blast(f, kind, attack = null) {
         if (kind === "smoke") continue;
         if (destructible(o) && !objects.has(o)) {
           objects.add(o);
-          if (o.t === 4 && (kind === "frag" || !sameTile(o, f)))
+          if (o.t === 4 && (kind !== "barrel" || !sameTile(o, f)))
             centers.push(o);
         }
         const v = people.find(
@@ -73,7 +73,12 @@ function blast(f, kind, attack = null) {
         if (v)
           damage.set(
             v,
-            max(damage.get(v) || 0, center === f && kind === "frag" ? 4 : 6),
+            max(
+              damage.get(v) || 0,
+              center === f
+                ? ({ frag: 4, launcher: 5, charge: 7 }[kind] ?? 6)
+                : 6,
+            ),
           );
       }
   }
@@ -83,7 +88,9 @@ function warning(area) {
   const allies = [],
     enemies = [];
   for (const [v, n] of area.damage)
-    (v.i < 4 ? allies : enemies).push(names[v.i] + " −" + min(n, v.hp));
+    (v.i < 4 ? allies : enemies).push(
+      names[v.i] + " −" + min(max(0, n - (v.barrier || 0)), v.hp),
+    );
   return (
     (area.centers.length > 1 ? " · Kettenreaktion" : "") +
     (enemies.length ? " · " + enemies.join(", ") : "") +
@@ -91,7 +98,7 @@ function warning(area) {
   );
 }
 function wound(v, n) {
-  const loss = min(v.hp, n);
+  const loss = min(v.hp, absorb(v, n));
   v.hurt = 1;
   if (training) return 0;
   v.hp -= loss;
@@ -127,14 +134,20 @@ function destroy(m, f, kind) {
     m.report = "Holzkiste zerstört";
     return;
   }
-  const area = blast(f, kind);
+  const area = m.area ?? blast(f, kind);
   if (kind === "smoke") {
     clouds = area.tiles;
     m.report = "Rauch schützt bis zur nächsten Runde";
     sfx(75, 0.75, 0.14, 1);
     return;
   }
-  m.report = (kind === "frag" ? gear.frag : "Ölfass") + warning(area);
+  m.report =
+    ({
+      frag: gear.frag,
+      launcher: weapons[7],
+      charge: extras[6][0],
+      fire: weapons[9],
+    }[kind] ?? "Ölfass") + warning(area);
   for (const o of area.objects) {
     o.hp = 0;
     if (o.t === 4) fires.push({ x: o.x, y: o.y, expires: turn + 2 });
@@ -156,13 +169,15 @@ function destroy(m, f, kind) {
         col: [yellow, "#ff6337", "#ffecbd", ink][j % 4],
       });
   }
+  if (!area.centers.length) return;
   shake = 10;
   playSample(9, 3.8);
 }
 function overwatch() {
   const u = people[selected];
-  if (busy() || training || u.w < 2 || !u.ap || !u.ammo) return;
+  if (busy() || training || !canWatch(u.w) || !u.ap || !u.ammo) return;
   cancelAim();
+  u.watchAP = u.ap;
   u.ap = 0;
   u.watch = true;
   motion = { u, p: [], report: "Feuerüberwachung aktiv" };
@@ -173,7 +188,7 @@ function interrupt(move) {
   if (phase !== "enemy" || move.u.i < 4 || !move.u.hp) return false;
   for (const u of living(true)) {
     if (!u.watch) continue;
-    const q = plan({ ...u, ap: 1 }, move.u);
+    const q = plan({ ...u, ap: u.watchAP }, move.u);
     if (q.error) continue;
     u.watch = false;
     perform({ ...q, u, cost: 0, chance: max(1, q.chance - 15), resume: move });

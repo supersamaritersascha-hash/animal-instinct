@@ -6,8 +6,16 @@ function strike(m) {
     theta = Math.atan2(b - y, a - x),
     col = w === 1 ? cyan : yellow;
   const landed = training || Math.random() * 100 < m.chance;
-  const actual = min(v.hp, m.damage);
-  playSample(w);
+  playSample(
+    [0, 1, 2, 3, 10, 14, 15, 13, 11, 12][w],
+    [1, 1, 1, 1, 4, 2.55, 3.8, 3.8, 3.7, 2.1][w],
+  );
+  if (w === 6) playSample(3, 0.45, 1.3);
+  if (m.area) {
+    m.origin = gunTip(u, m);
+    return;
+  }
+  const actual = landed ? min(v.hp, absorb(v, m.damage)) : m.damage;
   if (w === 2)
     setTimeout(() => {
       if (noise) playSample(4, 0.48);
@@ -17,7 +25,7 @@ function strike(m) {
     v.hurt = 1;
     v.dir = a > x ? -1 : 1;
     if (!training) {
-      const loss = min(v.hp, m.damage);
+      const loss = actual;
       m.total += loss;
       v.hp -= loss;
       if (!v.hp && !v.down) v.down = 0.001;
@@ -33,7 +41,7 @@ function strike(m) {
       col: landed ? (v.i < 4 ? red : yellow) : "#eef3ff",
       text: landed ? "−" + actual : "Daneben",
     });
-  if (!m.object) shake = w === 0 ? 5 : w === 2 ? 4 : 1.6;
+  if (!m.object) shake = w === 4 ? 6 : w === 0 ? 5 : w === 2 ? 4 : 1.6;
   if (w === 0 && !m.object) {
     let dx = v.x - u.x,
       dy = v.y - u.y;
@@ -53,13 +61,13 @@ function strike(m) {
     const [mx, my] = gunTip(u, m);
     for (let j = 0; j < (w === 2 ? 5 : 1); j++)
       fx.push({
-        type: 1,
+        type: w === 8 ? 6 : 1,
         x: mx,
         y: my,
         a: a + (landed ? 0 : 42) + (Math.random() - 0.5) * 12,
         b: b - (landed ? 34 - 12 * v.duck : 70) + (Math.random() - 0.5) * 15,
         t: 0,
-        life: 0.097,
+        life: w === 8 ? 0.21 : 0.097,
         col,
       });
   } else
@@ -97,6 +105,7 @@ function update(dt) {
   let m = motion;
   if (!m) return;
   let { u, p, target: v } = m;
+  if (m.kit != null) return updateKit(m, dt);
   if (m.grenade) {
     m.t += dt;
     if (m.t >= 0.74 && !m.report) destroy(m, m.to, m.grenade);
@@ -166,12 +175,15 @@ function update(dt) {
     if (a !== x) u.dir = a < x ? -1 : 1;
     m.angle = Math.atan2(b - y, abs(a - x));
     m.t += dt;
-    if (
-      m.hits < m.hitsPlanned &&
-      m.t > [[0.42], [0.22, 0.43], [0.24], [0.22, 0.33, 0.44]][u.w][m.hits]
-    ) {
+    if (m.hits < m.hitsPlanned && m.t > times[u.w][m.hits]) {
       strike(m);
       m.hits++;
+    }
+    if (m.area && !m.report && m.t >= (u.w === 7 ? 0.65 : 0.46)) {
+      destroy(m, v, u.w === 7 ? "launcher" : "fire");
+      if (u.w === 9)
+        for (const f of m.area.cone)
+          if (!burning(f)) fires.push({ ...f, expires: turn + 2 });
     }
     if (m.push) {
       let q = m.push,
@@ -187,6 +199,6 @@ function update(dt) {
         if (v.hp) ignite(v);
       }
     }
-    if (m.t > 0.81) resolve();
+    if (m.t > (m.area ? 1.08 : 0.81)) resolve();
   }
 }

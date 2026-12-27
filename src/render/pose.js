@@ -9,12 +9,7 @@ function gunPose(u, m) {
       ? clamp(min(t / 0.17, (0.8 - t) / 0.21), 0, 1)
       : 0;
   const kick = firing
-    ? max(
-        0,
-        ...(u.w === 2 ? [0.24] : [0.22, 0.33, 0.44]).map((v) =>
-          t < v ? 0 : 1 - (t - v) * 11,
-        ),
-      )
+    ? max(0, ...times[u.w].map((v) => (t < v ? 0 : 1 - (t - v) * 11)))
     : 0;
   const angle = firing ? m.angle || 0 : 0;
   const rear = angle < -0.18 && lift > 0.25;
@@ -38,8 +33,8 @@ function gunTip(u, m) {
   const k = bodyScale[u.i],
     [x, y] = pos(u);
   const sway = round(sin(time * 3 + u.i * 8));
-  const sx = gx + 31 * length * cos(pitch) + sin(pitch);
-  const sy = gy + 31 * length * sin(pitch) - cos(pitch);
+  const sx = gx + muzzle[u.w] * length * cos(pitch) + sin(pitch);
+  const sy = gy + muzzle[u.w] * length * sin(pitch) - cos(pitch);
   return [
     x + u.dir * k * 1.12 * (sx + lift * 2 - kick * 1.4),
     y + k * 1.1 * (sy + sway),

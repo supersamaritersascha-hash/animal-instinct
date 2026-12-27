@@ -1,5 +1,4 @@
 const health = [13, 10, 15, 11, 7, 8, 12, 10],
-  capacity = [0, 0, 2, 3],
   stride = [4, 5, 4, 4, 5, 5, 4, 4];
 const foe = (a, b) => a.i < 4 !== b.i < 4;
 const living = (side) => people.filter((v) => v.hp > 0 && v.i < 4 === side);
@@ -63,8 +62,8 @@ function plan(u, b) {
     return { error: "Kein gültiges Ziel" };
   if (target && gun && !free) {
     if (!u.ammo) return { error: "Magazin leer · Nachladen mit N" };
-    if (dist(u, b) > (u.w === 2 ? 6 : 10)) return { error: "Außer Reichweite" };
-    const error = obstruction(u, b);
+    if (dist(u, b) > ranges[u.w]) return { error: "Außer Reichweite" };
+    const error = u.w !== 7 && obstruction(u, b);
     if (error) return { error };
   }
   let p = target && gun ? [] : path(u, b, target);
@@ -74,26 +73,53 @@ function plan(u, b) {
     return { error: cost + " AP nötig · noch " + u.ap + " AP" };
   let q = { u, p, cost, target: target ? b : null };
   if (!target) return q;
+  if (u.w === 7 || u.w === 9) {
+    if (
+      u.w === 9 &&
+      (dist(u, b) > 4 || high(u) !== high(b) || lineBlocked(u, b))
+    )
+      return { error: "Feuer nur bis 4 Felder auf gleicher Ebene" };
+    return {
+      ...q,
+      area: u.w === 7 ? blast(b, "launcher") : cone(u, b),
+      chance: 100,
+      hits: 1,
+      damage: 5,
+    };
+  }
   if (destructible(b))
     return { ...q, chance: 100, hits: 1, damage: 1, object: true };
   const bonus = gun && high(u) && !high(b) ? 15 : 0;
   const d = dist(u, b),
-    armor = gun ? cover(u, b) : 0,
+    armor = gun && !b.tagged && u.w !== 8 ? cover(u, b) : 0,
+    penalty = u.w === 4 && d < 4 ? 30 : u.w === 5 && u.ap < 2 ? 20 : 0,
     falloff = gun
-      ? round(max(0, d - (u.w === 2 ? 2 : 4)) * (u.w === 2 ? 11 : 5))
+      ? round(
+          max(0, d - [0, 0, 2, 4, 10, 4, 2, 0, 5][u.w]) *
+            [0, 0, 11, 5, 2, 4, 8, 0, 4][u.w],
+        )
       : 0;
   const chance =
     !gun || free
       ? 100
-      : clamp((u.i < 4 ? 96 : 86) + bonus - armor - falloff, 12, 98);
-  let damage = [5, 3, d <= 3 ? 7 : 5, 2][u.w];
+      : clamp(
+          (u.i < 4 ? [0, 0, 96, 96, 98, 81, 90, 100, 94][u.w] : 86) +
+            bonus +
+            (b.tagged ? 15 : 0) -
+            armor -
+            falloff -
+            penalty,
+          12,
+          98,
+        );
+  let damage = u.w === 2 && d > 3 ? 5 : power[u.w];
   if (u.i >= 4) damage = [4, 2, d <= 3 ? 5 : 4, 2][u.w];
-  let hits = [1, 2, 1, 3][u.w];
+  let hits = times[u.w].length;
   let f = p.at(-1) || u,
     push = u.w === 0 ? { x: b.x * 2 - f.x, y: b.y * 2 - f.y } : null;
   if (push && (blocked(push.x, push.y) || (!high(b) && high(push))))
     push = null;
-  return { ...q, damage, hits, chance, armor, falloff, push, bonus };
+  return { ...q, damage, hits, chance, armor, falloff, push, bonus, penalty };
 }
 function describe(q) {
   if (q.error) return q.error;
@@ -110,13 +136,22 @@ function describe(q) {
       (q.p.some(burning) ? " · ACHTUNG! Feuer −2 LP pro Feld" : "")
     );
   let { u, target: v, chance, damage, hits, armor } = q;
+  if (q.area)
+    return (
+      weapons[u.w] +
+      " · " +
+      damage +
+      " Schaden" +
+      warning(q.area) +
+      " · Zug endet"
+    );
   if (q.object)
     return (
       (v.t === 3
         ? "Kiste zerstören"
         : "Ölfass · 6 Schaden" + warning(blast(v, "barrel", q))) +
       "  |  " +
-      (u.w > 1 ? "Zug endet" : q.cost + " AP")
+      (ends(u.w) ? "Zug endet" : q.cost + " AP")
     );
   return (
     names[v.i] +
@@ -130,11 +165,22 @@ function describe(q) {
     " %" +
     (hits > 1 ? " je Treffer" : "") +
     (q.bonus ? " · Höhe +15 %" : "") +
-    (armor
-      ? " · " + coverName(armor) + " −" + armor + " %"
-      : u.w >= 2 && edges(v).length
-        ? " · Flanke offen"
-        : "") +
+    (q.penalty
+      ? " · " +
+        (u.w === 4 ? "Nahdistanz" : "Nur 1 AP") +
+        " −" +
+        q.penalty +
+        " %"
+      : "") +
+    (v.tagged && u.w > 1
+      ? " · Markiert +15 %"
+      : u.w === 8
+        ? " · Deckung ignoriert"
+        : armor
+          ? " · " + coverName(armor) + " −" + armor + " %"
+          : u.w >= 2 && edges(v).length
+            ? " · Flanke offen"
+            : "") +
     (u.w === 0
       ? q.push
         ? high(v) && !high(q.push)
@@ -145,7 +191,7 @@ function describe(q) {
         : " · Blockiert"
       : "") +
     "  |  " +
-    (u.w > 1 ? u.ap + " AP · Zug endet" : q.cost + " AP")
+    (ends(u.w) ? u.ap + " AP · Zug endet" : q.cost + " AP")
   );
 }
 function rangeFor(u, limit) {
@@ -156,6 +202,7 @@ function rangeFor(u, limit) {
 }
 function command(b) {
   if (busy() || !b) return;
+  if (mode === "kit") return useKit(b);
   if (mode) return aimGrenade(b);
   if (b.i < 4) return choose(b.i);
   if (marked && b.i == null) {
@@ -183,7 +230,7 @@ function perform(q) {
     u.ap -= q.cost;
     if (v && u.w > 1) {
       u.ammo--;
-      u.ap = 0;
+      if (ends(u.w)) u.ap = 0;
     }
   }
   motion = {

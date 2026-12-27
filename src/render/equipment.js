@@ -1,0 +1,279 @@
+function drawGun(w, kick = 0, accent = yellow) {
+  const end = muzzle[w],
+    metal = "#536985",
+    light = "#b7cde1",
+    dark = "#263952",
+    wood = "#c77037";
+  const panel = (x, y, l, h, col = metal) => {
+    rect(ink, x - 1, y - 1, l + 2, h + 2);
+    rect(col, x, y, l, h);
+    rect(light, x, y, l, 1);
+  };
+  panel(-12, -4, 12, 6, w === 8 ? wood : dark);
+  panel(-1, 1, 4, 7, dark);
+  if (w !== 8) {
+    panel(end - 13, -3, 13, 3);
+    panel(end - 4, -4, 4, 5, dark);
+  }
+  panel(-4, -5, w === 6 ? 18 : 25, 7, w === 2 ? wood : metal);
+  rect(accent, -2, -3, 5, 2);
+  for (let i = 0; i < 3; i++) rect(ink, 8 + 3 * i, -3, 2, 2);
+  if (w === 2) {
+    panel(10, 0, 11, 4, wood);
+    rect("#f48943", -10, -3, 7, 4);
+  }
+  if (w === 3 || w === 4 || w === 6) panel(5, 2, 5, w === 6 ? 10 : 6, dark);
+  if (w === 3) panel(-1, -9, 10, 3);
+  if (w === 4) {
+    panel(0, -11, 15, 4, dark);
+    panel(12, -12, 6, 6);
+    rect(cyan, 16, -11, 2, 4);
+    panel(22, -4, 6, 5);
+    line(ink, 2, 24, 1, 29, 6);
+  }
+  if (w === 5) {
+    panel(-1, -8, 19, 3, dark);
+    panel(4, 1, 11, 10, "#59613c");
+    for (let j = 0; j < 4; j++) rect("#ffbe4a", 5 + j * 3, 2, 2, 5);
+    panel(20, -5, 9, 7);
+    rect(ink, 23, -3, 2, 3);
+  }
+  if (w === 6) {
+    panel(0, -8, 6, 3);
+    rect(accent, 14, -4, 3, 5);
+  }
+  if (w === 7) {
+    panel(10, -7, 19, 10, "#526646");
+    panel(25, -8, 5, 12, dark);
+    panel(3, 0, 10, 7);
+    rect(yellow, 16, -5, 3, 8);
+    rect(yellow, 21, -5, 2, 8);
+  }
+  if (w === 8) {
+    line(light, 1, 17, -14, kick ? 22 : 5, -2, 17, 11);
+    line(ink, 5, 17, -14, 24, -6, 24, 2, 17, 11);
+    line("#6cd6c1", 2, 17, -14, 24, -6, 24, 2, 17, 11);
+    line(ink, 3, 0, -4, 30, -4);
+    line(light, 1, 0, -5, 30, -5);
+    poly(cyan, 28, -7, 33, -5, 28, -3);
+  }
+  if (w === 9) {
+    panel(1, 1, 14, 7, "#be4025");
+    panel(17, -4, 11, 5, wood);
+    rect(yellow, 5, 2, 3, 4);
+    line(ink, 3, 10, 8, 24, 8, 28, 2);
+    poly(yellow, 35, -1, 38, -6, 40, -2);
+  }
+  if (kick > 0.25 && ![8, 9].includes(w))
+    poly(
+      "#fff3b1",
+      end,
+      -1,
+      end + 6,
+      -7,
+      end + 4,
+      -3,
+      end + 14,
+      -1,
+      end + 6,
+      1,
+      end + 9,
+      5,
+      end,
+      1,
+    );
+}
+function gearImage(index, secondary) {
+  const prior = c,
+    im = canvas(72, 34);
+  c = im.getContext("2d");
+  c.translate(36, 17);
+  if (!secondary) {
+    c.translate(-14, 1);
+    if (index >= 2) drawGun(index);
+    else if (index === 0) {
+      poly(ink, -10, -3, 11, -4, 33, -7, 39, -5, 39, 5, 33, 7, 11, 4, -10, 3);
+      poly(
+        "#bf6f38",
+        -9,
+        -1,
+        14,
+        -3,
+        34,
+        -5,
+        37,
+        -3,
+        37,
+        3,
+        34,
+        5,
+        14,
+        3,
+        -9,
+        1,
+      );
+      line("#ffd491", 2, 0, -1, 33, -4);
+      rect(red, 29, -5, 4, 10);
+    } else {
+      rect("#b53141", -12, -2, 17, 5);
+      rect(yellow, 4, -6, 3, 13);
+      poly("#a0c8e5", 8, -2, 39, -2, 46, -7, 41, 1, 33, 3, 8, 3);
+      line("#fff", 1, 9, 2, 34, 2, 42, -2);
+    }
+  } else drawExtra(index);
+  c = prior;
+  return im;
+}
+function drawExtra(k) {
+  const steel = "#97b1ca",
+    gray = "#415473";
+  if (k === 0) {
+    line(steel, 3, -17, 0, 11, 0, 6, -5);
+    line(steel, 3, 11, 0, 6, 5);
+    line(cyan, 2, -6, -10, -1, -10, 4, 0, -1, 10, -6, 10);
+    rect(gray, -16, -4, 10, 9);
+    rect(yellow, -14, -2, 3, 5);
+  } else if (k === 1) {
+    poly(gray, -11, -6, 12, -6, 12, 1, 0, 1, -4, 10, -12, 10, -8, 1, -11, 1);
+    rect(steel, -11, -6, 24, 3);
+    rect(yellow, 6, -6, 3, 5);
+    rect("#be7637", -8, 2, 4, 6);
+  } else if (k === 2) {
+    rect("#d47830", -18, -2, 13, 5);
+    rect(steel, -6, -5, 3, 11);
+    poly("#b3cee2", -3, -3, 17, -3, 9, 3, -3, 3);
+    line("#fff", 1, -2, 2, 10, 2, 17, -3);
+  } else if (k === 3) {
+    rect(steel, -6, -11, 12, 5);
+    rect("#b62747", -14, -8, 28, 18);
+    rect(red, -12, -6, 24, 13);
+    rect("white", -2, -5, 4, 13);
+    rect("white", -6, 0, 12, 4);
+  } else if (k === 4) {
+    for (const i of [-1, 1]) {
+      line(steel, 3, 0, 2, i * 13, -2, i * 13, -6);
+      rect(cyan, i * 13 - 8, -8, 16, 2);
+    }
+    rect(gray, -8, -4, 16, 12);
+    rect(steel, -7, -4, 14, 4);
+    oval(cyan, 0, 4, 3, 3);
+  } else if (k === 5) {
+    poly(steel, -11, -9, 0, -12, 11, -9, 10, 4, 0, 13, -10, 4);
+    poly(gray, -8, -7, 0, -9, 8, -7, 7, 3, 0, 9, -7, 3);
+    line(cyan, 3, -5, 1, 0, -4, 5, 1);
+  } else if (k === 6) {
+    rect(gray, -14, -6, 28, 14);
+    rect("#cd4544", -12, -5, 24, 11);
+    rect(ink, -8, -7, 3, 16);
+    rect(ink, 5, -7, 3, 16);
+    rect(yellow, -3, -4, 6, 5);
+    line(yellow, 1, 0, -4, 0, -10, 11, -10, 11, -5);
+  } else {
+    rect(steel, -14, -6, 19, 13);
+    rect(gray, -12, -4, 16, 9);
+    for (const n of [-1, 1]) rect(yellow, 5, n * 4 - 1, 6, 2);
+    line(cyan, 2, 12, -5, 15, -2, 11, 1, 14, 5);
+  }
+}
+function equipmentEffects(m) {
+  const { u, kit: k, t } = m;
+  if (m.origin) {
+    const [x, y] = m.origin,
+      [a, b] = pos(m.target);
+    if (u.w === 7 && t < 0.65) {
+      const f = clamp((t - 0.22) / 0.43, 0, 1),
+        i = x + (a - x) * f,
+        j = y + (b - y) * f - 290 * f * (1 - f);
+      glow("#ffce4588", i, j, 20);
+      oval(ink, i, j, 6, 6);
+      oval(yellow, i, j, 4, 4);
+    }
+    if (u.w === 9 && t < 0.78) {
+      for (const tile of m.area.cone) {
+        const [ex, ey] = pos(tile);
+        for (let j = 0; j < 5; j++) {
+          const f = ((t - 0.23) * 3 + j * 0.2) % 1;
+          if (f < 0 || f > min(1, (t - 0.23) * 5)) continue;
+          const i = x + (ex - x) * f,
+            l = y + (ey - y - 12) * f - 12 * sin(f * PI + j) * f;
+          oval(j % 2 ? "#ff521877" : "#ffba288e", i, l, 6 + f * 10, 5 + f * 7);
+        }
+      }
+    }
+  }
+  if (k == null) return;
+  const [x, y] = pos(u),
+    [a, b] = pos(m.v),
+    sx = x + u.dir * 23,
+    sy = y - 40,
+    ex = a,
+    ey = b - 32;
+  const p = clamp(t / 0.26, 0, 1),
+    i = sx + (ex - sx) * p,
+    j = sy + (ey - sy) * p;
+  c.save();
+  c.globalAlpha = clamp((0.9 - t) * 5, 0, 1);
+  if (k === 0) {
+    line(ink, 5, sx, sy, i, j);
+    line("#bbc5d4", 2, sx, sy, i, j);
+    oval(cyan, i, j, 4, 4);
+  }
+  if (k === 1 && t > 0.24 && t < 0.34) {
+    line(yellow, 3, sx, sy, ex, ey);
+    glow("#ffeb7a", sx, sy, 26);
+  }
+  if (k === 2 && t < 0.42) {
+    line("#fff", 4, i - 12, j + 15, i + 14, j - 16);
+    glow(cyan, i, j, 14);
+  }
+  if (k === 3) {
+    for (let z = -1; z <= 1; z++) {
+      const h = ey - 40 * t + z * z * 9;
+      rect("#63ffb8", ex + z * 20 - 2, h, 5, 15);
+      rect("#63ffb8", ex + z * 20 - 7, h + 5, 15, 5);
+    }
+  }
+  if (k === 4) {
+    const h = j - 47 * p;
+    line("#64ffdf99", 1, i, h, ex, ey);
+    c.translate(i, h + sin(t * 42) * 2);
+    drawExtra(4);
+  }
+  if (k === 5) {
+    c.translate(x, y - 48);
+    c.scale(2, 2);
+    drawExtra(5);
+  }
+  if (k === 6 && t < 0.58) {
+    c.translate(...arcPoint(u, m.v, t / 0.58));
+    c.rotate(t * 12);
+    drawExtra(6);
+  }
+  if (k === 7 && t < 0.52)
+    for (let z = 0; z < 12; z++)
+      line(
+        z % 2 ? cyan : "#ffffff",
+        3,
+        sx + ((ex - sx) * z) / 12,
+        sy + ((ey - sy) * z) / 12 + 7 * sin(z * 17 + t * 70),
+        sx + ((ex - sx) * (z + 1)) / 12,
+        sy + ((ey - sy) * (z + 1)) / 12 + 7 * sin((z + 1) * 17 + t * 70),
+      );
+  c.restore();
+}
+function kitPreview(u, v) {
+  const [label, range, , description] = extras[u.kit];
+  for (const a of people)
+    if (a.hp && !kitPlan(u, a).error) tile("#41e7e766", ...pos(a), 0.88);
+  if (!v) return label + " · " + description + " · " + range + " Felder";
+  const q = kitPlan(u, v);
+  if (q.error) return label + " · " + q.error;
+  if (q.area) blastPreview(v, "charge");
+  if (q.to) tile("#ffcc4877", ...pos(q.to), 0.91);
+  const [x, y] = pos(u),
+    [a, b] = pos(v);
+  c.setLineDash([6, 6]);
+  line(cyan, 2, x, y - 30, a, b - 30);
+  c.setLineDash([]);
+  return q.summary + (aimTile ? " · Bestätigen" : " · Ziel wählen");
+}

@@ -78,7 +78,7 @@ function reset(free = training) {
     x,
     y,
     i,
-    w: [0, 1, 2, 3, 3, 1, 2, 3][i],
+    ...equipment(i),
     dir: i < 4 ? 1 : -1,
     hurt: 0,
     duck: 0,
@@ -89,7 +89,6 @@ function reset(free = training) {
     ap: i < 4 ? 2 : 0,
     hp: health[i],
     maxHp: health[i],
-    ammo: capacity[[0, 1, 2, 3, 3, 1, 2, 3][i]],
   }));
   selected = 0;
   motion = null;

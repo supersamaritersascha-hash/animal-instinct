@@ -47,8 +47,8 @@ button(
     popup(
       training ? "Freies Training" : "Pier 09 · Hafen sichern",
       !training
-        ? "<p>Schalte alle vier Wachen aus. Jeder Agent erhält pro Runde zwei Aktionspunkte (AP). Türkise Felder kosten einen, goldene zwei AP. Finn läuft fünf Schritte pro AP, die anderen vier.</p><p>Klicke einen Gegner für die Vorschau an. Ein zweiter Klick oder die Leertaste bestätigt, Esc bricht ab. Im Nahkampf kostet der Angriff einen AP plus Anlauf. Schüsse beenden den Agentenzug. Pro Salve wird eine Ladung verbraucht.</p><p>Ein halber Schild zeigt Kisten und Fässer an (−22 Prozentpunkte), ein voller Schild Container (−40 an der Ecke oder ganz blockierte Sicht). Die Striche am Boden zeigen die geschützte Seite. Beim Zielen bedeutet ein durchgestrichener Schild, dass dein Schuss die Deckung umgeht. Die Flinte reicht sechs Felder weit, das Gewehr zehn. <em>Nachladen (N)</em> kostet einen AP. Wähle nach einem Schuss in der nächsten Runde Bruno oder Viktor.</p><p><em>Gelbe Leitern</em> führen automatisch aufs angeklickte Dach. Mit H blendest du Dächer aus, um Felder dahinter anzuklicken. Von oben gibt es 15 Prozentpunkte auf Schüsse nach unten. Ein Sturz kostet 3 LP.</p><p><em>Feuerüberwachung (O)</em> beendet den Agentenzug. Deine Figur schießt einmal auf den ersten sichtbaren laufenden Feind in Reichweite (−15 Prozentpunkte). Nur ein ausgelöster Schuss verbraucht Munition.</p><p>Ein Treffer zerstört eine Kiste oder ein Fass. Fässer explodieren für 6 Schaden, entzünden andere Fässer und hinterlassen bis Ende der Folgerunde Feuer. Betreten kostet 2 LP.</p><p><em>Splitter (F) und Rauch (S)</em> gibt es je einmal pro Team. Der Wurf kostet 1 AP und reicht 6 Felder. Splitter machen 4 Schaden, Rauch blockiert Schüsse bis zur nächsten Runde. Auch Verbündete sind betroffen. Die stärkste Explosion pro Feld zählt.</p><p>1–4 Agent · N Nachladen · E Zug beenden · G Raster · C Zentrieren · R Neustart</p>"
-        : "<p>Am Pier kannst du alle vier Agenten und ihre Waffen ausprobieren. Die Wachen reagieren auf Treffer und bleiben zum Üben stehen. Kisten und Fässer zeigen Halbdeckung, Container Volldeckung. Im Training triffst du immer und hast unbegrenzt Munition. Nachladen, Granaten und Feuerüberwachung gibt es im Gefecht.</p><p>Wähle einen Agenten mit <em>1–4</em> oder per Klick. Klicke auf den Boden zum Laufen oder auf einen Gegner zum Angreifen. Im Nahkampf läuft dein Agent automatisch heran.</p><p><em>Leertaste</em> greift das nächste Ziel an. Mit <em>W</em> wechselst du die Primärwaffe. Ziehe die Karte zum Verschieben und zoome mit dem Mausrad oder ±.</p><p><em>G</em> Raster &nbsp; · &nbsp; <em>C</em> Zentrieren &nbsp; · &nbsp; <em>R</em> Zurücksetzen</p>",
+        ? "<p><em>Waffen (W)</em> öffnet die Waffenkammer. Wähle für jeden Agenten eine Primärwaffe und ein Zusatzgerät. Nach der ersten Aktion erfordert der Wechsel einen Neustart. Im Training kannst du jederzeit wechseln.</p><p><em>Q</em> aktiviert die Sekundärausrüstung für 1 AP. Ziel wählen und bestätigen. Escape bricht ab.</p><p>Schalte alle vier Wachen aus. Jeder Agent erhält pro Runde zwei Aktionspunkte (AP). Türkise Felder kosten einen, goldene zwei AP. Finn läuft fünf Schritte pro AP, die anderen vier.</p><p>Klicke einen Gegner für die Vorschau an. Ein zweiter Klick oder die Leertaste bestätigt, Esc bricht ab. Im Nahkampf kostet der Angriff einen AP plus Anlauf. Schüsse außer denen der Maschinenpistole beenden den Agentenzug. Pro Salve wird eine Ladung verbraucht.</p><p>Ein halber Schild zeigt Kisten und Fässer an (−22 Prozentpunkte), ein voller Schild Container (−40 an der Ecke oder ganz blockierte Sicht). Die Striche am Boden zeigen die geschützte Seite. Beim Zielen bedeutet ein durchgestrichener Schild, dass dein Schuss die Deckung umgeht. Die Flinte reicht sechs Felder weit, das Gewehr zehn. <em>Nachladen (N)</em> kostet einen AP. Wähle dafür einen Agenten mit einer Fernwaffe.</p><p><em>Gelbe Leitern</em> führen automatisch aufs angeklickte Dach. Mit H blendest du Dächer aus, um Felder dahinter anzuklicken. Von oben gibt es 15 Prozentpunkte auf Schüsse nach unten. Ein Sturz kostet 3 LP.</p><p><em>Feuerüberwachung (O)</em> beendet den Agentenzug. Deine Figur schießt einmal auf den ersten sichtbaren laufenden Feind in Reichweite (−15 Prozentpunkte). Nur ein ausgelöster Schuss verbraucht Munition.</p><p>Ein Treffer zerstört eine Kiste oder ein Fass. Fässer explodieren für 6 Schaden, entzünden andere Fässer und hinterlassen bis Ende der Folgerunde Feuer. Betreten kostet 2 LP.</p><p><em>Splitter (F) und Rauch (S)</em> gibt es je einmal pro Team. Der Wurf kostet 1 AP und reicht 6 Felder. Splitter machen 4 Schaden, Rauch blockiert Schüsse bis zur nächsten Runde. Auch Verbündete sind betroffen. Die stärkste Explosion pro Feld zählt.</p><p>1–4 Agent · N Nachladen · E Zug beenden · G Raster · C Zentrieren · R Neustart</p>"
+        : "<p>Am Pier kannst du alle vier Agenten und ihre Waffen ausprobieren. Die Wachen reagieren auf Treffer und bleiben zum Üben stehen. Kisten und Fässer zeigen Halbdeckung, Container Volldeckung. Im Training triffst du immer und hast unbegrenzt Munition. Nachladen, Granaten und Feuerüberwachung gibt es im Gefecht.</p><p>Wähle einen Agenten mit <em>1–4</em> oder per Klick. Klicke auf den Boden zum Laufen oder auf einen Gegner zum Angreifen. Im Nahkampf läuft dein Agent automatisch heran.</p><p><em>Leertaste</em> greift das nächste Ziel an. Mit <em>W</em> wechselst du die Ausrüstung und mit Q setzt du dein Zusatzgerät ein. Ziehe die Karte zum Verschieben und zoome mit dem Mausrad oder ±.</p><p><em>G</em> Raster &nbsp; · &nbsp; <em>C</em> Zentrieren &nbsp; · &nbsp; <em>R</em> Zurücksetzen</p>",
     ),
 );
 button("zoom", "plus", "Vergrößern", "M5 12H19M12 5V19", () => zoom(1.25));
@@ -86,34 +86,7 @@ $("weapon").innerHTML =
 $("weapon").onclick = () => {
   if (busy()) return;
   if (!training) return reloadGun(people[selected]);
-  let u = people[selected];
-  popup(
-    names[selected] + " · Primärwaffe",
-    weapons
-      .map(
-        (w, i) =>
-          '<button data-w="' +
-          i +
-          '" class="' +
-          (u.w === i ? "on" : "") +
-          '">' +
-          w +
-          "<small>" +
-          info[i] +
-          "</small></button>",
-      )
-      .join(""),
-  );
-  dlg.querySelectorAll("[data-w]").forEach(
-    (b, i) =>
-      (b.onclick = () => {
-        u.w = i;
-        dlg.close();
-        cards();
-        tip(weapons[i] + " ausgerüstet");
-        sfx(320, 0.15);
-      }),
-  );
+  openArsenal();
 };
 $("hit").innerHTML =
   icon("M12 4A8 8 0 1 0 12.01 4M12 1V7M12 17V23M1 12H7M17 12H23M12 12H12.1") +
@@ -191,6 +164,7 @@ function refreshActions() {
   $("level").classList.toggle("on", groundView);
   const u = people[selected],
     gun = u.w >= 2;
+  refreshGear(u);
   $("weapon").hidden = !training && !gun;
   $("weapon").innerHTML = training
     ? swapHtml
@@ -201,7 +175,7 @@ function refreshActions() {
         u.ammo + "/" + capacity[u.w] + " · 1 AP",
       );
   $("weapon").classList.toggle("empty", !training && gun && !u.ammo);
-  $("watch").hidden = training || !gun;
+  $("watch").hidden = training || !canWatch(u.w);
   $("watch").disabled = busy() || !u.ap || !u.ammo;
   $("skills").classList.toggle("free", training);
   for (const kind of ["frag", "smoke"]) {
@@ -223,14 +197,16 @@ function refreshActions() {
     busy() || (!training && (!u.ap || u.ammo === capacity[u.w]));
   $("hit").disabled = busy() || (!!mode && !aimTile) || (!training && !u.ap);
   $("hit").querySelector("span").textContent = mode
-    ? "WERFEN"
+    ? mode === "kit"
+      ? "EINSATZ"
+      : "WERFEN"
     : training
       ? "ANGRIFF"
       : marked
         ? "ANGRIFF"
         : "ZIELEN";
   $("hit").title = mode
-    ? "Wurf bestätigen (Leertaste)"
+    ? "Einsatz bestätigen (Leertaste)"
     : marked
       ? "Angriff bestätigen (Leertaste)"
       : "Nächstes Ziel (Leertaste)";
@@ -288,7 +264,13 @@ function cards() {
         ? "K. o."
         : u.watch
           ? "Feuerüberwachung"
-          : weapons[u.w];
+          : u.w === 4
+            ? "Scharfschütze"
+            : u.w === 5
+              ? "MG"
+              : u.w === 6
+                ? "MP"
+                : weapons[u.w];
       text.insertAdjacentHTML(
         "beforeend",
         '<small class="vitals">' +

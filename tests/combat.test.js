@@ -22,7 +22,7 @@ function match() {
     ink: "",
     cyan: "",
     red: "",
-    names: JSON.parse(read("data/catalog.json")).names,
+    ...JSON.parse(read("data/catalog.json")),
     Math,
     dlg: null,
   };
@@ -30,6 +30,7 @@ function match() {
   const source = [
     "state",
     "movement",
+    "combat/equipment",
     "combat/rules",
     "combat/tactics",
     "combat/turns",
@@ -284,4 +285,109 @@ test("Fass im Nahkampf warnt auch vor Schaden nach einem Anlauf", () => {
   assert.match(run("describe(q)"), /ACHTUNG! Rocco −6/);
   run("perform(q);finish()");
   assert.equal(run("people[0].hp"), 7);
+});
+test("Alle 80 Ausrüstungspaare starten mit dem passenden Vorrat", () => {
+  const run = match();
+  assert.ok(
+    run(`weapons.length===10&&extras.length===8&&weapons.every((w,i)=>extras.every((k,j)=>{
+ loadout[0]=[i,j];reset();const a=people[0];
+ return a.w===i&&a.kit===j&&a.ammo===capacity[i]&&a.uses===k[2]
+ }))`),
+  );
+});
+test("Jede Primärwaffe führt den geplanten Angriff vollständig aus", () => {
+  const run = match();
+  for (let i = 0; i < 10; i++) {
+    run(
+      `loadout[0]=[${i},1];reset();Object.assign(people[4],{x:3,y:6,hp:30});`,
+    );
+    run("perform({...plan(people[0],people[4]),chance:100});finish()");
+    assert.equal(
+      run("30-people[4].hp"),
+      [5, 6, 7, 6, 8, 10, 4, 5, 6, 5][i],
+      "Waffe " + i,
+    );
+    assert.equal(run("people[0].ap"), [0, 1, 6].includes(i) ? 1 : 0);
+    assert.ok(run("people[0].w<2||people[0].ammo===capacity[people[0].w]-1"));
+  }
+});
+test("MG nach Bewegung, Scharfschützengewehr im Nahbereich und Armbrust gegen Deckung", () => {
+  const run = match();
+  run(
+    "const a=people[0],v=people[4];Object.assign(v,{x:4,y:4});Object.assign(a,{w:5,ammo:2})",
+  );
+  assert.equal(run("plan(a,v).chance-plan({...a,ap:1},v).chance"), 20);
+  assert.equal(run("plan({...a,w:4},v).penalty"), 30);
+  run("Object.assign(a,{x:4,y:1});");
+  assert.equal(run("plan(a,v).armor"), 22);
+  assert.equal(run("plan({...a,w:8},v).armor"), 0);
+});
+test("Granatwerfer schießt über Container und verbraucht eine Ladung", () => {
+  const run = match();
+  run(
+    "loadout[0]=[7,1];reset();props=[{x:3,y:6,t:1,w:1,d:1}];const a=people[0],v=people[4];Object.assign(v,{x:5,y:6});overwatch()",
+  );
+  assert.ok(
+    run("!a.watch&&lineBlocked(a,v)&&plan(a,v).area.damage.get(v)===5"),
+  );
+  run("perform(plan(a,v));finish()");
+  assert.ok(run("v.hp===2&&a.ammo===0&&plan(a,v).error.includes('Magazin')"));
+});
+test("Feuerkegel trifft Freund und Feind, zündet Fässer und verschont den Schützen", () => {
+  const run = match();
+  run(
+    "loadout[0]=[9,1];reset();const a=people[0],v=people[4];Object.assign(v,{x:5,y:6});Object.assign(people[1],{x:4,y:6});const barrel=propAt(3,3);Object.assign(barrel,{x:6,y:6});const q=plan(a,v)",
+  );
+  assert.match(run("describe(q)"), /ACHTUNG/);
+  run("perform(q);finish()");
+  assert.ok(
+    run("v.hp===1&&people[1].hp===5&&a.hp===13&&burning(v)&&!propAt(6,6)"),
+  );
+});
+test("Enterhaken und Schläger funktionieren in einer Runde", () => {
+  const run = match();
+  run("const a=people[0],v=people[5];selectKit();command(v)");
+  assert.ok(run("aimTile===v&&a.ap===2&&a.uses===2"));
+  run("command(v);finish()");
+  assert.ok(run("v.x===3&&v.y===6&&a.ap===1&&a.uses===1"));
+  run("command(v);command(v);finish()");
+  assert.ok(run("v.hp===3&&v.x===4&&v.y===6"));
+});
+test("Pistole nutzt eigene Munition, Messer ist unbegrenzt", () => {
+  const run = match();
+  run(
+    "loadout[0]=[3,1];reset();const a=people[0],v=people[5];a.ammo=0;selectKit();command(v);command(v);motion.chance=100;finish()",
+  );
+  assert.ok(run("a.ammo===0&&a.uses===2&&v.hp===5"));
+  run(
+    "a.kit=2;a.uses=0;Object.assign(v,{x:3,y:6});selectKit();command(v);command(v);finish()",
+  );
+  assert.ok(run("a.uses===0&&v.hp===1"));
+});
+test("Sanitätsset, Schild und Drohne samt Ablauf", () => {
+  const run = match();
+  run(
+    "loadout[0]=[3,3];reset();const a=people[0],v=people[5];selectKit();command(a)",
+  );
+  assert.ok(run("!aimTile&&a.uses===2"));
+  run("a.hp=10;command(a);command(a);finish()");
+  assert.ok(run("a.hp===13&&a.ap===1&&a.uses===1"));
+  run("a.kit=5;selectKit();command(aimTile);finish();wound(a,3)");
+  assert.ok(run("a.barrier===2&&a.hp===13"));
+  run("choose(3);selectKit();command(v);command(v);finish()");
+  assert.ok(run("v.tagged&&plan(people[3],v).armor===0"));
+  run("startTurn()");
+  assert.ok(run("!a.barrier&&!v.tagged"));
+});
+test("Sprengladung und Betäubung wirken nur im vorgesehenen Bereich und Zeitraum", () => {
+  const run = match();
+  run(
+    "loadout[0]=[3,6];reset();const v=people[5];Object.assign(v,{x:5,y:6});selectKit();command(v);command(v);finish()",
+  );
+  assert.equal(run("v.hp"), 1);
+  run(
+    "reset();const a=people[0];a.kit=7;Object.assign(people[5],{x:4,y:6});selectKit();command(people[5]);command(people[5]);finish();endTurn()",
+  );
+  assert.ok(run("people[5].hp===6&&people[5].stunned&&people[5].ap===0"));
+  assert.ok(run("startTurn();endTurn();!people[5].stunned&&people[5].ap===2"));
 });

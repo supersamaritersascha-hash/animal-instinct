@@ -819,3 +819,318 @@ dialog section {
     height: 27px;
   }
 }
+#arsenal {
+  font: 20px slash;
+  text-transform: uppercase;
+  color: var(--acid);
+  border-color: #d6a53f;
+  background: linear-gradient(120deg, #433622, #121724);
+}
+#arsenal:hover {
+  background: #654826;
+}
+#actions #kit {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 4px;
+  color: var(--cyan);
+  background: linear-gradient(120deg, #133747, #061625);
+  border: 1px solid #40878d;
+  padding: 0 10px;
+  font: 17px hud;
+}
+#actions #kit.on,
+#kit:hover {
+  border-color: var(--acid);
+  color: var(--acid);
+}
+#kit canvas {
+  width: 43px;
+  image-rendering: pixelated;
+}
+#kit small {
+  font: 13px hud;
+  color: #cee4ee;
+  letter-spacing: 0;
+}
+#kit kbd {
+  font: bold 11px monospace;
+  color: #e6fbff;
+  border: 1px solid #60808e;
+  padding: 2px 3px;
+  border-radius: 3px;
+}
+dialog.rack {
+  width: min(1040px, 96vw);
+  max-width: 96vw;
+  max-height: 95dvh;
+  padding: 18px 22px;
+  background: linear-gradient(130deg, #14283c, #091423 55%, #0a1c2a);
+  border-top: 4px solid var(--acid);
+}
+.rackTitle,
+.rackFoot,
+.rack button,
+#roster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rackTitle span,
+.rackFoot span {
+  color: #92afc9;
+  font: 15px hud;
+  letter-spacing: 0.5px;
+}
+.rackTitle h2 {
+  margin: 0 10px 0 0;
+  font: 34px slash;
+}
+.rack button {
+  width: auto;
+  margin: 0;
+  padding: 4px 8px;
+  min-width: 0;
+}
+.rack button span {
+  min-width: 0;
+}
+.rack button small {
+  font: 14px/1.1 hud;
+  color: #a8c1da;
+}
+#leave,
+#equip {
+  margin-left: auto;
+}
+#leave {
+  height: 32px;
+  width: 32px;
+  justify-content: center;
+}
+#roster {
+  margin-top: 11px;
+}
+#roster button {
+  flex: 1;
+  background: linear-gradient(105deg, #254359, #101d30);
+  font: 22px slash;
+}
+#roster canvas {
+  width: 56px;
+  image-rendering: pixelated;
+}
+#roster small {
+  overflow-wrap: anywhere;
+}
+#shelves {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  gap: 18px;
+}
+#shelves h3 {
+  margin: 13px 0 7px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font: 20px slash;
+}
+#shelves h3 em {
+  font: 13px monospace;
+  color: #91aac6;
+  vertical-align: middle;
+}
+#guns,
+#tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+#guns button,
+#tools button {
+  height: 54px;
+  font: 18px/1 hud;
+  background: #102239;
+  border-color: #2d485f;
+}
+.rack canvas {
+  flex: none;
+  width: 62px;
+  image-rendering: pixelated;
+}
+.rack button:hover,
+#guns button:hover,
+#tools button:hover {
+  border-color: #d7eaff;
+}
+#roster button.picked,
+#guns button.picked,
+#tools button.picked {
+  color: var(--acid);
+  border-color: var(--acid);
+  background: linear-gradient(115deg, #533f1e, #1e2326);
+  box-shadow: inset 3px 0 var(--acid);
+}
+#tools button.picked {
+  color: var(--cyan);
+  border-color: var(--cyan);
+  background: linear-gradient(115deg, #0b494d, #0c2836);
+  box-shadow: inset 3px 0 var(--cyan);
+}
+#shelves p {
+  font: 16px/1.22 hud;
+  min-height: 40px;
+  margin: 9px 0;
+  color: #d4e5f5;
+}
+#kitInfo em {
+  color: var(--cyan);
+}
+.rackFoot {
+  border-top: 1px solid #2e465d;
+  padding-top: 10px;
+  gap: 15px;
+}
+.rackFoot button {
+  padding: 9px 14px;
+  justify-content: center;
+}
+#equip {
+  font: 20px slash;
+  color: #101927;
+  background: var(--acid);
+  text-transform: uppercase;
+}
+@media (max-width: 1250px) {
+  #kit canvas,
+  #kit kbd {
+    display: none;
+  }
+  #actions #kit {
+    font-size: 15px;
+    padding: 0 6px;
+  }
+}
+@media (min-width: 781px) and (max-width: 1060px) {
+  .agent {
+    width: 13.6vw;
+  }
+  #actions #hit span {
+    display: none;
+  }
+  #hit svg {
+    width: 21px;
+  }
+}
+@media (max-width: 960px) {
+  dialog.rack {
+    padding: 12px;
+  }
+  #roster canvas {
+    width: 39px;
+  }
+  #shelves {
+    gap: 9px;
+  }
+  .rack canvas {
+    width: 43px;
+  }
+  #guns button,
+  #tools button {
+    font-size: 15px;
+    padding: 3px;
+    gap: 3px;
+    height: 47px;
+  }
+  .rack button small {
+    font-size: 12px;
+  }
+  #shelves p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 800px) {
+  #arsenal {
+    font-size: 15px;
+  }
+  #brand {
+    font-size: 21px;
+  }
+  #actions #kit {
+    font-size: 13px;
+  }
+}
+@media (max-width: 700px) {
+  #brand {
+    font-size: clamp(12px, 3.8vw, 20px);
+  }
+  #arsenal {
+    font-size: 13px;
+  }
+  #shelves {
+    display: block;
+  }
+  #roster {
+    gap: 3px;
+  }
+  #roster button {
+    display: grid;
+    justify-items: center;
+    gap: 0;
+    padding: 3px 1px;
+    font-size: 16px;
+  }
+  #roster small,
+  .rackTitle span,
+  .rackFoot span {
+    display: none;
+  }
+  .rackTitle h2 {
+    font-size: 24px;
+  }
+  .rackFoot {
+    position: sticky;
+    bottom: -12px;
+    background: #091423;
+    padding: 8px 0;
+  }
+  #equip {
+    font-size: 16px;
+  }
+  .rackFoot button {
+    padding: 7px 8px;
+  }
+  #guns button,
+  #tools button {
+    height: 44px;
+    font-size: clamp(12px, 3.5vw, 16px);
+  }
+  .rack canvas {
+    width: clamp(30px, 10vw, 50px);
+  }
+  .rack button small {
+    font-size: 11px;
+  }
+  #shelves p {
+    min-height: 0;
+  }
+}
+@media (max-width: 440px) {
+  #brand i,
+  #location,
+  #kit kbd {
+    display: none;
+  }
+  header {
+    gap: 3px;
+  }
+  #nav button {
+    min-width: 20px;
+  }
+  #actions button {
+    padding: 0 6px;
+  }
+  #hit svg {
+    width: 18px;
+  }
+}

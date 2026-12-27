@@ -1,0 +1,260 @@
+const capacity = [0, 0, 2, 3, 2, 2, 4, 1, 1, 3],
+  ranges = [1, 1, 6, 10, 14, 9, 6, 9, 9, 4],
+  power = [5, 3, 7, 2, 8, 2, 2, 5, 6, 5],
+  times = [
+    [0.42],
+    [0.22, 0.43],
+    [0.24],
+    [0.22, 0.33, 0.44],
+    [0.36],
+    [0.2, 0.295, 0.39, 0.485, 0.58],
+    [0.19, 0.28],
+    [0.22],
+    [0.28],
+    [0.23],
+  ],
+  muzzle = [0, 0, 31, 31, 44, 37, 23, 30, 31, 35];
+const ends = (w) => w > 1 && w !== 6,
+  canWatch = (w) => w > 1 && w !== 7 && w !== 9;
+const startingGear = () => [
+  [0, 0],
+  [1, 1],
+  [2, 5],
+  [3, 4],
+];
+let loadout = startingGear();
+function equipment(i) {
+  const [w, kit] = i < 4 ? loadout[i] : [[3], [1], [2], [3]][i - 4];
+  return {
+    w,
+    kit,
+    ammo: capacity[w],
+    uses: extras[kit]?.[2] || 0,
+    barrier: 0,
+    tagged: false,
+    stunned: false,
+  };
+}
+function cone(u, b) {
+  const tiles = [],
+    damage = new Map(),
+    objects = new Set(),
+    centers = [];
+  for (let x = max(0, u.x - 4); x <= min(11, u.x + 4); x++)
+    for (let y = max(0, u.y - 4); y <= min(11, u.y + 4); y++) {
+      const f = { x, y },
+        d = dist(u, f);
+      if (!d || d > 4 || high(f) !== high(u) || lineBlocked(u, f)) continue;
+      if (
+        ((x - u.x) * (b.x - u.x) + (y - u.y) * (b.y - u.y)) / (d * dist(u, b)) <
+        0.89
+      )
+        continue;
+      tiles.push(f);
+      const o = propAt(x, y);
+      if (destructible(o)) objects.add(o);
+      const v = people.find((v) => v.hp && sameTile(v, f));
+      if (v) damage.set(v, 5);
+    }
+  const affected = [...tiles];
+  for (const o of objects) {
+    if (o.t !== 4 || centers.includes(o)) continue;
+    const chain = blast(o, "barrel");
+    centers.push(...chain.centers);
+    for (const p of chain.objects) objects.add(p);
+    for (const f of chain.tiles)
+      if (!affected.some((a) => sameTile(a, f))) affected.push(f);
+    for (const [v, n] of chain.damage)
+      damage.set(v, max(n, damage.get(v) || 0));
+  }
+  return { centers, damage, tiles: affected, cone: tiles, objects };
+}
+function absorb(v, n) {
+  const saved = min(v.barrier || 0, n);
+  if (saved) {
+    v.barrier -= saved;
+    const [x, y] = pos(v);
+    fx.push({
+      type: 4,
+      x: x - 18,
+      y: y - 65,
+      t: 0,
+      life: 0.8,
+      text: "Schild −" + saved,
+      col: cyan,
+    });
+  }
+  return n - saved;
+}
+function pullDestination(u, v) {
+  const dx = v.x - u.x,
+    dy = v.y - u.y;
+  const to =
+    abs(dx) >= abs(dy)
+      ? { x: u.x + Math.sign(dx), y: u.y }
+      : { x: u.x, y: u.y + Math.sign(dy) };
+  if (sameTile(v, to) || high(to) !== high(u)) return null;
+  const steps = Math.ceil(dist(v, to) * 5);
+  for (let j = 1; j <= steps; j++) {
+    const x = round(v.x + ((to.x - v.x) * j) / steps),
+      y = round(v.y + ((to.y - v.y) * j) / steps);
+    if (!sameTile({ x, y }, v) && (blocked(x, y) || high({ x, y }) !== high(u)))
+      return null;
+  }
+  return to;
+}
+function kitPlan(u, v) {
+  const k = u.kit,
+    [title, range, count] = extras[k];
+  if (!u.hp || (!training && (!u.ap || (count && !u.uses))))
+    return { error: "Keine AP oder Ladungen übrig" };
+  const ally = v?.i < 4,
+    enemy = v?.i >= 4 && v.i < 8;
+  if (k === 6) {
+    if (!v || (!high(v) && propAt(v.x, v.y) && !destructible(propAt(v.x, v.y))))
+      return { error: "Wähle ein freies Feld oder ein Ziel" };
+  } else if (k === 5 ? v !== u : k === 3 ? !ally : !enemy)
+    return {
+      error:
+        k === 3
+          ? "Verwundeten Agenten wählen"
+          : k === 5
+            ? "Eigenen Schild bestätigen"
+            : "Gegner wählen",
+    };
+  if (dist(u, v) > range)
+    return { error: "Außer Reichweite · " + range + " Felder" };
+  if ([0, 2, 7].includes(k) && high(u) !== high(v))
+    return { error: "Nur auf gleicher Ebene" };
+  if ([0, 1, 3, 7].includes(k) && lineBlocked(u, v))
+    return { error: "Keine freie Sicht" };
+  if (k === 3 && v.hp === v.maxHp && !training)
+    return { error: "Bereits bei vollen LP" };
+  if (
+    !training &&
+    ((k === 4 && v.tagged) || (k === 5 && u.barrier) || (k === 7 && v.stunned))
+  )
+    return { error: "Bereits aktiv" };
+  const to = k === 0 ? pullDestination(u, v) : null;
+  if (k === 0 && !to)
+    return { error: "Zugbahn blockiert oder Ziel schon neben dir" };
+  const area = k === 6 ? blast(v, "charge") : null;
+  const chance = training
+    ? 100
+    : clamp(
+        85 + (v.tagged ? 15 : -cover(u, v)) + (high(u) && !high(v) ? 15 : 0),
+        10,
+        98,
+      );
+  const detail = [
+    "Heranziehen" + (to && burning(to) ? " · Feuer −2 LP" : ""),
+    "3 Schaden · " + chance + " %",
+    "4 Schaden",
+    "+" + min(5, v.maxHp - v.hp) + " LP",
+    "Deckung ignorieren · +15 %",
+    "5 Schaden abfangen",
+    area ? "7 Schaden" + warning(area) : "",
+    "2 Schaden · Betäubung",
+  ][k];
+  return {
+    u,
+    kit: k,
+    v,
+    to,
+    area,
+    chance,
+    summary: title + " · " + detail + " · 1 AP",
+  };
+}
+function selectKit() {
+  const u = people[selected];
+  if (busy() || (!training && (!u.ap || (extras[u.kit][2] && !u.uses)))) return;
+  const off = mode === "kit";
+  cancelAim();
+  if (!off) {
+    mode = "kit";
+    if (u.kit === 5) aimTile = u;
+  }
+  until = 0;
+  cards();
+}
+function useKit(v) {
+  const u = people[selected],
+    q = kitPlan(u, v);
+  if (q.error) {
+    aimTile = null;
+    refreshActions();
+    return tip(q.error);
+  }
+  until = 0;
+  if (!sameTile(aimTile, v)) {
+    aimTile = v;
+    refreshActions();
+    return;
+  }
+  if (!training) {
+    u.ap--;
+    if (extras[u.kit][2]) u.uses--;
+  }
+  u.dir = Math.sign(pos(v)[0] - pos(u)[0]) || u.dir;
+  motion = { ...q, t: 0, p: [], from: { x: v.x, y: v.y } };
+  cancelAim();
+  cards();
+}
+function updateKit(m, dt) {
+  const { u, v, kit: k, to, from } = m;
+  const label = extras[k][0];
+  if (!m.t) {
+    if (k === 0) {
+      playSample(11, 0.7, 1.35);
+      setTimeout(() => playSample(4, 0.6, 1.35), 230);
+    }
+    if (k === 1) setTimeout(() => playSample(16, 3.2), 260);
+    if (k === 2) playSample(1, 0.87, 1.28);
+    if (k === 3) {
+      playSample(4, 0.5, 1.5);
+      sfx(600, 0.27, 0.055, 0.1);
+    }
+    if (k === 4) sfx(230, 0.84, 0.095, 0.35);
+    if (k === 5) playSample(4, 1.2, 0.82);
+    if (k === 6) playSample(13, 0.55, 1.28);
+    if (k === 7)
+      for (let i = 0; i < 5; i++)
+        setTimeout(() => sfx(1320 - i * 140, 0.12, 0.1, 0.92), i * 65);
+  }
+  m.t += dt;
+  if (k === 0) {
+    const t = clamp((m.t - 0.23) / 0.44, 0, 1),
+      p = t * t * (3 - 2 * t);
+    v.x = from.x + (to.x - from.x) * p;
+    v.y = from.y + (to.y - from.y) * p;
+    v.lift = heightAt(from) + sin(t * PI) * 8;
+    if (t === 1 && !m.report) {
+      delete v.lift;
+      m.report = label + " · " + names[v.i] + " herangezogen";
+      ignite(v);
+    }
+  } else if (m.t >= (k === 6 ? 0.58 : 0.32) && !m.report) {
+    m.report = label + " · " + names[v.i];
+    if (k === 6) destroy(m, v, "charge");
+    else if (k === 5) {
+      u.barrier = 5;
+      m.report = label + " · 5 Schutzpunkte";
+    } else if (k === 4) v.tagged = true;
+    else if (k === 3) {
+      const n = min(5, v.maxHp - v.hp);
+      v.hp += n;
+      m.report += " +" + n + " LP";
+    } else if (k === 1 && Math.random() * 100 >= m.chance)
+      m.report += " · Verfehlt";
+    else {
+      if (k === 7) v.stunned = true;
+      m.report +=
+        " −" +
+        wound(v, k === 1 ? 3 : k === 2 ? 4 : 2) +
+        " LP" +
+        (v.hp ? (k === 7 ? " · Betäubt" : "") : " · K. o.");
+    }
+  }
+  if (m.t > 0.91) resolve();
+}

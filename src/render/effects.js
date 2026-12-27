@@ -1,4 +1,5 @@
 function effects() {
+  if (motion) equipmentEffects(motion);
   if (motion?.grenade && motion.t < 0.74) {
     const [x, y] = arcPoint(
       motion.u,
@@ -39,6 +40,14 @@ function effects() {
       c.fillStyle = col;
       c.strokeText(f.text, x, y - 37 * r);
       c.fillText(f.text, x, y - 37 * r);
+    }
+    if (type === 6) {
+      const a = x + (f.a - x) * r,
+        b = y + (f.b - y) * r;
+      c.globalAlpha = 1;
+      const ang = Math.atan2(f.b - y, f.a - x);
+      line(ink, 5, a, b, a - 22 * cos(ang), b - 22 * sin(ang));
+      line(cyan, 2, a, b, a - 22 * cos(ang), b - 22 * sin(ang));
     }
     if (type === 1) {
       glow("#ffb224", x, y, 47);

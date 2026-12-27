@@ -5,7 +5,7 @@ function endTurn() {
   phase = "enemy";
   activeAI = null;
   delay = 0.75;
-  for (let v of people) v.ap = v.i >= 4 && v.hp ? 2 : 0;
+  for (let v of people) v.ap = v.i >= 4 && v.hp && !v.stunned ? 2 : 0;
   tip("Syndikat am Zug", 800);
   cards();
 }
@@ -13,6 +13,11 @@ function startTurn() {
   turn++;
   phase = "player";
   activeAI = null;
+  for (const v of people) {
+    v.tagged = false;
+    v.barrier = 0;
+    v.stunned = false;
+  }
   clouds = [];
   fires = fires.filter((f) => f.expires > turn);
   for (let u of living(true)) {

@@ -74,7 +74,8 @@ onkeydown = (e) => {
     id = {
       g: "grid",
       h: "level",
-      w: training ? "weapon" : null,
+      w: "arsenal",
+      q: "kit",
       o: "watch",
       f: "frag",
       s: "smoke",
@@ -90,7 +91,7 @@ onkeydown = (e) => {
   if (k === "n" && !busy()) {
     const u = people[selected];
     if (training) return tip("Training · Unbegrenzte Munition");
-    if (u.w < 2) return tip("Nur Bruno und Viktor haben ein Magazin");
+    if (u.w < 2) return tip("Nahkampfwaffen haben kein Magazin");
     if (u.ammo === capacity[u.w])
       return tip("Magazin voll · " + u.ammo + "/" + capacity[u.w]);
   }

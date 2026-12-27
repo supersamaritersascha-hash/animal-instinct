@@ -32,8 +32,9 @@ with sync_playwright() as pw:
     assert p.evaluate('people[4].y===1&&training')
     p.click('#weapon')
     p.click('[data-w="1"]')
+    p.click("#equip")
     assert p.evaluate('people[0].w===1')
-    assert p.evaluate('Promise.all(sampleCache).then(a=>a.length===10&&a.every(b=>b.duration>0.1))')
+    assert p.evaluate('Promise.all(sampleCache).then(a=>a.length===17&&a.every(b=>b.duration>0.1))')
     p.click('#mode')
     p.click('#yes')
     # Actual map clicks, including selection of a projected elevated tile.
