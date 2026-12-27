@@ -2,7 +2,7 @@ function point(x, y) {
   let a = (x - ox) / (sc * mag),
     b = (y - oy) / (sc * mag),
     u = people
-      .filter((v) => v.hp > 0 && (!groundView || !high(v)))
+      .filter((v) => v.hp > 0 && onDisplay(v))
       .sort((a, b) => pos(b)[1] - pos(a)[1])
       .find((v) => {
         let [i, j] = pos(v);
@@ -15,6 +15,7 @@ function point(x, y) {
   if (u) return u;
   if (!groundView)
     for (const f of [...roofs.values()].sort((a, b) => pos(b)[1] - pos(a)[1])) {
+      if (!onDisplay(f)) continue;
       const [i, j] = pos(f);
       if (abs(a - i) / 56 + abs(b - j) / 24 < 1) return f;
     }
@@ -24,12 +25,15 @@ function point(x, y) {
       if (
         abs(a - lx) < 14 &&
         b - ly - (a - lx) * slope > -8 &&
-        b - ly - (a - lx) * slope < 55
+        b - ly - (a - lx) * slope < (roomAt({ x, y }) ? 92 : 55)
       )
-        return high(people[selected]) ? { x: i, y: j } : { x, y };
+        return high(people[selected])
+          ? { x: i, y: j }
+          : roofs.get(x * size + y);
     }
   for (const o of props)
     if (
+      onDisplay(o) &&
       destructible(o) &&
       abs(a - o.a) < (o.t === 3 ? 24 : 17) &&
       b >= o.b - 36 &&
@@ -38,7 +42,7 @@ function point(x, y) {
       return o;
   const world = groundWorld(a, b);
   let f = { x: round(world.x), y: round(world.y) };
-  if (groundView && high(f)) return null;
+  if (!onDisplay(f)) return null;
   const o = propAt(f.x, f.y);
   if (destructible(o)) return o;
   return f.x >= 0 && f.x < size && f.y >= 0 && f.y < size ? f : null;

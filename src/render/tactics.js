@@ -1,16 +1,14 @@
 function drawTerrain() {
-  for (const o of [...props].sort((a, b) => a.z - b.z)) {
-    if (high(o) && o.t <= 2) {
-      c.save();
-      if (groundView) c.globalAlpha = 0.16;
-      prop(o);
-      c.restore();
-    }
+  for (const o of props) if (o.t === 13) gardenBed(o);
+  drawStructures();
+  for (const o of props) {
+    if (!onDisplay(o)) continue;
     if (destructible(o))
       oval("#060e2088", o.a, o.b + 4, o.t === 3 ? 32 : 21, o.t === 3 ? 13 : 10);
   }
   if (!groundView)
     for (const f of roofs.values()) {
+      if (!onDisplay(f)) continue;
       const [x, y] = pos(f);
       line(
         "#fff1ac7a",
@@ -29,11 +27,13 @@ function drawTerrain() {
     }
   if (!groundView)
     for (const [x, y, i, j] of pier.ladders) {
+      if (!onDisplay(roofs.get(x * size + y))) continue;
       const { a, b, lx, ly, slope } = ladderScreen(x, y, i, j);
       c.save();
       // A ladder on the far face is shown as a translucent access marker.
       if (ly < b) c.globalAlpha = 0.48;
       c.translate(lx, ly);
+      if (roomAt({ x, y })) c.scale(1, 92 / 54);
       c.transform(1, slope, 0, 1, 0, 0);
       for (const t of [-11, 11]) {
         line(ink, 7, t, -8, t, 55);
@@ -64,7 +64,8 @@ function drawTerrain() {
     }
   if (!groundView)
     for (const [x, y, dx, dy] of pier.rails || []) {
-      const [a, b] = pos({ x, y }),
+      if (!onDisplay(roofs.get(x * size + y))) continue;
+      const [a, b] = pos(roofs.get(x * size + y)),
         [u, v] = viewDelta(dx, dy);
       const h = u - v,
         k = u + v;
@@ -80,6 +81,7 @@ function drawTerrain() {
       c.restore();
     }
   for (const f of fires) {
+    if (!onDisplay(f)) continue;
     const [x, y] = pos(f);
     tile("#ff562940", x, y, 0.93);
     oval("#281622c0", x, y, 25, 11);
@@ -99,6 +101,7 @@ function drawTerrain() {
     }
   }
   for (const f of clouds) {
+    if (!onDisplay(f)) continue;
     const [x, y] = pos(f);
     tile("#8bafcf55", x, y, 0.94);
     for (let i = 0; i < 6; i++) {

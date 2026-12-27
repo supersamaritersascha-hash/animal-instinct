@@ -48,7 +48,7 @@ function faceView(u) {
   u.dir = Math.sign(dx - dy) || u.dir || 1;
 }
 function ladderScreen(x, y, i, j) {
-  const [a, b] = pos({ x, y }),
+  const [a, b] = pos(roofs.get(x * size + y) || { x, y }),
     [dx, dy] = viewDelta(i - x, j - y);
   return {
     a,
@@ -64,10 +64,195 @@ function projectProp(o) {
   return o;
 }
 const propDepth = (o) => (viewTurn % 2 ? o.w : o.d);
+// A building has two independent walkable surfaces above the same grid cells.
+// Containers and catwalks still occupy their full ground footprint.
+const rooms = new Map(),
+  boundaries = new Map();
+const roomAt = ({ x, y }) => rooms.get(round(x) * size + round(y));
+const cellId = (f) => f.x * size + f.y + (f.deck ? size * size : 0);
+const cellOf = ({ x, y, deck }) => (deck ? { x, y, deck: true } : { x, y });
+const boundaryId = (x, y, i, j) =>
+  ((x + 1) * (size + 2) + y + 1) * (size + 2) ** 2 +
+  (i + 1) * (size + 2) +
+  j +
+  1;
+function makeRooms() {
+  rooms.clear();
+  boundaries.clear();
+  for (const r of pier.buildings || []) {
+    r.walls = [];
+    for (let x = r.x; x < r.x + r.w; x++)
+      for (let y = r.y; y < r.y + r.d; y++) {
+        rooms.set(x * size + y, r);
+        roofs.set(x * size + y, { x, y, deck: true });
+        for (const [dx, dy] of [
+          [0, 1],
+          [0, -1],
+          [1, 0],
+          [-1, 0],
+        ]) {
+          const i = x + dx,
+            j = y + dy;
+          if (i >= r.x && i < r.x + r.w && j >= r.y && j < r.y + r.d) continue;
+          const n = dx ? y - r.y : x - r.x,
+            len = dx ? r.d : r.w;
+          const door = r.doors.some(
+            ([a, b, h, k]) => x === a && y === b && dx === h && dy === k,
+          );
+          const glass =
+            !door && n > 0 && n < len - 1 && (n % 3 !== 0 || r.kind === "lab");
+          const wall = { x, y, dx, dy, n, len, door, glass };
+          Object.defineProperty(wall, "r", { value: r });
+          r.walls.push(wall);
+          boundaries.set(boundaryId(x, y, i, j), wall);
+          boundaries.set(boundaryId(i, j, x, y), wall);
+        }
+      }
+  }
+}
+function partition(a, b) {
+  return boundaries.get(boundaryId(a.x, a.y, b.x, b.y));
+}
+function passage(a, b) {
+  if (a.deck || b.deck) return !!a.deck === !!b.deck && roomAt(a) === roomAt(b);
+  if (!rooms.size || roomAt(a) === roomAt(b)) return true;
+  const edge = partition(a, b);
+  return !!(edge?.door || edge?.broken);
+}
+function layerCell(x, y, from) {
+  return from.deck && roomAt({ x, y }) === roomAt(from)
+    ? { x, y, deck: true }
+    : { x, y };
+}
+function wallTrace(a, b, solid = false) {
+  if (!rooms.size) return false;
+  const ra = roomAt(a),
+    rb = roomAt(b);
+  if (ra && ra === rb) return !!a.deck !== !!b.deck;
+  const count = Math.ceil(dist(a, b) * 5);
+  let last = a;
+  for (let k = 1; k <= count; k++) {
+    const t = k / count,
+      x = round(a.x + (b.x - a.x) * t),
+      y = round(a.y + (b.y - a.y) * t);
+    if (last.x === x && last.y === y) continue;
+    const here = { x, y },
+      r = roomAt(here),
+      prior = roomAt(last);
+    const h = 34 + heightAt(a) * (1 - t) + heightAt(b) * t;
+    if (r !== prior) {
+      const wall = partition(last, here);
+      if (
+        h <= 90 &&
+        (!wall ||
+          (!wall.broken && !wall.door && (!wall.glass || solid || h > 64)))
+      )
+        return true;
+      if (
+        h <= 90 &&
+        wall?.door &&
+        !wall.open &&
+        !people.some((p) => p.hp && !high(p) && dist(p, wall) < 1.3)
+      )
+        return true;
+    }
+    if (r && r !== ra && r !== rb && h < 90) return true;
+    if (r && ((r === ra && a.deck) || (r === rb && b.deck)) && h < 90)
+      return true;
+    last = here;
+  }
+  return false;
+}
+function travel(a, b, adj = false, limit = Infinity) {
+  if (!rooms.size) return route(a, b, adj, blocked, canStep, limit);
+  if (b && (b.x < 0 || b.y < 0 || b.x >= size || b.y >= size)) return null;
+  const q = [{ ...cellOf(a), p: [] }],
+    seen = new Set([cellId(a)]);
+  const taken = new Set(people.filter((v) => v.hp).map(cellId));
+  const solid = new Set();
+  for (const o of props)
+    for (let i = o.x; i < o.x + o.w; i++)
+      for (let j = o.y; j < o.y + o.d; j++)
+        if (!(o.t <= 2 && high({ x: i, y: j }))) solid.add(i * size + j);
+  const occupied = (f) => taken.has(cellId(f)) || solid.has(cellId(f));
+  for (const f of q) {
+    if (
+      b &&
+      (adj
+        ? dist(f, b) <= 1 && canStep(f, b) && !!b.deck === !!f.deck
+        : cellId(f) === cellId(b))
+    )
+      return f.p;
+    if (f.p.length >= limit) continue;
+    function add(to) {
+      const key = cellId(to);
+      if (seen.has(key) || occupied(to) || !canStep(f, to)) return;
+      seen.add(key);
+      q.push({ ...to, p: f.p.concat(to) });
+    }
+    for (const [dx, dy] of [
+      [1, 0],
+      [0, -1],
+      [-1, 0],
+      [0, 1],
+      [1, 1],
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+    ]) {
+      const x = f.x + dx,
+        y = f.y + dy;
+      if (x < 0 || y < 0 || x >= size || y >= size) continue;
+      const to = layerCell(x, y, f);
+      if (seen.has(cellId(to))) continue;
+      if (dx && dy) {
+        const u = layerCell(x, f.y, f),
+          v = layerCell(f.x, y, f);
+        if (
+          occupied(u) ||
+          occupied(v) ||
+          !canStep(f, u) ||
+          !canStep(f, v) ||
+          !canStep(u, to) ||
+          !canStep(v, to)
+        )
+          continue;
+      }
+      add(to);
+    }
+    if (!f.deck)
+      for (const [x, y, i, j] of pier.ladders)
+        if (i === f.x && j === f.y && roomAt({ x, y }))
+          add({ x, y, deck: true });
+  }
+  return b ? null : q.slice(1);
+}
+let forceRoof = false;
+function openRoom(r) {
+  return (
+    groundView ||
+    (!forceRoof &&
+      !people[selected]?.deck &&
+      people.some(
+        (v) =>
+          v.hp &&
+          (v.i < 4 || v === activeAI || v === marked) &&
+          !v.deck &&
+          roomAt(v) === r,
+      ))
+  );
+}
+function onDisplay(f) {
+  if (high(f)) return !groundView && (!f.deck || !openRoom(roomAt(f)));
+  const r = roomAt(f);
+  return !r || openRoom(r);
+}
+
 function rebuildRoofs() {
   roofs.clear();
   roofEdges.clear();
   size = pier.size || 12;
+  makeRooms();
   for (const [x, y, t, w = 1, d = 1] of pier.cargo) {
     if (
       t > 2 ||
@@ -85,15 +270,16 @@ function rebuildRoofs() {
   }
 }
 rebuildRoofs();
-const high = ({ x, y }) =>
+const high = ({ x, y, deck }) =>
   Number.isInteger(x) &&
   Number.isInteger(y) &&
   y >= 0 &&
   y < size &&
-  roofs.has(x * size + y);
-const heightAt = (f) => (high(f) ? 54 : 0);
+  roofs.has(x * size + y) &&
+  (!rooms.has(x * size + y) || !!deck);
+const heightAt = (f) => (high(f) ? (f.deck ? 92 : 54) : 0);
 function canStep(a, b) {
-  if (high(a) === high(b)) return true;
+  if (high(a) === high(b)) return passage(a, b);
   const [top, base] = high(a) ? [a, b] : [b, a];
   return pier.ladders.some(
     ([x, y, i, j]) =>
@@ -111,20 +297,21 @@ function groundPos(f) {
 function dist(a, b) {
   return hypot(a.x - b.x, a.y - b.y);
 }
-const blocked = (x, y) =>
+const blocked = (x, y, deck = false) =>
   x < 0 ||
   y < 0 ||
   x >= size ||
   y >= size ||
-  props.some(
-    (o) =>
-      !(o.t <= 2 && high({ x, y })) &&
-      x >= o.x &&
-      x < o.x + o.w &&
-      y >= o.y &&
-      y < o.y + o.d,
-  ) ||
-  people.some((u) => u.hp > 0 && u.x === x && u.y === y);
+  (!deck &&
+    props.some(
+      (o) =>
+        !(o.t <= 2 && high({ x, y })) &&
+        x >= o.x &&
+        x < o.x + o.w &&
+        y >= o.y &&
+        y < o.y + o.d,
+    )) ||
+  people.some((u) => u.hp > 0 && u.x === x && u.y === y && !!u.deck === !!deck);
 function path(a, b, adj = false) {
-  return route(a, b, adj, blocked, canStep);
+  return travel(a, b, adj);
 }

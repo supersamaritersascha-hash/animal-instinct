@@ -9,10 +9,10 @@ const missions = [
   ],
   [
     "Neon Alley",
-    "Daten am pinken Terminal sichern und mit einem Agenten die türkise Fluchtzone erreichen.",
+    "Daten im Erdgeschoss von RELAY sichern (H für Innenansicht, X zum Hacken) und mit einem Agenten die türkise Fluchtzone erreichen.",
     [
       [7, 13],
-      [15, 8],
+      [3, 10],
     ],
   ],
   [
@@ -350,9 +350,14 @@ function perkName(id) {
 }
 function interactable(u) {
   if (!run || !u?.hp || high(u)) return null;
-  if (run.stage === 1 && !hacked && dist(u, consoleTile) <= 1)
+  if (
+    run.stage === 1 &&
+    !hacked &&
+    dist(u, consoleTile) <= 1 &&
+    passage(u, consoleTile)
+  )
     return consoleTile;
-  return caches.find((f) => dist(u, f) <= 1);
+  return caches.find((f) => dist(u, f) <= 1 && passage(u, f));
 }
 function interact() {
   const u = people[selected],
@@ -399,7 +404,7 @@ function objectiveHud() {
       : s === 1
         ? hacked
           ? "02  /  Fluchtzone erreichen"
-          : "02  /  Terminal hacken · 1 AP"
+          : "02  /  RELAY · EG [H] · Hack 1 AP"
         : "03  /  Mantis  " + boss.hp + "/45 LP · " + bossPhase(boss);
   $("interact").hidden = !f;
   $("interact").disabled = busy() || !u.ap;
@@ -418,10 +423,14 @@ function findObjective() {
       : run.stage === 2
         ? people[8]
         : living(false)[0];
+  if (goal === consoleTile) {
+    groundView = true;
+    $("level").classList.add("on");
+  }
   if (goal) focusAgent(goal);
   tip(
     run.stage === 1 && !hacked
-      ? "Auf das Terminal oder direkt daneben laufen und X drücken."
+      ? "Büro RELAY · Durch eine Tür eintreten und am Terminal X drücken."
       : run.stage === 1
         ? "Ein Agent in der türkisen Zone genügt."
         : missions[run.stage][1],

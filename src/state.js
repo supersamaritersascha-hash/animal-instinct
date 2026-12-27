@@ -66,7 +66,14 @@ function reset(free = training) {
   clouds = [];
   fires = [];
   cancelAim();
+  forceRoof = false;
   groundView = false;
+  $("level").classList?.remove("on");
+  for (const r of pier.buildings || [])
+    for (const w of r.walls) {
+      w.open = false;
+      w.broken = false;
+    }
   training = free;
   phase = "player";
   turn = 1;

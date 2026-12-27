@@ -1,5 +1,6 @@
 const gear = { frag: "Splittergranate", smoke: "Rauchgranate" };
-const sameTile = (a, b) => a && b && a.x === b.x && a.y === b.y;
+const sameTile = (a, b) =>
+  a && b && a.x === b.x && a.y === b.y && !!a.deck === !!b.deck;
 const burning = (f) => fires.some((v) => sameTile(v, f));
 const destructible = (o) => o?.t === 3 || o?.t === 4;
 function cancelAim() {
@@ -19,6 +20,7 @@ function selectGrenade(kind) {
 function throwError(u, f) {
   if (!u.ap || !stock[mode]) return "Keine Granate oder AP übrig";
   if (dist(u, f) > 6) return "Wurfweite überschritten · maximal 6 Felder";
+  if (wallTrace(u, f)) return "Gebäude versperrt den Wurf";
   const obj = propAt(f.x, f.y);
   if (obj && !high(f) && !destructible(obj)) return "Kein freies Wurfziel";
 }
@@ -32,7 +34,7 @@ function aimGrenade(f) {
   }
   until = 0;
   if (!sameTile(aimTile, f)) {
-    aimTile = { x: f.x, y: f.y };
+    aimTile = cellOf(f);
     refreshActions();
     return;
   }
@@ -58,8 +60,9 @@ function blast(f, kind, attack = null) {
         y <= min(size - 1, center.y + 1);
         y++
       ) {
-        const here = { x, y },
-          o = propAt(x, y);
+        const here = layerCell(x, y, center),
+          o = here.deck ? null : propAt(x, y);
+        if (wallTrace(center, here)) continue;
         if (high(center) !== high(here) || (!high(here) && o?.t <= 2)) continue;
         const key = x * size + y;
         tiles.set(key, here);
@@ -153,6 +156,25 @@ function destroy(m, f, kind) {
       charge: extras[6][0],
       fire: weapons[9],
     }[kind] ?? "Ölfass") + warning(area);
+  const vehicles = new Set();
+  for (const tile of area.tiles) {
+    if (!high(tile) && kind !== "fire")
+      for (const [dx, dy] of [
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+        [0, -1],
+      ]) {
+        const w = partition(tile, { x: tile.x + dx, y: tile.y + dy });
+        if (w?.glass) w.broken = true;
+      }
+    const car = !tile.deck && propAt(tile.x, tile.y);
+    if (car && car.t >= 6 && car.t <= 10) vehicles.add(car);
+  }
+  for (const car of vehicles) {
+    car.damage = (car.damage || 0) + 1;
+    car.wreck = car.damage >= 2;
+  }
   for (const o of area.objects) {
     o.hp = 0;
     if (o.t === 4) fires.push({ x: o.x, y: o.y, expires: turn + 2 });

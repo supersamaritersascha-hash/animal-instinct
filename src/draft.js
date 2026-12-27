@@ -6,7 +6,7 @@ const species = [
   ["Finn", "Hai", 10, 5, "Blutspur", "Ziel bereits verwundet"],
   ["Bruno", "Nilpferd", 15, 4, "Trotz", "Selbst verwundet"],
   ["Viktor", "Krokodil", 11, 4, "Hinterhalt", "Neben einer Deckung"],
-  ["Pip", "Ratte", 8, 6, "Ausguck", "Auf einem Containerdach"],
+  ["Pip", "Ratte", 8, 6, "Ausguck", "Auf einer erhöhten Position"],
   ["Jinx", "Wiesel", 9, 5, "Flanke", "Ziel ohne wirksame Deckung"],
   ["Boris", "Keiler", 14, 4, "Auftakt", "Angriff mit mindestens 2 AP begonnen"],
   ["Lupo", "Wolf", 11, 5, "Rudel", "Verbündeter im Umkreis von 3 Feldern"],
@@ -70,7 +70,7 @@ function deploy(roster, free = false, campaign = false) {
   team = roster;
   Object.assign(
     pier,
-    { rails: [] },
+    { rails: [],buildings:[],theme:null },
     team ? [terminal, neonMap, glassMap][run?.stage || 0] : classicMap,
   );
   names.splice(0, 4, ...(team ? team.map((a) => a.name) : classicNames));

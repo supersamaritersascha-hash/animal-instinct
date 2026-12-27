@@ -105,7 +105,7 @@ function patrol(v) {
 }
 function guardWalk(u, p, duty) {
   activeAI = u;
-  motion = { u, p, duty, t: 0, walk: 0, from: { x: u.x, y: u.y } };
+  motion = { u, p, duty, t: 0, walk: 0, from: cellOf(u) };
   cards();
 }
 function detectGuards(clock = false, target = null) {
@@ -153,7 +153,7 @@ function refuge(v) {
   const threats = living(true).sort((a, b) => dist(v, a) - dist(v, b));
   let best = 0,
     pathToCover = null;
-  for (const f of [{ x: v.x, y: v.y, p: [] }, ...rangeFor(v, v.pace)]) {
+  for (const f of [{ ...cellOf(v), p: [] }, ...rangeFor(v, v.pace)]) {
     if (f.p.some(burning) || burning(f) || !edges(f).length) continue;
     const defenses = threats.map(
       (a) => cover(a, f) || (lineBlocked(a, f) ? 40 : 0),
@@ -382,8 +382,8 @@ function enemyStep() {
     if (u.ap === 1 && best) return perform(best);
     let bestScore = -Infinity,
       move = null;
-    for (let location of [{ x: u.x, y: u.y }, ...rangeFor(u, u.pace)]) {
-      const actor = { ...u, x: location.x, y: location.y };
+    for (let location of [cellOf(u), ...rangeFor(u, u.pace)]) {
+      const actor = { ...u, x: location.x, y: location.y, deck: location.deck };
       for (let v of targets) {
         const q = plan(actor, v),
           d = dist(actor, v),

@@ -74,7 +74,8 @@ function frame(now) {
   if (grid)
     for (let i = 0; i < size; i++)
       for (let j = 0; j < size; j++) {
-        let [x, y] = pos({ x: i, y: j });
+        const f = roofs.get(i * size + j);
+        let [x, y] = pos(f && onDisplay(f) ? f : { x: i, y: j });
         tile(blocked(i, j) ? "#ee5e671e" : "#8af5ff2c", x, y, 0.93);
       }
   let note = "",
@@ -82,7 +83,7 @@ function frame(now) {
   V.style.cursor = drag ? "grabbing" : hot?.i != null ? "pointer" : "crosshair";
   if (!busy() && !training && !mode)
     for (const f of reach) {
-      if (groundView && high(f)) continue;
+      if (!onDisplay(f)) continue;
       let [x, y] = pos(f);
       tile(f.cost === 1 ? "#1ae4d628" : "#ffc23718", x, y, 0.95);
       if (f.cost === 1) oval("#53e6dc93", x, y, 3, 1.5);
@@ -145,7 +146,13 @@ function frame(now) {
           describe(q) +
           (marked ? " · Ziel erneut anklicken" : "");
         if (!q.error && !q.target && q.cost < u.ap) {
-          const future = { ...u, x: focus.x, y: focus.y, ap: u.ap - q.cost };
+          const future = {
+            ...u,
+            x: focus.x,
+            y: focus.y,
+            deck: focus.deck,
+            ap: u.ap - q.cost,
+          };
           const shots = living(false).filter((v) => !plan(future, v).error);
           note +=
             " · " +
@@ -166,7 +173,7 @@ function frame(now) {
   let msg = now < until && !marked ? notice : note;
   if ($("label").textContent !== msg) $("label").textContent = msg;
   for (let v of people) {
-    if (!v.hp || (groundView && high(v))) continue;
+    if (!v.hp || !onDisplay(v)) continue;
     let [x, y] = pos(v);
     if (!moving(v)) drawEdges(v, v.i < 4 ? cyan : red);
     oval("#040d1cb3", x, y + 1, 29, 11);
@@ -183,41 +190,52 @@ function frame(now) {
     }
   }
   let items = props
-    .filter((o) => !(o.t <= 2 && high(o)))
+    .filter((o) => o.t > 2 && o.t !== 13 && onDisplay(o))
     .concat(
       people
         .filter((v) => v.hp || v.down < 1)
-        .map((v) => ({ v, z: pos(v)[1] })),
+        .map((v) => ({ v, z: groundPos(v)[1] + heightAt(v) })),
     )
     .sort((a, b) => a.z - b.z);
-  for (let o of items)
+  for (const o of items) {
     if (o.v) {
-      c.save();
-      if (groundView && high(o.v)) c.globalAlpha = 0.25;
-      if (o.v.boss) drawMantis(o.v);
-      else sprite(o.v);
-      c.restore();
-    } else {
-      c.save();
-      if (
-        people.some((v) => {
-          let [x, y] = pos(v);
-          return (
-            y < o.z &&
-            y > o.z - (o.t === 5 ? 105 : o.t <= 2 ? 100 : 43) &&
-            abs(x - o.a) < (o.t <= 2 ? 107 : 32) &&
-            (o.t > 2 ||
-              y < o.b + (x - o.a) * (propDepth(o) > 1 ? -1 : 1) * 0.43 + 44)
-          );
-        })
-      )
-        c.globalAlpha = o.t === 5 ? 0.13 : 0.38;
-      prop(o);
-      c.restore();
+      actorWithCover(o.v);
+      continue;
     }
+    c.save();
+    const span = (o.w + o.d) * 27;
+    if (
+      people.some((v) => {
+        if (!v.hp || high(v)) return false;
+        const [x, y] = pos(v);
+        return (
+          y < o.z &&
+          y > o.z - (o.t === 14 ? 208 : o.t === 5 ? 112 : span * 0.5 + 44) &&
+          abs(x - o.a) < span
+        );
+      })
+    )
+      c.globalAlpha = o.t === 5 ? 0.26 : 0.6;
+    clipSolids(masksFor(o));
+    prop(o);
+    c.restore();
+  }
   effects();
   for (let v of people) {
-    if (!v.hp || (groundView && high(v))) continue;
+    if (!v.hp) continue;
+    if (!onDisplay(v)) {
+      if (!groundView && !high(v)) {
+        const [a, b] = pos(v);
+        c.save();
+        c.font = "14px hud";
+        c.textAlign = "center";
+        rect(ink, a - 22, b - 87, 44, 17);
+        c.fillStyle = v.i < 4 ? cyan : red;
+        c.fillText("EG · H", a, b - 74);
+        c.restore();
+      }
+      continue;
+    }
     let [x, y] = pos(v),
       sel = v === (phase === "enemy" ? activeAI : u);
     y -= v.boss ? 137 : [97, 92, 99, 94, 77, 82, 96, 92][v.kind];

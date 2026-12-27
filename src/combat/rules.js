@@ -19,7 +19,19 @@ function edges(b) {
     [-1, 0],
     [0, -1],
   ]) {
-    const t = propAt(b.x + dx, b.y + dy)?.t;
+    const wall = partition(b, { x: b.x + dx, y: b.y + dy });
+    if (wall && !wall.broken) {
+      if (!wall.door) out.push({ dx, dy, value: wall.glass ? 22 : 40 });
+      continue;
+    }
+    const obj = propAt(b.x + dx, b.y + dy),
+      t = obj?.t;
+    if (t >= 6 && t !== 13)
+      out.push({
+        dx,
+        dy,
+        value: (t === 7 && !obj.wreck) || t === 14 ? 40 : 22,
+      });
     if (t >= 1 && t <= 4) out.push({ dx, dy, value: t <= 2 ? 40 : 22 });
   }
   return out.sort((a, b) => b.value - a.value);
@@ -40,6 +52,7 @@ function coverInfo(f) {
   return kinds.length ? " · " + kinds.join(" + ") : "";
 }
 function obstruction(a, b) {
+  if (wallTrace(a, b)) return "Gebäude versperrt die Sicht";
   let steps = Math.ceil(dist(a, b) * 6);
   for (let i = 1; i < steps; i++) {
     let x = round(a.x + ((b.x - a.x) * i) / steps),
@@ -47,8 +60,10 @@ function obstruction(a, b) {
     const h = heightAt(a) + ((heightAt(b) - heightAt(a)) * i) / steps;
     if (clouds.some((f) => f.x === x && f.y === y && abs(heightAt(f) - h) < 48))
       return "Rauch versperrt die Sicht";
-    if (propAt(x, y)?.t <= 2 && h + 34 < 54)
-      return "Container versperrt die Sicht";
+    const obstacle = propAt(x, y);
+    if (obstacle?.t === 7 && !obstacle.wreck && h < 25)
+      return "Transporter versperrt die Sicht";
+    if (obstacle?.t <= 2 && h + 34 < 54) return "Container versperrt die Sicht";
   }
   return false;
 }
@@ -65,7 +80,10 @@ function plan(u, b) {
     if (!u.ammo) return { error: "Magazin leer · Nachladen mit N" };
     if (dist(u, b) > ranges[u.w] + perk(u, "long"))
       return { error: "Außer Reichweite" };
-    const error = u.w !== 7 && obstruction(u, b);
+    const error =
+      u.w === 7
+        ? wallTrace(u, b) && "Gebäude versperrt die Sicht"
+        : obstruction(u, b);
     if (error) return { error };
   }
   let p = target && gun ? [] : path(u, b, target);
@@ -150,8 +168,13 @@ function plan(u, b) {
   if (u.i >= 4) damage = [4, 2, d <= 3 ? 5 : 4, 2][u.w];
   let hits = times[u.w].length;
   let f = p.at(-1) || u,
-    push = u.w === 0 ? { x: b.x * 2 - f.x, y: b.y * 2 - f.y } : null;
-  if (push && (blocked(push.x, push.y) || (!high(b) && high(push))))
+    push = u.w === 0 ? layerCell(b.x * 2 - f.x, b.y * 2 - f.y, b) : null;
+  if (
+    push &&
+    (blocked(push.x, push.y, push.deck) ||
+      (!high(b) && !passage(b, push)) ||
+      (!high(b) && high(push)))
+  )
     push = null;
   return {
     ...q,
@@ -171,7 +194,7 @@ function describe(q) {
   if (!q.target)
     return (
       (high(q.p.at(-1))
-        ? "Containerdach · Höhe +15 %"
+        ? "Hochposition · Höhe +15 %"
         : q.cost > 1
           ? "Sprint"
           : "Laufen") +
@@ -248,7 +271,7 @@ function describe(q) {
 }
 function rangeFor(u, limit) {
   // One bounded flood fills the range, using the same rules as a single move.
-  return route(u, null, false, blocked, canStep, limit)
+  return travel(u, null, false, limit)
     .sort((a, b) => a.x - b.x || a.y - b.y)
     .map((f) => ({ ...f, cost: Math.ceil(f.p.length / u.pace) }));
 }
@@ -292,7 +315,7 @@ function perform(q) {
     destination: q.push,
     t: 0,
     walk: 0,
-    from: { x: u.x, y: u.y },
+    from: cellOf(u),
     hitsPlanned: q.hits,
     hits: 0,
     total: 0,

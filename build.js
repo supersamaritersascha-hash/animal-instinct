@@ -28,6 +28,7 @@ const parts = [
   "controls",
   "render/draw",
   "render/pier",
+  "render/architecture",
   "render/pose",
   "render/actors",
   "combat/actions",

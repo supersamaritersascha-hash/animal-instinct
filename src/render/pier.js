@@ -30,10 +30,6 @@ function floor(repaint = false) {
         y,
         0.975,
       );
-      if (run?.stage) {
-        const f = worldCoords({ x: i, y: j });
-        districtTile(f.x, f.y, x, y);
-      }
       line("#58708880", 1, x - 53, y, x, y - 23, x + 54, y);
       for (let k = 0; k < 110; k++) {
         let a = rand() - 0.5,
@@ -84,39 +80,42 @@ function floor(repaint = false) {
             }
       }
     }
-  for (let d of [-1, 1]) {
-    c.save();
-    c.transform(d, 3 / 7, 0, 1, 0, -24 * size + 104);
-    for (let n = 0; n < 56 * size - 212; n += 36) {
-      rect("#f9c5738c", n, 0, 25, 3);
-      rect("#f9c5737a", n, 122, 26, 3);
-    }
-    c.restore();
-  }
-  c.save();
-  c.transform(1, 0.428, -1, 0.428, -29, 133);
-  c.fillStyle = "#bad0d66b";
-  c.font = "64px hud";
-  c.fillText(run?.stage === 1 ? "86" : run?.stage === 2 ? "G3" : "09", 0, 0);
-  rect("#bac9d369", 0, 4, 59, 3);
-  c.restore();
-  if (size === 20) {
-    for (const [a, b, label, color] of [
-      [3, 6, "A  /  NORD", "#a2f6ef"],
-      [9, 13, "B  /  QUAI", "#ffda80"],
-      [12, 16, "C  /  SÜD", "#a2f6ef"],
-    ]) {
+  if (!run?.stage) {
+    for (let d of [-1, 1]) {
       c.save();
-      const [x, y] = groundPos({ x: a, y: b });
-      c.transform(1, -3 / 7, 1, 3 / 7, x - 46, y + 18);
-      c.globalAlpha = 0.52;
-      c.font = "26px slash";
-      c.fillStyle = color;
-      c.fillText(label, 0, 0);
-      for (let n = -5; n < 10; n++) rect(color, n * 36, 7, 23, 3);
+      c.transform(d, 3 / 7, 0, 1, 0, -24 * size + 104);
+      for (let n = 0; n < 56 * size - 212; n += 36) {
+        rect("#f9c5738c", n, 0, 25, 3);
+        rect("#f9c5737a", n, 122, 26, 3);
+      }
       c.restore();
     }
+    c.save();
+    c.transform(1, 0.428, -1, 0.428, -29, 133);
+    c.fillStyle = "#bad0d66b";
+    c.font = "64px hud";
+    c.fillText(run?.stage === 1 ? "86" : run?.stage === 2 ? "G3" : "09", 0, 0);
+    rect("#bac9d369", 0, 4, 59, 3);
+    c.restore();
+    if (size === 20) {
+      for (const [a, b, label, color] of [
+        [3, 6, "A  /  NORD", "#a2f6ef"],
+        [9, 13, "B  /  QUAI", "#ffda80"],
+        [12, 16, "C  /  SÜD", "#a2f6ef"],
+      ]) {
+        c.save();
+        const [x, y] = groundPos({ x: a, y: b });
+        c.transform(1, -3 / 7, 1, 3 / 7, x - 46, y + 18);
+        c.globalAlpha = 0.52;
+        c.font = "26px slash";
+        c.fillStyle = color;
+        c.fillText(label, 0, 0);
+        for (let n = -5; n < 10; n++) rect(color, n * 36, 7, 23, 3);
+        c.restore();
+      }
+    }
   }
+  districtGround();
   if (!repaint) {
     for (const [x, y, t, w = 1, d = 1] of pier.cargo)
       props.push({ x, y, t, w, d });
@@ -150,11 +149,26 @@ function floor(repaint = false) {
   if (repaint) seed = oldSeed;
 }
 function prop(o) {
+  if (o.t >= 6 && o.t <= 10) return vehicle(o);
+  if (o.t === 11) return furniture(o);
+  if (o.t === 12 || o.t === 13) return gardenBed(o);
+  if (o.t === 14) return harborCrane(o);
   const { a, b, t } = o,
     d = propDepth(o);
   c.save();
   c.translate(a, b);
-  if (run?.stage && districtProp(t, d, a, b)) {
+  if (t === 5 && pier.theme === "city") {
+    line(ink, 8, 0, 0, 0, -119);
+    line("#6883a0", 3, -2, 0, -2, -118);
+    const hue = o.x < 11 ? "#ff56cd" : "#50edff";
+    rect(ink, -23, -116, 46, 16);
+    rect(hue, -20, -114, 40, 9);
+    glow(hue + "89", 0, -111, 48);
+    if (o.y === 9 || o.y === 14) {
+      rect(ink, -10, -92, 20, 48);
+      for (let n = 0; n < 3; n++)
+        oval(["#ff5362", "#ffcd43", "#4ae395"][n], 0, -83 + 14 * n, 5, 5);
+    }
     c.restore();
     return;
   }

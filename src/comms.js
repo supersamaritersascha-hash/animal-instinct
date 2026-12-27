@@ -7,7 +7,7 @@ const dispatches = [
   [
     "Der Container war leer. Bis auf ein Telefon. Es klingelte, als ich die Tür öffnete.",
     "Eine Stimme nannte vier Namen. Eure. Ich habe das Signal zu einem Spielsalon in der Neon Alley zurückverfolgt.",
-    "Kopiert das Verbindungsprotokoll am pinken Terminal. Sobald die Daten da sind, muss einer von euch die Fluchtzone erreichen.",
+    "Das pinke Terminal steht im Erdgeschoss von RELAY. Öffnet mit H die Innenansicht und kopiert das Protokoll mit X. Sobald die Daten da sind, muss einer von euch die Fluchtzone erreichen.",
   ],
   [
     "Der Anruf kam aus dem alten Gewächshaus. Ich kenne die Stimme jetzt. Mantis. Früher hat sie für mich gearbeitet.",

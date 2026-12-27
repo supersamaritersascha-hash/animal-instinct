@@ -2,10 +2,19 @@
 
 Isometrisches Taktikspiel im Browser. „Kampagne starten“ beginnt Operation Green Venom. Das Terminal Ost und der klassische Pier bleiben einzeln spielbar. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
 
-## Phase 5.1 und 5.2 · Green Venom
+## Phase 6 · Stadt, Gewächshaus und Hafen
+
+Pro Agent wird beim Rekrutieren genau einer von drei Startperks gewählt. Die Kampagne beginnt nach dem vierten Häkchen mit dem gelben Startknopf.
+
+- A und D drehen die Karte. H zeigt das Erdgeschoss und senkt vordere Wände ab. Ein weiterer Druck zeigt wieder die Dächer. Beim Betreten eines Gebäudes öffnet sich die Ansicht automatisch.
+- Für ein Dach das Ziel auf der Dachfläche anklicken. Die Wegsuche führt über die gelbe Leiter. Ein Innenraum und das darüberliegende Dach können gleichzeitig besetzt sein.
+- Türen öffnen sich automatisch beim Durchgang. Fenster bieten Halbdeckung und erlauben Schüsse. Explosionen schaffen dort neue Durchgänge. Transporter bieten Volldeckung, nach zwei Explosionstreffern bleibt ein Wrack mit Halbdeckung.
+- Der Test `python tests/architecture.py` prüft per Maus und Tastatur die Leiter, die vier Ansichten sowie den Weg ins Büro, den Hack und die Flucht. `python tests/briefing.py` prüft Rekrutierung und Kontrollpunkte.
+
+## Green Venom
 
 - Nachtschicht (20 × 20). Besiege sechs Wachen am Terminal Ost.
-- Neon Alley (24 × 24). Gehe auf das pinke Terminal oder sein direktes Nachbarfeld. Kopiere mit X die Daten für 1 AP. Erreiche dann mit einem Agenten die türkise Fluchtzone. Gegner dürfen überleben. Fahrzeuge explodieren bei Beschuss.
+- Neon Alley (24 × 24). Drücke Z für die Innenansicht von RELAY. Gehe auf das pinke Terminal oder ein direkt angrenzendes Feld im Büro. Kopiere mit X die Daten für 1 AP. Erreiche dann mit einem Agenten die türkise Fluchtzone. Gegner dürfen überleben.
 - The Greenhouse (26 × 26). Besiege den vierarmigen Sub-Agenten Mantis. Die vier Begleiter müssen nicht besiegt werden. Verlasse die rote Sprungzone und rechne nach dem ersten Treffer mit einem Reflexsprung.
 
 Mit Z oder Klick auf das Missionsziel springt die Kamera zum Ziel. X öffnet auch gelb markierte Vorräte auf dem eigenen Feld oder direkt daneben. Sie füllen das aktuelle Magazin, geben dem Team eine Splittergranate und dem Agenten eine zusätzliche Ladung für begrenzte Geräte. W zeigt die erworbenen Perks.
@@ -57,6 +66,8 @@ Auf dem kleinen Pier öffnet W die Auswahl für alle vier Agenten. Im Training k
 Zum Testen mit Rocco das Wiesel per Enterhaken heranziehen und danach mit dem Schläger zurückstoßen. Weitere Browsertests für alle 18 Animationen laufen mit `python tests/gear.py`.
 
 ## Versionen
+
+- v0.6.6 bündelt die sechs Kartenschritte, die Innenansicht und die Verdeckung von Figuren.
 
 - v0.5.4 führt je einen Startperk pro Agent, drei Funksprüche von Mr. Pibbles und größere Dächer mit gerichteter Halbdeckung ein. Ältere Spielstände behalten ihre bisherigen Perks.
 - v0.5.3 ergänzt vier Kamerawinkel (A/D oder Drehpfeile), bei unverändertem taktischem Spielfeld. Während einer Aktion ist die Drehung gesperrt.

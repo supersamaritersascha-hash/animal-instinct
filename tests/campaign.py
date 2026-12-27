@@ -60,13 +60,16 @@ with sync_playwright() as pw:
   }""",seed)
   print(result,flush=True)
   assert len(result)==4 and result[-1][1]=="done"
+  assert result[-1][2]=="Green Venom · Sieg" and result[-1][4]==0
   if seed==159207:
-   assert result[-1][2]=="Einsatz gescheitert" and result[-1][3]==0
    p.click("#retry")
    assert p.evaluate("run.stage===2 && people[8].hp===45 && team.every(a=>a.perks.length===3)")
    p.click("#accept")
-  else:
-   assert result[-1][2]=="Green Venom · Sieg" and result[-1][4]==0
+   p.evaluate("people.slice(0,4).forEach(u=>u.hp=0);phase='defeat';delay=0;advance(.05)")
+   assert p.text_content("#modal h2")=="Einsatz gescheitert"
+   p.click("#retry")
+   assert p.evaluate("people[0].hp>0 && run.stage===2 && dlg.open")
+   p.click("#accept")
 
  p.reload()
  p.click("#loadGame")

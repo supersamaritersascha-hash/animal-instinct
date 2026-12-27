@@ -11,7 +11,7 @@ function jumpTile(b, target, retreat = false) {
   for (let x = max(0, b.x - 8); x <= min(size - 1, b.x + 8); x++)
     for (let y = max(0, b.y - 8); y <= min(size - 1, b.y + 8); y++) {
       const f = { x, y };
-      if (dist(f, b) > 8 || blocked(x, y) || burning(f)) continue;
+      if (roomAt(f) || dist(f, b) > 8 || blocked(x, y) || burning(f)) continue;
       const ideal = retreat ? 5 : b.hp > 30 ? 4 : 1;
       options.push({
         ...f,
@@ -42,7 +42,7 @@ function bossMove(u, special, tiles, to = null) {
     t: 0,
     tiles,
     to,
-    from: { x: u.x, y: u.y },
+    from: cellOf(u),
     originHeight: heightAt(u),
   };
   if (to) {
@@ -62,7 +62,7 @@ function bossTurn(b) {
     }
   }
   const near = living(true).filter(
-    (a) => high(a) === high(b) && dist(a, b) < 1.6,
+    (a) => high(a) === high(b) && dist(a, b) < 1.6 && !wallTrace(a, b, true),
   );
   const visible = living(true)
     .filter((a) => dist(a, b) <= 11 && !lineBlocked(b, a))
@@ -95,6 +95,7 @@ function bossAnimation(m, dt) {
     b.y = from.y + (to.y - from.y) * k;
     b.lift = m.originHeight * (1 - k) + heightAt(to) * k + sin(PI * k) * 137;
     if (k === 1 && !m.landed) {
+      b.deck = to.deck;
       b.x = to.x;
       b.y = to.y;
       delete b.lift;
@@ -103,7 +104,12 @@ function bossAnimation(m, dt) {
       playSample(5, 1.7, 0.67);
       m.tiles =
         key === "Sprung"
-          ? living(true).filter((a) => dist(a, b) < 1.6 && high(a) === high(b))
+          ? living(true).filter(
+              (a) =>
+                dist(a, b) < 1.6 &&
+                !wallTrace(a, b, true) &&
+                high(a) === high(b),
+            )
           : [];
       ignite(b);
       if (!b.hp) {

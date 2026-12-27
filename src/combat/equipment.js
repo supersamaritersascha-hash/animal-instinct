@@ -42,7 +42,7 @@ function cone(u, b) {
     centers = [];
   for (let x = max(0, u.x - 4); x <= min(size - 1, u.x + 4); x++)
     for (let y = max(0, u.y - 4); y <= min(size - 1, u.y + 4); y++) {
-      const f = { x, y },
+      const f = layerCell(x, y, u),
         d = dist(u, f);
       if (!d || d > 4 || high(f) !== high(u) || lineBlocked(u, f)) continue;
       if (
@@ -51,7 +51,7 @@ function cone(u, b) {
       )
         continue;
       tiles.push(f);
-      const o = propAt(x, y);
+      const o = f.deck ? null : propAt(x, y);
       if (destructible(o)) objects.add(o);
       const v = people.find((v) => v.hp && sameTile(v, f));
       if (v) damage.set(v, 5);
@@ -97,12 +97,17 @@ function pullDestination(u, v) {
     abs(dx) >= abs(dy)
       ? { x: u.x + Math.sign(dx), y: u.y }
       : { x: u.x, y: u.y + Math.sign(dy) };
+  if (u.deck) to.deck = true;
+  if (wallTrace(u, v, true)) return null;
   if (sameTile(v, to) || high(to) !== high(u)) return null;
   const steps = Math.ceil(dist(v, to) * 5);
   for (let j = 1; j <= steps; j++) {
     const x = round(v.x + ((to.x - v.x) * j) / steps),
       y = round(v.y + ((to.y - v.y) * j) / steps);
-    if (!sameTile({ x, y }, v) && (blocked(x, y) || high({ x, y }) !== high(u)))
+    if (
+      !sameTile(layerCell(x, y, u), v) &&
+      (blocked(x, y, u.deck) || high(layerCell(x, y, u)) !== high(u))
+    )
       return null;
   }
   return to;
@@ -126,6 +131,7 @@ function kitPlan(u, v) {
             ? "Eigenen Schild bestätigen"
             : "Gegner wählen",
     };
+  if (wallTrace(u, v, [2, 7].includes(k))) return { error: "Gebäude im Weg" };
   if (dist(u, v) > range)
     return { error: "Außer Reichweite · " + range + " Felder" };
   if ([0, 2, 7].includes(k) && high(u) !== high(v))
@@ -211,7 +217,7 @@ function useKit(v) {
     primed: u.kit === 1 && u.raise > 0.92,
     t: 0,
     p: [],
-    from: { x: v.x, y: v.y },
+    from: cellOf(v),
   };
   cancelAim();
   cards();

@@ -171,6 +171,12 @@ function update(dt) {
     if (s === 1) {
       m.climb = false;
       delete u.lift;
+      const door = partition(f, b);
+      if ((door?.door || door?.broken) && !high(f) && !high(b)) {
+        door.open = true;
+        forceRoof = false;
+      }
+      u.deck = b.deck;
       u.x = b.x;
       u.y = b.y;
       m.steps = (m.steps || 0) + (climb ? 3 : 1);
@@ -208,6 +214,7 @@ function update(dt) {
       v.lift =
         heightAt(q) * (1 - l) + heightAt(m.destination) * l + sin(l * PI) * 11;
       if (l === 1) {
+        v.deck = m.destination.deck;
         delete v.lift;
         m.push = null;
         if (q.drop && v.hp) m.total += wound(v, 3);

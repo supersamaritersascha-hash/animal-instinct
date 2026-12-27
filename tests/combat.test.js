@@ -454,7 +454,7 @@ test("Terminal · Startfelder, Leitern, Bewegungsradius und Kartenrand", () => {
   );
   assert.ok(
     run(
-      "pier.ladders.every(([x,y,i,j])=>high({x,y}) && !blocked(i,j) && canStep({x,y},{x:i,y:j}))",
+      "pier.ladders.every(([x,y,i,j])=>high(roofs.get(x*size+y)) && !blocked(i,j) && canStep(roofs.get(x*size+y),{x:i,y:j}))",
     ),
   );
   assert.ok(
@@ -551,7 +551,7 @@ for (const [stage, length] of [20, 24, 26].entries())
     );
     assert.ok(
       game(
-        "pier.ladders.every(([x,y,i,j])=>high({x,y})&&!propAt(i,j)&&canStep({x,y},{x:i,y:j}))",
+        "pier.ladders.every(([x,y,i,j])=>high(roofs.get(x*size+y))&&!propAt(i,j)&&canStep(roofs.get(x*size+y),{x:i,y:j}))",
       ),
     );
     assert.ok(
@@ -630,24 +630,98 @@ test("Levelvorteile bleiben bei Missionsneustart erhalten", () => {
 
 test("Kamera: alle vier Projektionen sind invertierbar und verändern keine Kampfregeln", () => {
   const run = match();
-  const baseline = run("JSON.stringify([plan(people[3],people[7]),edges(people[5]),path(people[0],{x:3,y:7}),people.map(u=>[u.hp,u.ap,u.x,u.y])])");
-  for (let quarter=0;quarter<4;quarter++) {
-    run("viewTurn="+quarter);
-    assert.ok(run("(()=>{for(let x=0;x<size;x++)for(let y=0;y<size;y++){const f=groundWorld(...groundPos({x,y}));if(f.x!==x||f.y!==y)return false;}return true;})()"));
-    assert.equal(run("JSON.stringify([plan(people[3],people[7]),edges(people[5]),path(people[0],{x:3,y:7}),people.map(u=>[u.hp,u.ap,u.x,u.y])])"),baseline);
+  const baseline = run(
+    "JSON.stringify([plan(people[3],people[7]),edges(people[5]),path(people[0],{x:3,y:7}),people.map(u=>[u.hp,u.ap,u.x,u.y])])",
+  );
+  for (let quarter = 0; quarter < 4; quarter++) {
+    run("viewTurn=" + quarter);
+    assert.ok(
+      run(
+        "(()=>{for(let x=0;x<size;x++)for(let y=0;y<size;y++){const f=groundWorld(...groundPos({x,y}));if(f.x!==x||f.y!==y)return false;}return true;})()",
+      ),
+    );
+    assert.equal(
+      run(
+        "JSON.stringify([plan(people[3],people[7]),edges(people[5]),path(people[0],{x:3,y:7}),people.map(u=>[u.hp,u.ap,u.x,u.y])])",
+      ),
+      baseline,
+    );
     assert.ok(run("pier.ladders.every(([x,y,i,j])=>canStep({x,y},{x:i,y:j}))"));
   }
 });
 
 test("Dachbrüstungen schützen nur von außen und lassen die Leitern frei", () => {
-  for (const stage of [0,1,2]) {
-    const g=campaignMatch(stage);
-    assert.ok(g(`pier.rails.length>=10&&pier.rails.every(([x,y,dx,dy])=>{
-      const f={x,y};
+  for (const stage of [0, 1, 2]) {
+    const g = campaignMatch(stage);
+    assert.ok(
+      g(`pier.rails.length>=10&&pier.rails.every(([x,y,dx,dy])=>{
+      const f=roofs.get(x*size+y);
       return high(f)&&!high({x:x+dx,y:y+dy})&&
         cover({x:x+dx*3,y:y+dy*3},f)===22&&
         !pier.ladders.some(([a,b,i,j])=>a===x&&b===y&&i===x+dx&&j===y+dy);
-    })`));
-    assert.ok(g(`[...roofs.values()].some(({x,y})=>[0,1,2].every(i=>high({x:x+i,y})&&high({x:x+i,y:y+1})))`));
+    })`),
+    );
+    assert.ok(
+      g(
+        `[...roofs.values()].some(({x,y})=>[0,1,2].every(i=>high({x:x+i,y,deck:true})&&high({x:x+i,y:y+1,deck:true})))`,
+      ),
+    );
   }
+});
+
+test("Alle Häuser haben getrennt erreichbare Innenräume und Dächer", () => {
+  for (const stage of [0, 1, 2]) {
+    const g = campaignMatch(stage);
+    for (const result of g(`pier.buildings.map(r=>{
+      const a=people[0],x=r.x,y=r.y,inside=path(a,{x,y}),outside=path(a,{x,y,deck:true});
+      return [r.title,inside?.some((p,j)=>partition(inside[j-1]||a,p)?.door),outside?.some(p=>p.deck),outside?.at(-1)?.deck];
+    })`))
+      assert.ok(result.slice(1).every(Boolean), JSON.stringify(result));
+  }
+});
+test("RELAY: Fenster erlauben Schüsse, Türen erlauben Bewegung, kein Hack durch die Wand", () => {
+  const g = campaignMatch(1);
+  assert.ok(
+    g(`!canStep({x:15,y:9},{x:16,y:9})&&canStep({x:15,y:11},{x:16,y:11})`),
+  );
+  assert.ok(
+    g(
+      `!lineBlocked({x:15,y:9},{x:16,y:9})&&lineBlocked({x:15,y:8},{x:16,y:8})`,
+    ),
+  );
+  assert.ok(
+    g(
+      `const user=people[0];Object.assign(user,{x:15,y:9});!interactable(user)`,
+    ),
+  );
+  assert.ok(
+    g(`Object.assign(user,consoleTile);interactable(user)===consoleTile`),
+  );
+  assert.ok(
+    g(
+      `const deck={...consoleTile,deck:true};!sameTile(user,deck)&&high(deck)&&!high(user)&&lineBlocked(user,deck)&&!blast(deck,"frag").damage.has(user)`,
+    ),
+  );
+  assert.ok(g(`!blocked(user.x,user.y,true)&&blocked(user.x,user.y,false)`));
+});
+test("Straßenfahrzeuge sind auf ihrer ganzen Grundfläche Hindernisse und werden zu Wracks", () => {
+  const g = campaignMatch(1);
+  assert.ok(
+    g(
+      `const van=propAt(8,1);van.t===7&&propAt(9,4)===van&&blocked(9,4)&&cover({x:8,y:2},{x:10,y:2})===40`,
+    ),
+  );
+  assert.ok(
+    g(
+      `destroy({}, {x:10,y:2},"frag");const damaged=!van.wreck&&van.damage===1;destroy({}, {x:10,y:2},"frag");damaged&&van.wreck&&cover({x:8,y:2},{x:10,y:2})===22`,
+    ),
+  );
+});
+test("Explosionen öffnen Fenster, ein Neustart stellt die Scheibe wieder her", () => {
+  const g = campaignMatch(1);
+  assert.ok(
+    g(`const a={x:15,y:9},b={x:16,y:9};!canStep(a,b)&&!lineBlocked(a,b)`),
+  );
+  assert.ok(g(`destroy({},a,"frag");canStep(a,b)&&!cover(a,b)`));
+  assert.ok(g(`reset();!canStep(a,b)&&cover(a,b)===22`));
 });
