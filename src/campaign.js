@@ -62,7 +62,7 @@ function resumeGame(text) {
   try {
     const data = JSON.parse(text);
     if (
-      data?.format !== 1 ||
+      ![1, 2].includes(data?.format) ||
       ![0, 1, 2].includes(data.stage) ||
       !Array.isArray(data.squad) ||
       data.squad.length !== 4
@@ -77,7 +77,7 @@ function resumeGame(text) {
         a.life < 1 ||
         a.life > 30 ||
         !Array.isArray(a.perks) ||
-        a.perks.length !== data.stage ||
+        a.perks.length !== data.stage + (data.format === 2 ? 1 : 0) ||
         new Set(a.perks).size !== a.perks.length ||
         !a.perks.every(
           (n) => Number.isInteger(n) && poolFor(a).includes(Math.floor(n / 3)),
@@ -118,7 +118,7 @@ function resumeGame(text) {
         throw Error();
     }
     run = {
-      format: 1,
+      format: data.format,
       assist: data.assist === true,
       stage: data.stage,
       squad,
@@ -159,20 +159,36 @@ function storageControls(host) {
     if (f) resumeGame(f.size < 50000 ? await f.text() : "");
   };
 }
-function beginRun(roster, assist = false) {
+function offerPerks(a) {
+  return poolFor(a).map((k) => {
+    const candidates = [3 * k, 3 * k + 1, 3 * k + 2].filter(
+      (id) => !a.perks?.includes(id),
+    );
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  });
+}
+function beginRun(
+  roster,
+  assist = false,
+  picks = roster.map((a) => offerPerks(a)[0]),
+) {
   run = {
-    format: 1,
+    format: 2,
     assist,
     stage: 0,
     van: false,
-    squad: roster.map((a) => ({ ...a, life: a.hp, perks: [] })),
+    squad: roster.map((a, i) => {
+      const agent = { ...a, perks: [picks[i]] };
+      agent.life = a.hp + (bonuses(agent).hp || 0);
+      return agent;
+    }),
   };
   launchMission();
 }
 function launchMission() {
   deploy(run.squad, false, true);
   checkpoint();
-  tip(missions[run.stage][1], 4200);
+  incomingCall(run.stage);
 }
 function initMission() {
   hacked = false;
@@ -252,12 +268,7 @@ function finishMission(win) {
   run.offers = team.map((a, i) => {
     const u = people[i];
     a.life = u.hp ? Math.ceil((u.hp + u.maxHp) / 2) : Math.ceil(u.maxHp / 4);
-    return poolFor(a).map((k) => {
-      const candidates = [3 * k, 3 * k + 1, 3 * k + 2].filter(
-        (idx) => !a.perks.includes(idx),
-      );
-      return candidates[Math.floor(Math.random() * candidates.length)];
-    });
+    return offerPerks(a);
   });
   checkpoint();
   showVan();
@@ -320,7 +331,13 @@ function showVan() {
       a.perks.push(run.picks[i]);
       a.life += (bonuses(a).hp || 0) - hp;
     });
-    run = { format: 1, assist: run.assist, stage: n, van: false, squad: team };
+    run = {
+      format: run.format,
+      assist: run.assist,
+      stage: n,
+      van: false,
+      squad: team,
+    };
     dlg.oncancel = null;
     launchMission();
   };

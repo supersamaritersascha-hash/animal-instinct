@@ -638,3 +638,16 @@ test("Kamera: alle vier Projektionen sind invertierbar und verändern keine Kamp
     assert.ok(run("pier.ladders.every(([x,y,i,j])=>canStep({x,y},{x:i,y:j}))"));
   }
 });
+
+test("Dachbrüstungen schützen nur von außen und lassen die Leitern frei", () => {
+  for (const stage of [0,1,2]) {
+    const g=campaignMatch(stage);
+    assert.ok(g(`pier.rails.length>=10&&pier.rails.every(([x,y,dx,dy])=>{
+      const f={x,y};
+      return high(f)&&!high({x:x+dx,y:y+dy})&&
+        cover({x:x+dx*3,y:y+dy*3},f)===22&&
+        !pier.ladders.some(([a,b,i,j])=>a===x&&b===y&&i===x+dx&&j===y+dy);
+    })`));
+    assert.ok(g(`[...roofs.values()].some(({x,y})=>[0,1,2].every(i=>high({x:x+i,y})&&high({x:x+i,y:y+1})))`));
+  }
+});

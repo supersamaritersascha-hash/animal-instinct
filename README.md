@@ -58,6 +58,7 @@ Zum Testen mit Rocco das Wiesel per Enterhaken heranziehen und danach mit dem Sc
 
 ## Versionen
 
+- v0.5.4 führt je einen Startperk pro Agent, drei Funksprüche von Mr. Pibbles und größere Dächer mit gerichteter Halbdeckung ein. Ältere Spielstände behalten ihre bisherigen Perks.
 - v0.5.3 ergänzt vier Kamerawinkel (A/D oder Drehpfeile), bei unverändertem taktischem Spielfeld. Während einer Aktion ist die Drehung gesperrt.
 - v0.5.2 bündelt Levelaufstiege, 78 Perks, drei Einsätze, Kontrollpunkte und den ersten Bosskampf.
 

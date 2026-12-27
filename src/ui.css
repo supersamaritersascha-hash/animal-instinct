@@ -1269,3 +1269,60 @@ dialog:has(#van){width:min(1110px,96vw);max-width:96vw;padding:16px;max-height:9
 @media(max-width:850px){.dash canvas{display:none}}
 #storage button:disabled,#travel:disabled{opacity:.55}
 #goal:before{content:"◎ ";color:#ffc851}
+
+/* Recruitment and encrypted mission calls */
+#brief:has(.starters) .briefLine {margin:6px 0 9px}
+#brief:has(.starters) .mug {height:clamp(90px,13vh,145px)}
+#brief:has(.starters) .mug b {font-size:29px}
+#brief:has(.starters) .item canvas {width:48px}
+#brief:has(.starters) .trait {padding-block:5px;font-size:13px}
+#brief:has(.starters) .stats {margin:1px 0 4px}
+#brief:has(.starters) .role {margin-top:3px}
+#recruits article {position:relative}
+#recruits .keep {position:absolute;top:34px;left:8px;margin:0;padding:4px 7px;font:14px hud;background:#06121deb}
+.starters {display:grid;gap:4px;padding:6px;border-top:1px solid #335068;background:#081626}
+#recruits .starters button {margin:0;padding:5px 7px;text-align:left;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;line-height:1.05;min-height:53px;white-space:normal}
+.starters small {margin-left:auto;font:12px hud;color:#a6c1d9}
+.starters span {width:100%;font:12px/1.18 Arial;color:#c6d6e4}
+.starters [aria-pressed=true] b:before {content:"✓ "}
+#brief #campaign:disabled {background:#23354c;color:#b8cce1;opacity:1}
+dialog:has(#comms) {width:min(820px,95vw);max-height:94dvh;padding:0;border-top-color:var(--cyan);background:linear-gradient(130deg,#102c3b,#06101e 68%)}
+#comms {max-height:none;overflow:visible;padding:clamp(14px,2.1vw,26px)}
+.channel,.comActions {display:flex;justify-content:space-between;align-items:center;gap:8px}
+.channel {font:15px hud;letter-spacing:1.5px;color:#94abc0;border-bottom:1px solid #345065;padding-bottom:13px}
+.channel span,.assignment small {color:var(--cyan)}
+.connection {display:grid;grid-template-columns:32% auto;gap:22px;margin:20px 0;align-items:start}
+.caller {position:relative;overflow:hidden;border:1px solid #48718a}
+.caller img {width:100%;display:block;aspect-ratio:1}
+.caller:after {content:"";position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 3px,#010c202b 3px 4px);pointer-events:none}
+.caller b {position:absolute;bottom:0;left:0;right:0;padding:22px 12px 8px;font:26px slash;text-transform:uppercase;background:linear-gradient(transparent,#030915)}
+.transcript h2 {margin:0 0 9px;font:36px/1 slash;text-transform:uppercase;color:var(--acid)}
+#chat {min-height:215px}
+#chat p {font:16px/1.4 Arial;background:#132b41;border-left:3px solid #38d7d0;color:#e3edf8;padding:8px 12px;margin:7px 0}
+#comms:has(#fast:not([hidden])) #chat p:last-child:after {content:"▌";color:var(--cyan)}
+.assignment {font:18px/1.3 hud;background:#152334;padding:12px 15px;border:1px solid #324963}
+.assignment small {display:block;letter-spacing:1px;font:14px hud;margin-bottom:3px}
+.comActions {margin-top:14px}
+.comActions button {width:auto;font:18px hud}
+#accept {margin-left:auto;font:20px slash;background:var(--acid);color:#071322;text-transform:uppercase}
+@media(min-width:801px) and (max-height:830px){
+ dialog:has(.starters) {padding:12px 16px}
+ #brief:has(.starters) h2 {font-size:32px}
+ #brief:has(.starters) .briefLine {font-size:13px;margin:4px 0}
+ #brief:has(.starters) .briefFoot {padding-top:5px}
+ #brief:has(.starters) .trial {margin:4px 0}
+ #brief:has(.starters) #storage {margin-top:2px}
+}
+@media(max-width:600px){
+ .connection{display:block;margin:10px 0}
+ .caller{width:128px;margin:auto}
+ .caller b{font-size:18px;padding:14px 6px 4px}
+ .transcript h2{text-align:center;font-size:26px;margin:10px 0}
+ #chat p{font-size:14px}
+ .channel{font-size:12px;letter-spacing:.5px}
+ .comActions button,#accept{font-size:15px;padding:8px}
+ #recruits .keep{font-size:12px;top:30px}
+ #recruits .starters button{font-size:15px}
+ #brief .mug small{font-size:12px}
+ #recruits .starters small{margin-left:0}
+}

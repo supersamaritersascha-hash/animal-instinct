@@ -70,6 +70,7 @@ function deploy(roster, free = false, campaign = false) {
   team = roster;
   Object.assign(
     pier,
+    { rails: [] },
     team ? [terminal, neonMap, glassMap][run?.stage || 0] : classicMap,
   );
   names.splice(0, 4, ...(team ? team.map((a) => a.name) : classicNames));
@@ -87,13 +88,20 @@ function deploy(roster, free = false, campaign = false) {
 }
 function openDraft(initial = false, inspect = false) {
   let roster = inspect ? team : recruit();
+  const choices = new WeakMap();
+  function updateStart() {
+    const count = roster.filter((a) => choices.get(a)?.pick != null).length;
+    $("campaign").disabled = count !== 4;
+    $("campaign").textContent =
+      count === 4 ? "Kampagne starten →" : "Startperks · " + count + " / 4";
+  }
   const locked = [false, false, false, false];
   dlg.innerHTML = `<div id="brief">
     <div class="briefTop"><div><small>ANIMAL INSTINCT &nbsp; / &nbsp; GREEN VENOM</small>
     <h2>${inspect ? "Dein Einsatzteam" : "Rekrutierung"}</h2></div>
     <div class="briefMap"><em>3 MISSIONEN</em> &nbsp; / &nbsp; 2 AUFSTIEGE</div>
     ${initial ? "" : '<button id="leaveDraft" aria-label="Zurück">✕</button>'}</div>
-    <div class="briefLine">${inspect && run ? "Stufe " + (run.stage + 1) + " · " + 100 * run.stage + " EP · " + missions[run.stage][1] : "Nachtschicht → Neon Alley → The Greenhouse. Stelle dein Team zusammen und jage den Sub-Agenten Mantis."}</div>
+    <div class="briefLine">${inspect && run ? "Stufe " + (run.stage + 1) + " · " + 100 * run.stage + " EP · " + missions[run.stage][1] : "Wähle für die Kampagne pro Agent einen Startperk aus Spezies, Primärwaffe oder Zusatzgerät. Fixierte Agenten behalten ihre Wahl."}</div>
     <div id="recruits"></div>
     <div class="briefLine"><em>${inspect && run ? "AUFTRAG" : "NACHTSCHICHT"}</em> &nbsp; ${inspect && run ? "Z zeigt das Ziel. X öffnet Vorräte oder hackt das Terminal auf dem eigenen oder einem direkt angrenzenden Feld. Der Spielstand enthält den Missionsbeginn." : "Schalte sechs Wachen aus. Nähe, Beschuss oder Markierung alarmieren die Reserve vorzeitig. X öffnet Vorräte für 1 AP."}</div>
     <div class="briefFoot">
@@ -130,11 +138,44 @@ function openDraft(initial = false, inspect = false) {
           locked[i] = !locked[i];
           paint();
         };
+        keep.className = "keep";
         card.append(keep);
+        if (!choices.has(a)) choices.set(a, { ids: offerPerks(a), pick: null });
+        const choice = choices.get(a);
+        const box = document.createElement("div");
+        box.className = "starters";
+        box.setAttribute("role", "group");
+        box.setAttribute("aria-label", "Startperk für " + a.name);
+        choice.ids.forEach((id, j) => {
+          const b = document.createElement("button");
+          const source = [a.animal, weapons[a.w], extras[a.kit][0]][j];
+          b.dataset.starter = id;
+          b.setAttribute("aria-pressed", choice.pick === id);
+          b.innerHTML =
+            "<b>" +
+            perkName(id) +
+            "</b><small>" +
+            source +
+            "</small><span>" +
+            skills[Math.floor(id / 3)][id % 3][1] +
+            "</span>";
+          b.onclick = () => {
+            choice.pick = id;
+            for (const other of box.children)
+              other.setAttribute("aria-pressed", other === b);
+            updateStart();
+            sfx(640, 0.1);
+          };
+          box.append(b);
+        });
+        card.append(box);
       }
       $("recruits").append(card);
     });
-    if (!inspect) $("roll").disabled = locked.every(Boolean);
+    if (!inspect) {
+      $("roll").disabled = locked.every(Boolean);
+      updateStart();
+    }
   }
   paint();
   dlg.oncancel = initial ? (e) => e.preventDefault() : null;
@@ -174,7 +215,12 @@ function openDraft(initial = false, inspect = false) {
         '<label class="trial"><input type="checkbox" id="assist"> Probelauf · 3 AP pro Runde und 3 Schildpunkte in Runde 1</label>',
       );
     storageControls($("brief"));
-    $("campaign").onclick = () => beginRun(roster, $("assist").checked);
+    $("campaign").onclick = () =>
+      beginRun(
+        roster,
+        $("assist").checked,
+        roster.map((a) => choices.get(a).pick),
+      );
     if (readSave())
       $("saveNote").textContent =
         "Eine neue Kampagne ersetzt den gespeicherten Kontrollpunkt.";
@@ -188,6 +234,7 @@ function openDraft(initial = false, inspect = false) {
     }
   }
   dlg.onclose = () => {
+    if (dlg.open) return;
     dlg.oncancel = null;
     dlg.onclose = null;
   };

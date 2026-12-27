@@ -56,8 +56,8 @@ with sync_playwright() as pw:
     p.mouse.click(candidate["x"],candidate["y"])
     p.wait_for_function("!motion")
     assert p.evaluate("([x,y])=>people[selected].x===x&&people[selected].y===y",[candidate["tx"],candidate["ty"]])
-    # Check all campaign maps. 
-    p.evaluate("beginRun(recruit(),true)")
+    # Check all campaign maps.
+    p.evaluate("beginRun(recruit(),true);$('accept').click()")
     for stage in range(3):
         if stage: p.evaluate(f"run.stage={stage};deploy(team,false,true)")
         p.keyboard.press("d")

@@ -1,4 +1,5 @@
-const roofs = new Map();
+const roofs = new Map(),
+  roofEdges = new Map();
 let size = 12,
   viewTurn = 0;
 // Only the projection rotates: all rules and saved games use world coordinates.
@@ -65,6 +66,7 @@ function projectProp(o) {
 const propDepth = (o) => (viewTurn % 2 ? o.w : o.d);
 function rebuildRoofs() {
   roofs.clear();
+  roofEdges.clear();
   size = pier.size || 12;
   for (const [x, y, t, w = 1, d = 1] of pier.cargo) {
     if (
@@ -74,6 +76,12 @@ function rebuildRoofs() {
       continue;
     for (let a = x; a < x + w; a++)
       for (let b = y; b < y + d; b++) roofs.set(a * size + b, { x: a, y: b });
+  }
+  for (const [x, y, dx, dy] of pier.rails || []) {
+    const key = x * size + y;
+    if (!roofs.has(key)) continue;
+    if (!roofEdges.has(key)) roofEdges.set(key, []);
+    roofEdges.get(key).push({ dx, dy, value: 22 });
   }
 }
 rebuildRoofs();

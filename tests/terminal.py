@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     p.goto(Path("dist/index.html").resolve().as_uri())
     p.set_default_timeout(12000)
     first = p.locator("#recruits article").first
-    first.locator("button").click()
+    first.locator(".keep").click()
     label = first.inner_text()
     p.click("#roll")
     assert first.inner_text() == label

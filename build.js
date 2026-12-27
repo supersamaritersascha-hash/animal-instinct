@@ -5,6 +5,7 @@ const read = (p) => readFileSync(p, "utf8");
 const json = (p) =>
   JSON.stringify(JSON.parse(read(p))).replaceAll("<", "\\u003c");
 const assets = {
+  pibbles: "characters/pibbles.webp",
   sky: "environment/harbor.png",
   face: "characters/torso.png",
   rear: "characters/rear.png",
@@ -36,6 +37,7 @@ const parts = [
   "draft",
   "perks",
   "campaign",
+  "comms",
   "mantis",
   "districts",
   "main",

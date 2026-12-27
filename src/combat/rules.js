@@ -10,7 +10,8 @@ function propAt(x, y) {
 }
 // Geometric cover is directional. The HUD, AI and hit preview use the same edges.
 function edges(b) {
-  if (high(b) || !Number.isInteger(b.x) || !Number.isInteger(b.y)) return [];
+  if (!Number.isInteger(b.x) || !Number.isInteger(b.y)) return [];
+  if (high(b)) return roofEdges.get(b.x * size + b.y) || [];
   const out = [];
   for (const [dx, dy] of [
     [1, 0],

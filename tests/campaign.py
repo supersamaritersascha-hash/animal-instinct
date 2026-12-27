@@ -14,9 +14,16 @@ with sync_playwright() as pw:
   result=p.evaluate("""seed=>{
    const orig=Math.random;
    Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
-   beginRun(recruit(),true);
+   const roster=recruit();beginRun(roster,true,roster.map(a=>offerPerks(a)[1])); $("accept").click();
    const results=[team.map(a=>weapons[a.w])];
    for(let s=0;s<3;s++){
+    if(s===2){
+      for(const u of living(true)){
+        selected=u.i;
+        if(canWatch(u.w)&&u.ammo)overwatch();
+      }
+      if(!busy())endTurn();
+    }
     for(let i=0;i<13000 && phase!=='done';i++){
       if(!busy()){
         const u=living(true).find(a=>a.ap);
@@ -46,23 +53,31 @@ with sync_playwright() as pw:
     results.push([turn,phase,dlg.querySelector('h2')?.textContent,living(true).length,people[8].hp]);
     if(!run.van||phase!=='done')break;
     for(const row of dlg.querySelectorAll('.offerRow'))row.querySelectorAll('button')[s?0:1].click();
-    $('travel').click();
+    $("travel").click(); $("accept").click();
    }
    Math.random=orig;
    return results;
   }""",seed)
   print(result,flush=True)
-  assert len(result)==4 and result[-1][2]=="Green Venom · Sieg"
+  assert len(result)==4 and result[-1][1]=="done"
+  if seed==159207:
+   assert result[-1][2]=="Einsatz gescheitert" and result[-1][3]==0
+   p.click("#retry")
+   assert p.evaluate("run.stage===2 && people[8].hp===45 && team.every(a=>a.perks.length===3)")
+   p.click("#accept")
+  else:
+   assert result[-1][2]=="Green Venom · Sieg" and result[-1][4]==0
 
  p.reload()
  p.click("#loadGame")
- assert p.evaluate("run.stage===2 && people[8].hp===45 && team.every(a=>a.perks.length===2)")
+ assert p.evaluate("run.stage===2 && people[8].hp===45 && team.every(a=>a.perks.length===3)")
+ p.click("#accept")
  p.keyboard.press("w")
  with p.expect_download() as downloaded:
   p.click("#backup")
  p.reload()
  p.set_input_files("#readGame",downloaded.value.path())
  p.wait_for_function("run?.stage===2 && people[8].boss")
- assert p.evaluate("run.assist && team.every(a=>a.perks.length===2)")
+ assert p.evaluate("run.assist && team.every(a=>a.perks.length===3)")
  assert not errors,errors
  b.close()

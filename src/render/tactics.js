@@ -1,5 +1,5 @@
 function drawTerrain() {
-  for (const o of props) {
+  for (const o of [...props].sort((a, b) => a.z - b.z)) {
     if (high(o) && o.t <= 2) {
       c.save();
       if (groundView) c.globalAlpha = 0.16;
@@ -61,6 +61,23 @@ function drawTerrain() {
         b + 6,
       );
       line(yellow, 3, a - 8, b + 2, a, b - 4, a + 8, b + 2);
+    }
+  if (!groundView)
+    for (const [x, y, dx, dy] of pier.rails || []) {
+      const [a, b] = pos({ x, y }),
+        [u, v] = viewDelta(dx, dy);
+      const h = u - v,
+        k = u + v;
+      c.save();
+      c.translate(a + h * 27, b + k * 12);
+      c.transform(h, (-k * 3) / 7, 0, 1, 0, 0);
+      rect(ink, -24, -21, 48, 22);
+      rect("#45617a", -22, -19, 44, 17);
+      rect("#182e45", -19, -15, 38, 10);
+      for (let i = -16; i <= 16; i += 8) rect("#364d63", i, -14, 3, 8);
+      rect("#91acba", -23, -20, 46, 3);
+      for (let i = -20; i < 20; i += 12) rect(yellow, i, -20, 6, 3);
+      c.restore();
     }
   for (const f of fires) {
     const [x, y] = pos(f);
