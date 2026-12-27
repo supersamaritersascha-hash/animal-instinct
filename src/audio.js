@@ -80,7 +80,7 @@ function mixAudio() {
     t,
     0.055,
   );
-  effectsGain.gain.setTargetAtTime(noise ? 1 : 0, t, 0.008);
+  effectsGain.gain.value = noise ? 1 : 0;
 }
 document.addEventListener("visibilitychange", mixAudio);
 async function startMusic() {
