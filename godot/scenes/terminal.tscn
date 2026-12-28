@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/board.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="2"]
@@ -6,6 +6,7 @@
 
 [ext_resource type="Script" path="res://scripts/weather.gd" id="4"]
 
+[ext_resource type="Script" path="res://scripts/battle_overlay.gd" id="5"]
 [node name="Terminal" type="Node"]
 [node name="Backdrop" type="CanvasLayer" parent="."]
 layer = -1
@@ -30,6 +31,9 @@ color = Color(0.009,0.022,0.048,0.31)
 script = ExtResource("1")
 [node name="Props" type="Node2D" parent="Board"]
 [node name="Actors" type="Node2D" parent="Board"]
+[node name="Overlay" type="Node2D" parent="Board"]
+z_index = 2100
+script = ExtResource("5")
 [node name="Camera2D" type="Camera2D" parent="Board"]
 position = Vector2(0,-45)
 [node name="Weather" type="CanvasLayer" parent="."]

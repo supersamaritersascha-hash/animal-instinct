@@ -1,62 +1,38 @@
-# Animal Instinct – Godot-Visual Port 02
+# Animal Instinct – Tactical Port 03
 
-Diese Version läuft in **Godot 4.8 Standard**, mit GDScript und dem Compatibility-Renderer. Sie ist eine parallele Entwicklung auf dem Branch `godot-port`. Die HTML-Version 0.8.1 bleibt im bestehenden Hauptbranch; keine Kampagnendaten werden verändert.
+Native Godot 4.8 (GDScript, Compatibility). Paralleler Branch `godot-port`; die HTML-Version 0.8.1 bleibt im Hauptbranch. Der Windows-Export benötigt keine Godot-Installation.
 
-## Ausprobieren
+## Spielbarer Stand
 
-- Windows: Das exportierte Spiel (Animal_Instinct.exe) starten; Godot muss nicht installiert sein.
-- Quellprojekt: `godot/project.godot` in Godot 4.8 importieren, mit F5 starten.
-- Web: `godot/build/web/index.html` über einen HTTP-Server bereitstellen (WebGL2 nötig).
+Terminal Ost / Nachtschicht: vier Agenten, sechs Gegner, echte Bewegungs- und Kampf-AP, diagonale Bewegung, Höhenebenen/Leitern, Innenräume, Sicht/Nebel, Deckung, Waffen, Nachladen, Feuerreaktionen, Granaten, Status, Spezialausrüstung, Gegnerphase und Sieg/Niederlage. Die Gegnerlogik bildet Flug, Giftstachel, Chitinpanzer/Ansturm und Netzwerfer ab. Originalgrafik und Waffenposen, mit gebackenen Original-Animationsbildern für Laufen, Zielen, Angriffe, Nachladen und Klettern. Die native Welt zeichnet alle Elemente einzeln; keine Browser-Laufzeit. Die vorhandenen Audio-Dateien stammen aus dem Originalprojekt.
 
-### Steuerung
+**Noch nicht vollständig auf Stand 0.8.1:** die weiteren Karten und Kampagne (inkl. Mantis und Käferwachen), freie Rekrutierung und Wahl von Bewaffnung/Ausrüstung, Perk-Entwicklung, Speicherstände sowie alle genauen Sonderregeln, Varianten und KI-Details. Diese Fassung ist ein spielbarer nativer Zwischenstand, kein vollständiger Ersatz der HTML-Version. Ein visueller Windows-Spieltest steht aus.
 
-| Kontrolle | Funktion |
-| --- | --- |
-| 1–4 / Teamleiste / Mausklick auf Figur | Agent wählen |
-| Gegner anklicken | Gegner ansehen, ohne die eigene Figur abzuwählen |
-| Maus über Feld | Kürzesten freien Bodenweg anzeigen |
-| Linksklick auf freies Feld | Weg mit Schrittablauf gehen |
-| Linksklick auf Hindernis | Keine Aktion |
-| A / D | Ansicht jeweils 90° drehen; unveränderte Weltkoordinaten |
-| Mausrad / + und − | Zoomen |
-| Rechte/Mittlere Maustaste ziehen | Kamera verschieben |
-| F / Fokus | Gewählten Agenten vergrößern |
-| Home / Übersicht | Gesamtkarte einpassen |
-| R / Reset | Testzustand wiederherstellen |
+## Steuerung (an 0.8.1 orientiert)
 
-## Was bereits übertragen wurde?
+- Linksklick: auswählen, laufen; Gegner/Ziel erfassen und durch zweiten Klick oder Leertaste bestätigen. Linkstaste ziehen: Kamera verschieben.
+- Rechtsklick oder I: Gegnerprofil. A/D: Ansicht drehen, C: Übersicht, Mausrad: Zoom, H: Ebene.
+- 1–4: Agenten, W: Team, G: Raster, V: Sicht, M: Musik.
+- F/S: Splitter-/Rauchgranate, Q: Ausrüstung, N: Nachladen, O: Feuerschutz, U: Unterdrücken, B: Tür aufbrechen, J: Hilfe.
+- E: Zug beenden, Z: Ziel, R: neu starten, Esc: abbrechen.
 
-Die 20×20-Karte des Terminal Ost mit allen originalen Startpositionen, Eigenschaftsdaten der Hindernisse und Gebäuden, vier tierischen Agenten, sechs sichtbaren Insekten, bisherigen Front- und Rückseiten-Sprites, den vollständigen aus dem HTML-Renderer gebackenen Originalposen inkl. Waffen, zwölf Lauf- und vier Standbildern für jede Front-/Rückrichtung sowie der isometrischen Darstellung. Trennung von Kartenkoordinaten und Ansicht, Bodenwegfindung und Kollision mit Figuren und Kulisse funktionieren bereits. Die Kamera kann vier Ansichten darstellen.
+Beim normalen Laufen und Stehen wird die Frontpose entsprechend der horizontalen Bildschirmrichtung gespiegelt. Beim Zielen und Angriffen in die Tiefe wird die Rückansicht benutzt. Klettern verwendet die Rückseitenanimation.
 
-Noch **nicht** übertragen: Höhenebenen/Leitern und Innenräume, kampfbezogene Aktionspunkte, Waffen, Gegnerphase, Sichtlinien/Nebel, Perks, Kampagne, Angriffs-/Nachlade-/Kletteranimationen im Gameplay, Spezialfähigkeiten und Audio. Das ist eine Technikbasis und kein Ersatz für die volle HTML-Version. In diesem Meilenstein gibt es absichtlich freie Bodenbewegung und keine Gegneraktionen. Taktische Tests sind noch keine Tests der alten Kampfregeln.
+## Struktur, Ausprobieren und Tests
 
-## Struktur
+- `scripts/battle_model.gd`: native Spielregeln und Zustand; `grid_model.gd`: ursprüngliche Karten- und Visualtestbasis.
+- `scripts/board.gd`: Eingabe, Kamera, Angriffsablauf und Gegnerzüge.
+- `scripts/actor.gd`, `prop.gd`, `battle_overlay.gd`, `hud.gd`: Darstellung und UI.
+- `tools/bake_visuals.cjs`: reproduziert die Originalgrafiken aus der HTML-Renderlogik beim Build, nicht zur Laufzeit. `--gameplay-only` erzeugt die neuen Angriffs-/Innenraum-Atlanten.
+- Quellprojekt: `godot/project.godot` in Godot 4.8 Standard öffnen, F5.
+- Export: Windows-EXE direkt starten. Web benötigt WebGL2 und HTTP-Server.
 
-- `scenes/terminal.tscn`: Spielwelt, Kamera, UI und Hintergrund.
-- `scenes/actor.tscn`, `scenes/prop.tscn`: separate wiederverwendbare Szenen.
-- `scripts/grid_model.gd`: unveränderliche Karte, Weltzustand, Wegfindung und Bewegungsvalidierung.
-- `scripts/iso.gd`: Projektion und Umkehrung, unabhängig vom Zustand.
-- `scripts/board.gd`: Scene-Controller, Navigation und Maus-/Tastaturinteraktion.
-- `scripts/actor.gd`, `scripts/prop.gd`: rein visuelle Darstellung mit tiefenabhängiger Reihenfolge.
-- `scripts/visual_assets.gd`: lädt die verlustfreien Originalgrafiken aus dem Atlas-Manifest.
-- `tools/bake_visuals.cjs`: reproduziert die 256 vollständigen Stand-/Laufframes mit Waffen und alle vier Hafenansichten aus den bestehenden HTML-Renderfunktionen (Canvas); Godot rendert sie als einzelne 2D-Elemente. Keine Browser-Laufzeit im nativen Spiel.
-- `scripts/weather.gd`: native dezente Regen-/Wasseranimation.
-- `scripts/hud.gd`: UI und Auswahl.
-- `assets/maps/terminal.json`: Kopie der Ausgangskarte aus HTML 0.8.1; `tools/prepare_assets.py` reproduziert alle übernommenen visuellen Assets (Python/Pillow).
-- `tests/smoke.gd`: automatisierte Godot-Tests zu Karte, Wege, vier Ansichten, laufender Szene, Auswahl, Animation und Neustart.
-
-## Cloud-Tests und Exporte
-
-Vom Repository-Root aus:
 ```sh
 godot --headless --path godot --editor --import --quit
 godot --headless --path godot --script res://tests/smoke.gd
+godot --headless --path godot --script res://tests/battle_smoke.gd
 mkdir -p godot/build/web godot/build/windows
 godot --headless --path godot --export-release Web build/web/index.html
 godot --headless --path godot --export-release "Windows Desktop" build/windows/Animal_Instinct.exe
 ```
-Für Exporte müssen die passenden 4.8-Exportvorlagen vorliegen. Build-Verzeichnisse und Godots lokale Caches bleiben außerhalb von Git.
-
-Die Visual-Port-02-Grafik übernimmt tatsächlich die Canvas-Funktionen aus 0.8.1 für Boden, Props, Fassaden, Dächer, Geländer und Leitern. Die generierten verlustfreien Texturen und JSON-Manifest liegen im Projekt, sodass kein Node-Setup zum Ausprobieren erforderlich ist. Die asset-Erzeugung nutzt Node mit `@napi-rs/canvas` und Python/Pillow.
-
-Nächster sinnvoller Schritt: Höhenebenen, Leitern, Türen, Innenräume und eine erste abgesicherte Runde mit echten Bewegungs-AP. Danach erst die Kampfregeln und Speziesfähigkeiten Stück für Stück portieren.
+Die Tests prüfen Projektion, originale Grafikregionen, echte Aktionen, AP-Verbräuche, Zielmarkierung, Nachladen, Feuerschutz, Granate, Gegnerphase und Reset. Für Exporte sind passende Godot-Exportvorlagen nötig.

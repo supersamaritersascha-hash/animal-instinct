@@ -35,3 +35,12 @@ static func prop_frame(index: int, view_turn: int) -> Variant:
 
 static func ground_frame(view_turn: int) -> Dictionary:
 	return manifest().ground[posmod(view_turn,4)]
+
+static func action_frame(kind:int,back:bool,action:String,index:int)->Dictionary:
+	var actions:Dictionary=manifest().actions[kind][1 if back else 0]
+	var frames:Array=actions.get(action,[])
+	if frames.is_empty():return actor_frame(kind,false,false,0)
+	return frames[clampi(index,0,frames.size()-1)]
+
+static func interior_frame(index:int,view_turn:int)->Variant:
+	return manifest().interiors[posmod(view_turn,4)][index]

@@ -83,10 +83,11 @@ function roofDecorFor(o){
    c.restore();
  }
 }
-function bakeProp(index,turnIndex){
- viewTurn=turnIndex;groundView=false;people=[];
+function bakeProp(index,turnIndex,interior=false){
+ viewTurn=turnIndex;groundView=interior;people=[];
  const all=props.concat(pier.buildings||[]);
  const o=all[index];
+ if(interior&&!o.kind&&o.t!==11)return null;
  if(!o.kind&&!onDisplay(o))return null;
  const [a,b]=groundPos({x:o.x+(o.w-1)/2,y:o.y+(o.d-1)/2});
  if(!o.kind)projectProp(o);
@@ -99,7 +100,7 @@ function bakeProp(index,turnIndex){
  c=ctx;
  return {layer,anchorX:padX,anchorY:padY};
 }
-function bakeActor(kind,back,isWalk,frame){
+function bakeActor(kind,back,isWalk,frame,action=""){
  c=ctx;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,target.width,target.height);
  // Render at 2x, using exactly the original composed hands, legs, armour and weapon.
  ctx.setTransform(2,0,0,2,160,230);
@@ -111,6 +112,10 @@ function bakeActor(kind,back,isWalk,frame){
  u.x=9.5;u.y=9.5;
  viewTurn=0;
  motion=isWalk?{u,p:[{x:10,y:10}],walk:frame/12*2*Math.PI,t:0}:null;
+ if(action==="climb")motion={u,p:[{x:10,y:10}],walk:frame/12*2*Math.PI,t:0,climb:true};
+ if(action==="attack"||action==="aim")motion={u,p:[],target:{x:10,y:10},t:action==="aim"?.20:frame/12*.80,angle:back?-.52:.16,primed:action==="aim"};
+ if(action==="reload")motion={u,p:[],t:frame/10*.85,reload:true};
+
  sprite(u);
  motion=null;people=[];
  return target;
@@ -166,34 +171,54 @@ function pack(entries, prefix, maxWidth=1536,maxHeight=1536){
 }
 (async()=>{
  await api.loadSourceArt();
- const manifest={source:"HTML 0.8.1",ground:[],props:[],actors:[],actorScale:2};
- const allProps=[];
+ const extraOnly=process.argv.includes("--gameplay-only");
+ let manifest=extraOnly?JSON.parse(fs.readFileSync(path.join(out,"manifest.json"),"utf8")):{source:"HTML 0.8.1",ground:[],props:[],actors:[],actorScale:2};
+ const allProps=[],inside=[];
  const n=pier.cargo.length+pier.lights.length+pier.buildings.length;
+ manifest.interiors=[];
  for(let dir=0;dir<4;dir++){
   const g=api.bakeGround(dir);
-  const name="ground_"+dir;
-  fs.writeFileSync(path.join(temp,name+".png"),g.toBuffer("image/png"));
-  manifest.ground.push({file:name+".webp",dx:-g.width/2,dy:10-g.height/2,w:g.width,h:g.height});
-  const defs=[];
-  for(let i=0;i<n;i++){
-   const p=api.bakeProp(i,dir);
-   const asset=p?crop(p.layer,p.anchorX,p.anchorY):null;
-   defs.push(asset);allProps.push(asset);
+  if(!extraOnly){
+   const name="ground_"+dir;
+   fs.writeFileSync(path.join(temp,name+".png"),g.toBuffer("image/png"));
+   manifest.ground.push({file:name+".webp",dx:-g.width/2,dy:10-g.height/2,w:g.width,h:g.height});
+   const defs=[];
+   for(let i=0;i<n;i++){const p=api.bakeProp(i,dir);const asset=p?crop(p.layer,p.anchorX,p.anchorY):null;defs.push(asset);allProps.push(asset);}
+   manifest.props.push(defs);
   }
-  manifest.props.push(defs);
+  const cuts=[];
+  for(let i=0;i<n;i++){const p=api.bakeProp(i,dir,true);const asset=p?crop(p.layer,p.anchorX,p.anchorY):null;cuts.push(asset);inside.push(asset);}
+  manifest.interiors.push(cuts);
  }
- console.log("Prop pages:",pack(allProps,"props"));
+ if(!extraOnly)console.log("Prop pages:",pack(allProps,"props"));
+ console.log("Cutaway pages:",pack(inside,"inside"));
+ manifest.actions=[];
  for(let kind=0;kind<8;kind++){
   const frames=[],byDir=[];
-  for(let back=0;back<2;back++){
-   const idle=[],walk=[];
-   for(let j=0;j<4;j++){const f=crop(api.bakeActor(kind,!!back,false,j),160,230);idle.push(f);frames.push(f);}
-   for(let j=0;j<12;j++){const f=crop(api.bakeActor(kind,!!back,true,j),160,230);walk.push(f);frames.push(f);}
-   byDir.push({idle,walk});
+  if(!extraOnly){
+   for(let back=0;back<2;back++){
+    const idle=[],walk=[];
+    for(let j=0;j<4;j++){const f=crop(api.bakeActor(kind,!!back,false,j),160,230);idle.push(f);frames.push(f);}
+    for(let j=0;j<12;j++){const f=crop(api.bakeActor(kind,!!back,true,j),160,230);walk.push(f);frames.push(f);}
+    byDir.push({idle,walk});
+   }
+   pack(frames,"actor_"+kind);manifest.actors.push(byDir);
   }
-  const pages=pack(frames,"actor_"+kind,1400,1400);
-  manifest.actors.push(byDir);
-  console.log("Actor",kind,"pages:",pages);
+  const actions=[],actionFrames=[];
+  for(let back=0;back<2;back++){
+   const row={};
+   for(const [action,n] of [["aim",1],["attack",12],["reload",10],["climb",12]]){
+    // Reload is only meaningful for firearm species, and climbing always shows original back art.
+    if(action==="reload"&&[0,1,5].includes(kind))continue;
+    if(action==="climb"&&back===0)continue;
+    const frames=[];
+    for(let j=0;j<n;j++){const f=crop(api.bakeActor(kind,!!back,false,j,action),160,230);frames.push(f);actionFrames.push(f);}
+    row[action]=frames;
+   }
+   actions.push(row);
+  }
+  pack(actionFrames,"action_"+kind,1536,1536);manifest.actions.push(actions);
+  console.log("Actor action frames",kind,actionFrames.length);
  }
  fs.writeFileSync(path.join(out,"manifest.json"),JSON.stringify(manifest));
  // Compact the atlas with WebP, retaining alpha and exact asset geometry.

@@ -7,6 +7,7 @@ var item: Dictionary
 var map_size = 20
 var view_turn = 0
 var visual: Variant
+var interior=false
 var _pixel_mask: Image
 var _front_transparency = 1.0
 
@@ -23,10 +24,16 @@ func update_projection() -> void:
 	position=Iso.project(cell+(extent-Vector2.ONE)*0.5,map_size,view_turn)
 	var depth=(v.x+v.y-(map_size-1))*Iso.HALF_H+(extent.x+extent.y-2)*Iso.HALF_H*0.5
 	z_index=clampi(roundi(depth)+600,1,2000)
-	visual=Art.prop_frame(int(item.visual_id),view_turn)
-	visible=visual!=null
+	visual=Art.interior_frame(int(item.visual_id),view_turn) if interior else Art.prop_frame(int(item.visual_id),view_turn)
+	if interior and visual==null and int(item.kind)!=11:visual=Art.prop_frame(int(item.visual_id),view_turn)
+	visible=visual!=null and not item.get("destroyed",false)
 	_pixel_mask=null
 	queue_redraw()
+
+func set_interior(open:bool)->void:
+	if open==interior:return
+	interior=open
+	update_projection()
 
 func is_structure() -> bool:
 	return int(item.kind)<=2 or int(item.kind)==20

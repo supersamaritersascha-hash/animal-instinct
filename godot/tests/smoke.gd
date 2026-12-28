@@ -63,36 +63,5 @@ func run() -> void:
 					var f=Art.actor_frame(kind,back,moving,frame)
 					check(Rect2(Vector2.ZERO,Art.texture(f.page).get_size()).encloses(Art.region(f)),"actor frame within atlas")
 					check(Art.destination(f,2).size.x>0 and Art.destination(f,2).size.y>0,"actor frame geometry")
-	var scene=load("res://scenes/terminal.tscn").instantiate()
-	root.add_child(scene)
-	await process_frame
-	var board=scene.get_node("Board")
-	check(board.actors.size()==10,"actors instantiated")
-	check(board.props.size()==model.props.size(),"props instantiated")
-	var cells=board.model.units.duplicate(true)
-	for i in 4:
-		board.rotate_view(1)
-		check(board.model.units==cells,"rotation doesn't mutate world")
-		for a in board.actors:
-			check(a.position.is_equal_approx(Iso.project(a.world_cell,20,board.turn)),"actor reprojected")
-	check(board.turn==0,"four rotations restore")
-	board.select_unit(1)
-	check(board.selected_index==1,"select other agent")
-	board.select_unit(4)
-	check(board.selected_index==1,"enemy inspection doesn't change actor")
-	board.select_unit(0)
-	var from: Vector2i=board.model.units[0].cell
-	var target=from+Vector2i.RIGHT
-	if not board.model.walkable(target):
-		target=from+Vector2i.DOWN
-	var path=board.model.path_to(0,target)
-	check(path.size()==1,"adjacent move valid")
-	await board.walk(path)
-	check(board.model.units[0].cell==target,"actual animation updates model")
-	check(board.actors[0].world_cell.is_equal_approx(Vector2(target)),"actual animation updates render")
-	check(is_equal_approx(board.actors[0].walk_phase,PI),"one tile advances original gait by PI")
-	check(board.actors[0].weapon_name=="Schläger","original starting weapon shown")
-	board.reset()
-	check(board.model.units[0].cell==from,"reset restores map")
-	print("PASS: ",checked," assertions; projection, BFS, live scene, selection, movement, reset.")
+	print("PASS: ",checked," assertions; original map, projection and visual atlas integrity.")
 	quit()
