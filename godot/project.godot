@@ -2,7 +2,7 @@
 config_version=5
 
 [application]
-config/name="Animal Instinct — Godot Tactical Port 03"
+config/name="Animal Instinct — Godot Tactical Port 04"
 run/main_scene="res://scenes/terminal.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 

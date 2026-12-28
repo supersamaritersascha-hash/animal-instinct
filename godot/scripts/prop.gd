@@ -1,4 +1,6 @@
 extends Node2D
+const Depth=preload("res://scripts/depth.gd")
+var masks:Array=[]
 ## Individual scenery pieces from the original render, not flat substitute cubes.
 ## Art includes facade, roofs, container ribs, ladders, rails, crane and lamp glow.
 const Iso = preload("res://scripts/iso.gd")
@@ -23,7 +25,7 @@ func update_projection() -> void:
 	var v=Iso.view_cell(cell+(extent-Vector2.ONE)*0.5,map_size,view_turn)
 	position=Iso.project(cell+(extent-Vector2.ONE)*0.5,map_size,view_turn)
 	var depth=(v.x+v.y-(map_size-1))*Iso.HALF_H+(extent.x+extent.y-2)*Iso.HALF_H*0.5
-	z_index=clampi(roundi(depth)+600,1,2000)
+	z_index=clampi(roundi(depth)+520,1,1049) if is_structure() else clampi(roundi(depth)+1600,1050,2399)
 	visual=Art.interior_frame(int(item.visual_id),view_turn) if interior else Art.prop_frame(int(item.visual_id),view_turn)
 	if interior and visual==null and int(item.kind)!=11:visual=Art.prop_frame(int(item.visual_id),view_turn)
 	visible=visual!=null and not item.get("destroyed",false)
@@ -62,4 +64,8 @@ func set_front_transparency(a: float) -> void:
 
 func _draw() -> void:
 	if visual!=null:
-		Art.draw_frame(self,visual,1.0,Color(1,1,1,_front_transparency))
+		var tint=Color(1,1,1,_front_transparency)
+		if masks.is_empty():
+			Art.draw_frame(self,visual,1.0,tint)
+		else:
+			Depth.draw(self,Art.texture(visual.page),Art.region(visual),Art.destination(visual),1.0,masks,tint,Color.TRANSPARENT)

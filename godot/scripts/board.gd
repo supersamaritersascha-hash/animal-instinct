@@ -9,6 +9,8 @@ signal dossier_requested(index:int)
 signal team_requested
 signal help_requested
 signal result_changed(result:String)
+const Depth=preload("res://scripts/depth.gd")
+var solids:Array=[]
 const Battle=preload("res://scripts/battle_model.gd")
 const Iso=preload("res://scripts/iso.gd")
 const Art=preload("res://scripts/visual_assets.gd")
@@ -95,36 +97,51 @@ func reset()->void:
 func screen_pos(c:Vector3i)->Vector2:
 	return Iso.project(Vector2(c.x,c.y),model.size,turn)-Vector2(0,model.height(c))
 
-func open_room_index()->int:
-	var pos=model.at(selected_index)
-	if pos.z==0:return model.rooms.get(model.xy(pos),-1)
-	return -1
+func room_open(room:int)->bool:
+	if room<0:return false
+	if ground_view:return true
+	if model.at(selected_index).z==2:return false
+	for i in actors.size():
+		var c=model.at(i)
+		if c.z!=0 or model.units[i].hp<=0:continue
+		if i>=4 and (not model.exposed(i) or not (actors[i].moving or marked.get("target",-1)==i)):continue
+		if model.rooms.get(model.xy(c),-1)==room:return true
+	return false
 
 func show_cell(c:Vector3i)->bool:
 	if ground_view:return c.z==0
-	if c.z>0:
-		if c.z==2 and model.rooms.get(model.xy(c),-2)==open_room_index():return false
-		return true
 	var room=model.rooms.get(model.xy(c),-1)
-	return room<0 or room==open_room_index()
+	if c.z>0:return c.z!=2 or not room_open(room)
+	return room<0 or room_open(room)
 
 func refresh_all()->void:
 	model.refresh_visibility()
-	var interior=open_room_index()
-	for i in props.size():
-		var p=props[i];var data=model.props[i];var room=model.rooms.get(data.cell,-1)
-		p.set_interior(ground_view or (room>=0 and room==interior))
+	solids.clear()
+	# Collect all structural masks before testing smaller props, independent of map order.
+	var order=props.filter(func(o):return o.is_structure())+props.filter(func(o):return not o.is_structure())
+	for p in order:
+		var data=p.item;var room=model.rooms.get(data.cell,-1)
+		var interior=room_open(room)
+		p.set_interior(interior)
 		p.visible=not data.destroyed and p.visual!=null
 		if p.visible:
 			var known=model.seen.has(Vector3i(data.cell.x,data.cell.y,0))
 			var current=model.visible_cells.has(Vector3i(data.cell.x,data.cell.y,0))
 			p.modulate=Color.WHITE if not model.fog_enabled or current else Color(.54,.61,.72,1) if known else Color(.16,.21,.33,1)
-			if ground_view and data.kind<=2:p.modulate.a=.20
+			if p.is_structure():
+				if data.kind<=2 and ground_view and model.roofs.has(data.cell):p.modulate.a=.16
+				elif not interior:solids.append(Depth.solid(data,model.size,turn))
+			else:
+				var margin=float(data.extent.x+data.extent.y)*29
+				p.masks=Depth.masks(solids,Iso.view_cell(Vector2(data.cell),model.size,turn),Iso.project(Vector2(data.cell),model.size,turn),margin)
+				p.queue_redraw()
 	for i in actors.size():
 		var a=actors[i];var c=model.at(i);var u=model.units[i]
 		a.world_cell=Vector2(c.x,c.y);a.altitude=model.height(c)
 		a.selected=i==selected_index;a.update_projection()
-		a.visible=show_cell(c) and model.exposed(i) and (u.hp>0 or u.ally)
+		a.other_floor=not show_cell(c)
+		a.modulate.a=.27 if a.other_floor else 1.0
+		a.visible=model.exposed(i) and (u.hp>0 or u.ally)
 	if model.phase=="player" and model.units[selected_index].hp>0:
 		reach=model.paths(selected_index,model.pace(selected_index)*int(model.units[selected_index].ap))
 	else:reach={}
@@ -173,11 +190,11 @@ func pick(world:Vector2)->Dictionary:
 	var target=-1;var depth=-10000
 	for i in actors.size():
 		var a=actors[i]
-		if not a.visible or model.units[i].hp<=0:continue
+		if not a.visible or a.other_floor or model.units[i].hp<=0:continue
 		var p=world-a.position
 		var h=82 if i<4 else 73
-		if absf(p.x)<26 and p.y>=-h and p.y<=6 and a.z_index>depth:
-			target=i;depth=a.z_index
+		if absf(p.x)<26 and p.y>=-h and p.y<=6 and a.position.y>depth:
+			target=i;depth=a.position.y
 	if target>=0:return {"cell":model.at(target),"target":target,"prop":-1}
 	if not ground_view:
 		var roof_candidates=[]
@@ -618,13 +635,17 @@ func _unhandled_input(event:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 
 func refresh_occlusion()->void:
+	for a in actors:
+		if a.visible:
+			a.masks=Depth.masks(solids,Iso.view_cell(a.world_cell,model.size,turn),a.position,34)
+			a.queue_redraw()
 	for p in props:
 		if p.is_structure() or not p.visible:continue
 		var alpha=1.0
 		var span=float(p.item.extent.x+p.item.extent.y)*27.0
 		for a in actors:
-			if not a.visible:continue
-			var dy=p.position.y-a.position.y
+			if not a.visible or a.altitude>0 or a.data.hp<=0:continue
+			var dy=p.position.y+(p.item.extent.x+p.item.extent.y-2)*12-a.position.y
 			if dy>0 and dy<(208.0 if p.item.kind==14 else 112.0 if p.item.kind==5 else span*.5+44.0) and absf(a.position.x-p.position.x)<span:
 				alpha=.26 if p.item.kind==5 else .6;break
 		p.set_front_transparency(alpha)

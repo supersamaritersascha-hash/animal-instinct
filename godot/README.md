@@ -1,6 +1,12 @@
-# Animal Instinct – Tactical Port 03
+# Animal Instinct – Tactical Port 04
 
 Native Godot 4.8 (GDScript, Compatibility). Paralleler Branch `godot-port`; die HTML-Version 0.8.1 bleibt im Hauptbranch. Der Windows-Export benötigt keine Godot-Installation.
+
+## G4 · Sichtbarkeit im Hafen
+
+Die Kamera projiziert Baukörper für jede Vierteldrehung neu. Container und Gebäude verdecken nur den überlappenden Teil einer Figur. Dort bleibt eine schwach eingefärbte Silhouette sichtbar. Kleinere Gegenstände hinter Baukörpern werden an der Kante abgeschnitten. Mit H wechselst du ins Erdgeschoss. Figuren auf der anderen Ebene bleiben als Silhouette sichtbar und sind dort nicht anklickbar. Ein Agent im Gebäude hält die Innenansicht auch bei einem Wechsel zu einem anderen Agenten offen. Eine aktive Figur auf einem Gebäudedach hat Vorrang.
+
+Für den Vergleich mit der Browserfassung im Stammverzeichnis `node godot/tests/compare_depth.cjs` ausführen. Der Test vergleicht die Projektion und die ausgewählten Masken an 1.732 Positionen in vier Ansichten. `godot --headless --path godot --script res://tests/depth.gd` prüft zusätzlich Flächen, Ansichtswechsel und Zielauswahl. Diese Tests erfassen keine Unterschiede in der endgültigen Bildausgabe.
 
 ## Spielbarer Stand
 

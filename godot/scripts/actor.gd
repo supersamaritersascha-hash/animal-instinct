@@ -1,4 +1,6 @@
 extends Node2D
+const Depth=preload("res://scripts/depth.gd")
+var masks:Array=[]
 ## Weapon, torso, shoulder pads, hands and legs are composed by the original
 ## HTML renderer into actual animation frames. Godot selects and draws them.
 const Iso = preload("res://scripts/iso.gd")
@@ -8,6 +10,7 @@ const INK = Color("#070e20")
 const WEAPONS = ["Schläger","Katana","Schrotflinte","Sturmgewehr","Sturmgewehr","Katana","Schrotflinte","Sturmgewehr"]
 const MAX_HP = [13,10,15,11,7,8,12,10]
 const SCALE = 2.0
+var other_floor=false
 var world_cell: Vector2
 var altitude=0.0
 var action=""
@@ -52,7 +55,7 @@ func configure(data: Dictionary, size: int) -> void:
 func update_projection() -> void:
 	var base=Iso.project(world_cell,map_size,view_turn)
 	position=base-Vector2(0,altitude)
-	z_index=clampi(roundi(base.y+altitude)+600,1,2000)
+	z_index=clampi(roundi(base.y+altitude)+1600,1050,2399)
 	var v=view_facing()
 	if not is_zero_approx(v.x-v.y):last_dir=signf(v.x-v.y)
 	queue_redraw()
@@ -116,9 +119,15 @@ func _draw() -> void:
 		draw_polyline(ring,Color(accent,0.72),2,true)
 	var frame=current_frame()
 	var box=Art.destination(frame,SCALE)
-	draw_set_transform(Vector2.ZERO,0,Vector2(facing_sign(),1))
-	Art.draw_frame(self,frame,SCALE)
-	draw_set_transform(Vector2.ZERO)
+	if masks.is_empty() or other_floor:
+		draw_set_transform(Vector2.ZERO,0,Vector2(facing_sign(),1))
+		Art.draw_frame(self,frame,SCALE)
+		draw_set_transform(Vector2.ZERO)
+	else:
+		var ghost=Color.WHITE.lerp(accent,.24)
+		ghost.a=.32
+		Depth.draw(self,Art.texture(frame.page),Art.region(frame),box,facing_sign(),masks,Color.WHITE,ghost)
+	if other_floor:return
 	# Same full-HP presentation, not yet a playable combat system.
 	var y = minf(-81.0,box.position.y-5)
 	draw_rect(Rect2(-24,y,48,6),INK)
