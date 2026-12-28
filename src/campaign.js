@@ -63,7 +63,7 @@ function resumeGame(text) {
   try {
     const data = JSON.parse(text);
     if (
-      ![1, 2].includes(data?.format) ||
+      ![1, 2, 3].includes(data?.format) ||
       ![0, 1, 2].includes(data.stage) ||
       !Array.isArray(data.squad) ||
       data.squad.length !== 4
@@ -76,12 +76,23 @@ function resumeGame(text) {
         !weapons[a.w] ||
         !extras[a.kit] ||
         a.life < 1 ||
-        a.life > 30 ||
+        a.life > 50 ||
         !Array.isArray(a.perks) ||
-        a.perks.length !== data.stage + (data.format === 2 ? 1 : 0) ||
+        (data.format === 3
+          ? a.perks.length !==
+            1 + 2 * data.stage + (data.van && data.second ? 1 : 0)
+          : a.perks.length !== data.stage + (data.format === 2 ? 1 : 0)) ||
         new Set(a.perks).size !== a.perks.length ||
         !a.perks.every(
-          (n) => Number.isInteger(n) && poolFor(a).includes(Math.floor(n / 3)),
+          (n, j) =>
+            skill(n) &&
+            poolFor(a).includes(skillPool(n)) &&
+            (data.format === 3
+              ? optionsFor(
+                  { perks: a.perks.slice(0, j) },
+                  skillPool(n),
+                ).includes(n)
+              : n < 78),
         )
       )
         throw Error();
@@ -108,7 +119,11 @@ function resumeGame(text) {
             row.every(
               (n, k) =>
                 Number.isInteger(n) &&
-                Math.floor(n / 3) === poolFor(squad[i])[k] &&
+                skill(n) &&
+                skillPool(n) === poolFor(squad[i])[k] &&
+                (data.format === 3
+                  ? optionsFor(squad[i], skillPool(n)).includes(n)
+                  : n < 78) &&
                 !squad[i].perks.includes(n),
             ),
         ) ||
@@ -118,8 +133,23 @@ function resumeGame(text) {
       )
         throw Error();
     }
+    // Fill only the missing ranks of a legacy checkpoint. Preserve every
+    // earned perk, the current Van offer and any pending selection.
+    if (data.format !== 3) {
+      squad.forEach((a, i) => {
+        const before = bonuses(a).hp || 0;
+        while (a.perks.length < 1 + 2 * data.stage) {
+          const pool = poolFor(a)
+            .flatMap((k) => optionsFor(a, k))
+            .filter((id) => !van || !data.offers[i].includes(id));
+          a.perks.push(pool[Math.floor(Math.random() * pool.length)]);
+        }
+        a.life += (bonuses(a).hp || 0) - before;
+      });
+    }
     run = {
-      format: data.format,
+      format: 3,
+      second: data.format === 3 && !!data.second && van,
       code:
         Number.isInteger(data.code) && data.code > 0 && data.code <= 999999
           ? data.code
@@ -164,11 +194,13 @@ function storageControls(host) {
     if (f) resumeGame(f.size < 50000 ? await f.text() : "");
   };
 }
-function offerPerks(a) {
+function offerPerks(a, previous = null) {
   return poolFor(a).map((k) => {
-    const candidates = [3 * k, 3 * k + 1, 3 * k + 2].filter(
-      (id) => !a.perks?.includes(id),
+    const available = optionsFor(a, k);
+    const fresh = available.filter(
+      (id) => !Array.isArray(previous) || !previous.includes(id),
     );
+    const candidates = fresh.length ? fresh : available;
     return candidates[Math.floor(Math.random() * candidates.length)];
   });
 }
@@ -179,15 +211,15 @@ function beginRun(
   stage = 0,
 ) {
   run = {
-    format: 2,
+    format: 3,
     code: newCode(),
     assist,
     stage,
     van: false,
     squad: roster.map((a, i) => {
       const agent = { ...a, perks: [picks[i]] };
-      for (let j = 0; j < stage; j++)
-        agent.perks.push(offerPerks(agent)[j + 1]);
+      for (let j = 0; j < stage * 2; j++)
+        agent.perks.push(offerPerks(agent)[Math.floor(Math.random() * 3)]);
       agent.life = a.hp + (bonuses(agent).hp || 0);
       return agent;
     }),
@@ -284,6 +316,7 @@ function finishMission(win) {
     return;
   }
   run.van = true;
+  run.second = false;
   run.rounds = turn;
   run.kills = people.length - 4 - living(false).length;
   run.loot = 2 - caches.length;
@@ -297,11 +330,14 @@ function finishMission(win) {
   showVan();
 }
 function showVan() {
-  const n = run.stage + 1;
+  const n = run.stage + 1,
+    level = team[0].perks.length + 1,
+    more = !run.second;
   dlg.oncancel = (e) => e.preventDefault();
   dlg.innerHTML = `<div id="van"><div class="dash"><small>GREEN VENOM &nbsp; / &nbsp; EINSATZVAN &nbsp; / &nbsp; 0${n} ABGESCHLOSSEN</small><h2>${missions[n - 1][0]} gesichert</h2>
- <div>${run.rounds} Runden &nbsp; · &nbsp; ${run.kills} Gegner besiegt &nbsp; · &nbsp; ${run.loot}/2 Kisten &nbsp; · &nbsp; <em>+100 EP pro Agent</em></div></div>
- <div class="briefLine">Stufe ${n + 1} erreicht · ${100 * n} EP. Wähle je einen Perk. Alle vier Agenten sind vollständig geheilt.</div>
+ <div>${run.rounds} ${run.rounds === 1 ? "Runde" : "Runden"} &nbsp; · &nbsp; ${run.kills} Gegner besiegt &nbsp; · &nbsp; ${run.loot}/2 Kisten &nbsp; · &nbsp; <em>+200 EP pro Agent</em></div></div>
+ <div class="briefLine"><em>STUFE ${level} / 5</em> &nbsp; ${more ? "Aufstieg 1 von 2" : "Aufstieg 2 von 2"} · Wähle je Agent einen Perk. Alle Agenten sind geheilt.
+ <div class="rankSteps">${ranks.map((r, j) => '<span class="' + (j + 1 === level ? "current" : j + 1 < level ? "past" : "") + '">' + (j + 1) + " · " + r[0] + "</span>").join("")}</div></div>
  <div id="offerGrid"></div>
  <div class="briefLine"><em>0${n + 1} / ${missions[n][0]}</em> &nbsp; ${missions[n][1]}</div>
  <div class="briefFoot"><button id="backup">Spielstand exportieren</button><span id="saveState"></span><button id="travel">Weiter →</button></div></div>`;
@@ -311,7 +347,9 @@ function showVan() {
     $("travel").disabled = ready !== 4;
     $("travel").textContent =
       ready === 4
-        ? "Mission " + (n + 1) + " starten →"
+        ? more
+          ? "Weiter zu Stufe " + (level + 1) + " →"
+          : "Mission " + (n + 1) + " starten →"
         : ready + " / 4 gewählt";
     $("saveState").textContent = savedHere
       ? "Im Browser gespeichert"
@@ -336,7 +374,7 @@ function showVan() {
       const b = document.createElement("button");
       b.dataset.slot = i;
       b.dataset.offer = id;
-      b.innerHTML = `<small>${[a.animal, weapons[a.w], extras[a.kit][0]][j]}</small><b>${perkName(id)}</b><span>${skills[Math.floor(id / 3)][id % 3][1]}</span>`;
+      b.innerHTML = `<small>${[a.animal, weapons[a.w], extras[a.kit][0]][j]} · ${ranks[level - 1][j]}</small><b>${perkName(id)}</b><span>${skill(id)[1]}</span>`;
       b.onclick = () => {
         run.picks[i] = id;
         checkpoint();
@@ -353,6 +391,13 @@ function showVan() {
       a.perks.push(run.picks[i]);
       a.life = a.hp + (bonuses(a).hp || 0);
     });
+    if (more) {
+      run.second = true;
+      run.picks = team.map(() => null);
+      run.offers = team.map((a, i) => offerPerks(a, run.offers[i]));
+      checkpoint();
+      return showVan();
+    }
     run = {
       format: run.format,
       code: run.code,
@@ -369,7 +414,7 @@ function showVan() {
   dlg.scrollTop = 0;
 }
 function perkName(id) {
-  return skills[Math.floor(id / 3)][id % 3][0];
+  return skill(id)[0];
 }
 function interactable(u) {
   if (!run || !u?.hp || high(u)) return null;
@@ -434,7 +479,9 @@ function objectiveHud() {
         ? hacked
           ? "02  /  Fluchtzone erreichen"
           : "02  /  RELAY · EG [H] · Hack 1 AP"
-        : !exposed(boss)?"03  /  Mantis aufspüren":"03  /  Mantis  " + boss.hp + "/45 LP · " + bossPhase(boss);
+        : !exposed(boss)
+          ? "03  /  Mantis aufspüren"
+          : "03  /  Mantis  " + boss.hp + "/45 LP · " + bossPhase(boss);
   $("interact").hidden = !f;
   $("interact").disabled = busy() || !u.ap;
   $("interact").textContent =
@@ -450,13 +497,18 @@ function findObjective() {
         ? exitTile
         : consoleTile
       : run.stage === 2
-        ? (exposed(people[8])?people[8]:recon?.memory.get(people[8].i))
-        : contacts()[0]||recon?.memory.values().next().value||recon?.sounds.values().next().value;
+        ? exposed(people[8])
+          ? people[8]
+          : recon?.memory.get(people[8].i)
+        : contacts()[0] ||
+          recon?.memory.values().next().value ||
+          recon?.sounds.values().next().value;
   if (goal === consoleTile) {
     groundView = true;
     $("level").classList.add("on");
   }
-  if (goal) focusAgent(goal);else return tip("Kein Sichtkontakt · Erkunden oder Drohne einsetzen",2400);
+  if (goal) focusAgent(goal);
+  else return tip("Kein Sichtkontakt · Erkunden oder Drohne einsetzen", 2400);
   tip(
     run.stage === 1 && !hacked
       ? "Büro RELAY · Durch eine Tür eintreten und am Terminal X drücken."

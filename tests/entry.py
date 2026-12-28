@@ -17,7 +17,7 @@ with sync_playwright() as pw:
         p.click("#campaign")
         p.click("#accept")
         assert p.evaluate("run.stage")==stage
-        assert p.evaluate("team.every(a=>a.perks.length===run.stage+1)")
+        assert p.evaluate("team.every(a=>a.perks.length===2*run.stage+1)")
         if stage==1:
             for k in ["frag","smoke"]:
                 p.click("#"+k)
@@ -25,9 +25,10 @@ with sync_playwright() as pw:
                 p.wait_for_function("hot && mode")
                 assert not p.is_visible("#targetHUD")
             p.evaluate("""cancelAim();people[0].hp=0;people[1].hp=1;phase='done';finishMission(true)""")
-            for row in p.locator(".offerRow").all():
-                row.locator("button").first.click()
-            p.click("#travel")
+            for pick in range(2):
+                for row in p.locator(".offerRow").all():
+                    row.locator("button").first.click()
+                p.click("#travel")
             p.click("#accept")
             assert p.evaluate("people.slice(0,4).every(u=>u.hp===u.maxHp)")
     assert not errors,errors

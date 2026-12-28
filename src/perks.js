@@ -131,7 +131,12 @@ const skills = [
     ["Sanitätswurf", "+3 Reichweite", "reach", 3],
   ],
   [
-    ["Weitwinkel", "Scanradius 5 · markiert Feinde bis 3 Felder ums Ziel", "scan", 3],
+    [
+      "Weitwinkel",
+      "Scanradius 5 · markiert Feinde bis 3 Felder ums Ziel",
+      "scan",
+      3,
+    ],
     ["Reserveakku", "+2 Ladungen", "uses", 2],
     ["Relais", "+6 Reichweite", "reach", 6],
   ],
@@ -161,7 +166,7 @@ const perk = (u, key) => u?.mods?.[key] || 0;
 function bonuses(a) {
   const mods = {};
   for (const n of a.perks || []) {
-    const [, , key, value] = skills[Math.floor(n / 3)][n % 3];
+    const [, , key, value] = skill(n);
     mods[key] = (mods[key] || 0) + value;
   }
   return mods;
@@ -199,4 +204,241 @@ function rewardKill(u) {
     u.ap++;
     historyLog.unshift(names[u.i] + " · +1 AP");
   }
+}
+
+// Keep IDs 0–77 stable for old saves. Each branch gets two additional
+// techniques plus two exclusive level-five options.
+const ranks = [
+  ["Instinkt", "Waffenbeherrschung", "Spezialausbildung"],
+  ["Evolution", "Kampftechnik", "Modifikation"],
+  ["Anpassung", "Spezialisierung", "Verbesserte Fähigkeit"],
+  ["Mutation", "Meisterschaft", "Experimentelle Technik"],
+  ["Apex-Fähigkeit", "Ultimative Technik", "Ultimative Fähigkeit"],
+];
+const advanced = [
+  [
+    ["Sturmtritt", "pace", 1],
+    ["Dickschädel", "soak", 2],
+    ["Stahlkoloss", "guard", 4],
+    ["Bresche", "close", 4],
+  ],
+  [
+    ["Witterung", "vision", 2],
+    ["Zahnreihe", "crit", 12],
+    ["Blutmond", "hunt", 3],
+    ["Fressrausch", "feast", 8],
+  ],
+  [
+    ["Schwergewicht", "guard", 2],
+    ["Kraftreserve", "hp", 4],
+    ["Flusstitan", "hp", 9],
+    ["Unbeugsam", "regen", 4],
+  ],
+  [
+    ["Sumpfblick", "vision", 2],
+    ["Lederhaut", "soak", 2],
+    ["Todesrolle", "crit", 35],
+    ["Urzeitpanzer", "guard", 4],
+  ],
+  [
+    ["Witterungsinstinkt", "vision", 2],
+    ["Schlupfloch", "avoid", 12],
+    ["Kanalnetz", "pace", 4],
+    ["Überlebenskünstler", "avoid", 30],
+  ],
+  [
+    ["Flinke Pfoten", "pace", 1],
+    ["Finten", "crit", 12],
+    ["Phantomschritt", "avoid", 32],
+    ["Blitzstart", "first", 2],
+  ],
+  [
+    ["Stoßzahn", "close", 2],
+    ["Wildschweinleder", "guard", 2],
+    ["Letztes Gefecht", "rage", 4],
+    ["Rasender Keil", "dmg", 2],
+  ],
+  [
+    ["Spürnase", "vision", 2],
+    ["Jagdtrieb", "crit", 12],
+    ["Alphatier", "aura", 4],
+    ["Vollmond", "hunt", 3],
+  ],
+  [
+    ["Schlägertrupp", "crit", 18],
+    ["Ausholen", "dmg", 2],
+    ["Knockout", "crit", 55],
+    ["Abrissbirne", "dmg", 5],
+  ],
+  [
+    ["Drachenklaue", "crit", 15],
+    ["Ausfallschritt", "pace", 1],
+    ["Klingentanz", "riposte", 1],
+    ["Zwillingsstahl", "dmg", 3],
+  ],
+  [
+    ["Streukreis", "aim", 12],
+    ["Schrotkern", "crit", 16],
+    ["Bunkerbrecher", "pierce", 1],
+    ["Donnerrohr", "near", 6],
+  ],
+  [
+    ["Anschlag", "long", 3],
+    ["Hohlspitze", "crit", 12],
+    ["Schützenkönig", "crit", 38],
+    ["Freie Bahn", "pierce", 1],
+  ],
+  [
+    ["Fernoptik", "vision", 3],
+    ["Kopfschuss", "crit", 20],
+    ["Adlerblick", "crit", 60],
+    ["Todeszone", "far", 8],
+  ],
+  [
+    ["Panzerband", "mag", 2],
+    ["Zielcomputer", "crit", 10],
+    ["Bleihagel", "dmg", 1],
+    ["Dauerfeuer", "pin", 1],
+  ],
+  [
+    ["Kompaktvisier", "aim", 12],
+    ["Stakkato", "crit", 12],
+    ["Straßenkrieg", "close", 3],
+    ["Nadelstiche", "crit", 45],
+  ],
+  [
+    ["Reservetrommel", "mag", 1],
+    ["Messkopf", "long", 3],
+    ["Erdbeben", "blast", 4],
+    ["Splitterregen", "shrapnel", 1],
+  ],
+  [
+    ["Spannhilfe", "aim", 12],
+    ["Widerhakenspitze", "crit", 20],
+    ["Nervengift", "toxin", 2],
+    ["Schattenbolzen", "dmg", 5],
+  ],
+  [
+    ["Brenntank", "mag", 2],
+    ["Glutstrom", "blast", 1],
+    ["Inferno", "blast", 4],
+    ["Brandgas", "gas", 1],
+  ],
+  [
+    ["Winde", "reach", 2],
+    ["Stahlhaken", "barb", 2],
+    ["Schockanker", "hookStun", 1],
+    ["Reißleine", "barb", 6],
+  ],
+  [
+    ["Zweitmagazin", "uses", 2],
+    ["Dum-Dum", "impact", 2],
+    ["Viper", "kitPoison", 1],
+    ["Großkaliber", "impact", 5],
+  ],
+  [
+    ["Skalpell", "impact", 2],
+    ["Transfusion", "drain", 2],
+    ["Giftklinge", "kitPoison", 1],
+    ["Schattenschnitt", "impact", 5],
+  ],
+  [
+    ["Rettungstrupp", "rescue", 4],
+    ["Verbandstasche", "uses", 1],
+    ["Lebensretter", "rescue", 12],
+    ["Intensivmedizin", "med", 10],
+  ],
+  [
+    ["Nachtsicht", "vision", 2],
+    ["Batteriepack", "uses", 1],
+    ["Satellitenbild", "radar", 3],
+    ["Endlosflug", "uses", 5],
+  ],
+  [
+    ["Schutzfeld", "wall", 3],
+    ["Ladezelle", "uses", 1],
+    ["Bastion", "wall", 9],
+    ["Autopanzer", "guard", 4],
+  ],
+  [
+    ["Klebemine", "reach", 2],
+    ["Splitterkern", "charge", 2],
+    ["Abschirmung", "chargeSafe", 1],
+    ["Tiefensprengung", "charge", 6],
+  ],
+  [
+    ["Ersatzspule", "uses", 1],
+    ["Lichtbogen", "impact", 2],
+    ["Blackout", "uses", 3],
+    ["Überspannung", "impact", 6],
+  ],
+];
+const effectText = {
+  pace: "+@ Felder pro AP",
+  soak: "Erster Treffer pro Runde −@ Schaden",
+  guard: "Jede Runde +@ Schild",
+  close: "+@ Primärschaden bis 2 Felder",
+  vision: "+@ Sichtweite",
+  crit: "+@ Prozentpunkte auf kritische Treffer",
+  hunt: "+@ Primärschaden gegen Verwundete",
+  feast: "Direkter Kill heilt @ LP",
+  hp: "+@ maximale LP",
+  regen: "Heile zu Rundenbeginn @ LP",
+  avoid: "Gegnerische Schüsse −@ Prozentpunkte",
+  first: "+@ AP im ersten Zug",
+  rage: "+@ Primärschaden unter halben LP",
+  dmg: "+@ Schaden pro Primärtreffer",
+  aura: "Benachbarte Verbündete heilen @ LP pro Runde",
+  riposte: "Ein zusätzlicher Nahkampfkonter pro Runde",
+  aim: "+@ Prozentpunkte Präzision",
+  pierce: "Ignoriere Deckungsabzug",
+  near: "+@ Schaden bis 3 Felder",
+  long: "+@ Reichweite, halber Distanzabzug",
+  far: "+@ Schaden ab 8 Feldern",
+  mag: "+@ Magazinplätze",
+  pin: "Unterdrückung kostet den Feind einen weiteren AP",
+  blast: "+@ Flächenschaden an Gegnern",
+  shrapnel: "Granatwerfer verursacht zusätzlich Blutung",
+  toxin: "Gift verursacht +@ Schaden pro Runde",
+  gas: "Flammen vergiften getroffene Feinde",
+  reach: "+@ Reichweite des Geräts",
+  barb: "Heranziehen verursacht +@ Schaden",
+  hookStun: "Herangezogene Feinde sind betäubt",
+  uses: "+@ Geräteladungen",
+  impact: "+@ Schaden der Sekundärwaffe",
+  kitPoison: "Sekundärtreffer vergiften das Ziel",
+  drain: "Messertreffer heilt dich um @ LP",
+  rescue: "Wiederbelebung gibt +@ LP",
+  med: "+@ Heilung",
+  radar: "+@ Felder Scanradius",
+  wall: "+@ Schild bei Aktivierung",
+  charge: "+@ Sprengschaden gegen Feinde",
+  chargeSafe: "Sprengladungen verschonen dein Team",
+};
+const skillPool = (id) =>
+  id < 78 ? Math.floor(id / 3) : Math.floor((id - 78) / 4);
+function skill(id) {
+  if (!Number.isInteger(id) || id < 0 || id >= 182) return null;
+  if (id < 78) return skills[skillPool(id)][id % 3];
+  const [title, key, n] = advanced[skillPool(id)][(id - 78) % 4];
+  return [
+    title,
+    effectText[key]
+      .replace("@", n)
+      .replace("+1 Felder", "+1 Feld")
+      .replace("+1 Geräteladungen", "+1 Geräteladung"),
+    key,
+    n,
+  ];
+}
+function branchIds(k) {
+  const x = 78 + 4 * k;
+  return [3 * k, 3 * k + 1, 3 * k + 2, x, x + 1, x + 2, x + 3];
+}
+function optionsFor(a, k) {
+  const level = (a.perks?.length || 0) + 1;
+  const ids = branchIds(k);
+  return (
+    level === 5 ? ids.slice(5) : ids.slice(0, Math.min(5, level + 2))
+  ).filter((id) => !a.perks?.includes(id));
 }

@@ -44,6 +44,7 @@ function match() {
     "mantis",
     "movement",
     "combat/equipment",
+    "combat/advanced",
     "combat/rules",
     "combat/tactics",
     "combat/turns",
@@ -885,4 +886,112 @@ test("Wachen suchen nach Sichtverlust an der zuletzt beobachteten Stelle", () =>
     ),
   );
   assert.ok(g("b.ap=2;searchLastContact(b);motion.p.length>0&&!motion.target"));
+});
+test("Entwicklung · 182 eindeutige Perks und fünf Ränge auch bei Spezialisierung", () => {
+  const g = campaignMatch(0);
+  assert.ok(
+    g(`const catalogue=Array.from({length:182},(_,id)=>skill(id));
+ new Set(catalogue.map(x=>x[0])).size===182&&catalogue.every(([name,desc,key,n],id)=>desc&&!desc.includes("@")&&bonuses({perks:[id]})[key]===n)`),
+  );
+  assert.ok(
+    g(`[0,1,2].every(j=>Array.from({length:80},(_,i)=>({kind:i%8,w:i%10,kit:Math.floor(i/10),perks:[]})).every(a=>{
+ for(let level=1;level<=5;level++){
+ const offer=offerPerks(a);
+ if(!offer.every((id,k)=>skillPool(id)===poolFor(a)[k]&&!a.perks.includes(id)&&(level!==5||branchIds(skillPool(id)).indexOf(id)>=5)))return false;
+ a.perks.push(offer[j])
+ }
+ return new Set(a.perks).size===5;
+ }))`),
+  );
+});
+test("Unterdrückung · 1 AP, 1 Munition, keine Verletzung, genau eine Gegnerphase", () => {
+  const g = reconMatch();
+  g(
+    "b.y=10;b.w=3;b.ammo=3;refreshRecon();const before=b.hp;const chance=plan({...b,ap:2},a).chance",
+  );
+  assert.ok(g("toggleSuppression();command(b);aimTile===b&&a.ap===2"));
+  assert.ok(
+    g("command(b);finish();b.pinned===1&&b.hp===before&&a.ap===1&&a.ammo===2"),
+  );
+  assert.ok(g("endTurn();b.ap===1&&plan(b,a).chance<chance"));
+  assert.ok(g("startTurn();!b.pinned"));
+});
+test("Kritischer Schlägertreffer und Betäubung", () => {
+  const g = reconMatch();
+  assert.ok(
+    g(`Object.assign(b,{y:14,hp:30,maxHp:30});a.w=0;refreshRecon();
+ const q=plan(a,b);perform({...q,crit:100,push:null});finish();b.stunned&&b.hp===30-q.damage-2`),
+  );
+  assert.ok(g("endTurn();!b.ap"));
+  assert.ok(g("startTurn();!b.stunned"));
+});
+test("Blutung und Gift · Ablauf, Heilung und Sieg durch Folgeschaden", () => {
+  const g = reconMatch();
+  assert.ok(
+    g(
+      "inflict(a,'bleed');inflict(a,'poison');let hp=a.hp;tickEffects(true);a.hp===hp-2&&a.bleed===1&&a.poison===2",
+    ),
+  );
+  assert.ok(
+    g("a.kit=3;selectKit();useKit(a);useKit(a);finish();!a.bleed&&!a.poison"),
+  );
+  assert.ok(
+    g(
+      "run.stage=0;b.hp=3;inflict(b,'poison');tickEffects(false);tickEffects(false);b.hp===1&&b.poison===1",
+    ),
+  );
+  assert.ok(g("endTurn();phase==='victory'&&!b.hp"));
+});
+test("Katana kontert einmal kostenlos beim Betreten eines Nachbarfelds", () => {
+  const g = reconMatch();
+  assert.ok(
+    g(`a.w=1;a.ap=0;b.hp=b.maxHp=30;b.y=13;refreshRecon();phase="enemy";
+ guardWalk(b,[{x:10,y:14}],"patrol");finish();b.hp<30&&b.bleed===2&&a.ap===0&&a.counters===1`),
+  );
+  assert.ok(g("!interrupt({u:b,p:[]})"));
+});
+test("Tür aufbrechen · Sicht frei, Gegner dahinter betäubt, Neustart schließt sie", () => {
+  const g = reconMatch();
+  assert.ok(
+    g(
+      `Object.assign(a,{x:15,y:11});Object.assign(b,{x:16,y:11});refreshRecon();const w=partition(a,b);w.door&&lineBlocked(a,b)&&!exposed(b)`,
+    ),
+  );
+  assert.ok(
+    g("breach();w.broken&&exposed(b)&&b.stunned&&a.ap===1&&!breachAt(a)"),
+  );
+  assert.ok(g("reset();!w.open&&!w.broken"));
+});
+test("Rettung · ein Einsatz pro Agent, nächste Runde handlungsfähig", () => {
+  const g = reconMatch();
+  assert.ok(
+    g(
+      `const v=people[1];Object.assign(v,{x:10,y:14,hp:0,down:1});revive();v.hp===4&&!v.ap&&!v.down&&a.ap===1`,
+    ),
+  );
+  assert.ok(g("startTurn();v.ap===2"));
+  assert.ok(g("v.hp=0;!rescueTarget(a)"));
+});
+test("Transporter · zwei Salven, Explosion am ganzen Fahrzeug, kein doppelter Schaden", () => {
+  const g = campaignMatch(1);
+  g(`const a=people[0],victim=people[4],car=propAt(9,2);Object.assign(a,{x:12,y:2,w:6,ammo:4,ap:2});Object.assign(victim,{x:10,y:4,hp:15,maxHp:15,waiting:false});
+ const tank=fuelTarget(car,{x:9,y:2});`);
+  assert.ok(
+    g(
+      "perform(plan(a,tank));finish();car.damage===1&&!car.wreck&&victim.hp===15",
+    ),
+  );
+  assert.ok(g("blast(tank,'vehicle').damage.get(victim)===6&&victim.hp===15"));
+  assert.ok(
+    g(
+      "perform(plan(a,tank));finish();car.wreck&&victim.hp===9&&!fuelTarget(car,tank)",
+    ),
+  );
+});
+test("Explosionen entfernen Möbel und damit ihre Deckung", () => {
+  const g = campaignMatch(1);
+  assert.ok(g("const chair=propAt(2,2);chair.t===11&&blocked(2,2)"));
+  assert.ok(
+    g("destroy({u:people[0]},chair,'frag');!propAt(2,2)&&!blocked(2,2)"),
+  );
 });

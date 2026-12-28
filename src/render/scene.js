@@ -45,7 +45,11 @@ function showTargetHUD(u, v, q, kind = null, detail = "") {
   const isMarked = !!(marked || aimTile);
   const title =
     v.i != null
-      ? (names[v.i] || "Ziel") +
+      ? (v.car
+          ? v.car.damage
+            ? "Tank beschädigt"
+            : "Fahrzeug"
+          : names[v.i] || "Ziel") +
         (v.hp != null && !destructible(v) ? " · " + v.hp + " LP" : "")
       : "Zielfeld";
   const weapon =
@@ -205,7 +209,14 @@ function frame(now) {
       for (let j = 0; j < size; j++) {
         const f = roofs.get(i * size + j);
         let [x, y] = pos(f && onDisplay(f) ? f : { x: i, y: j });
-        tile(discovered({x:i,y:j}) && blocked(i, j, false, true) ? "#ee5e671e" : "#8af5ff2c", x, y, 0.93);
+        tile(
+          discovered({ x: i, y: j }) && blocked(i, j, false, true)
+            ? "#ee5e671e"
+            : "#8af5ff2c",
+          x,
+          y,
+          0.93,
+        );
       }
   let note = "",
     u = people[selected];
@@ -221,9 +232,29 @@ function frame(now) {
   drawIntel();
   const focus = aimTile || marked || hot;
   let targetHUDShown = false;
-  if (mode === "kit") {
+  if (mode === "suppress") {
+    note = "Unterdrücken · Feind wählen · 1 AP · 1 Munition · Kein Schaden";
+    for (const enemy of contacts())
+      if (onDisplay(enemy) && !suppressionPlan(u, enemy).error)
+        tile("#ffac4955", ...pos(enemy), 0.96);
+    if (focus) {
+      const q = suppressionPlan(u, focus);
+      if (q.error) note = q.error;
+      else {
+        const [x, y] = pos(q.peek || u),
+          [a, b] = pos(focus);
+        line(yellow, 3, x, y - 34, a, b - 34);
+        note =
+          names[focus.i] +
+          " · −" +
+          (1 + perk(u, "pin")) +
+          " AP · −30 % Präzision · " +
+          (aimTile ? "Bestätigen" : "Ziel wählen");
+      }
+    }
+  } else if (mode === "kit") {
     note = kitPreview(u, focus);
-    if (focus && !busy() && !(u.kit===4 && recon))
+    if (focus && !busy() && !(u.kit === 4 && recon))
       targetHUDShown = showTargetHUD(u, focus, kitPlan(u, focus), "kit", note);
   } else if (mode) {
     note = grenadePreview(u, focus);
@@ -242,6 +273,7 @@ function frame(now) {
             oval(yellow, ...arcPoint(u, focus, j / 24), 2, 2);
         } else for (const f of q.area.tiles) tile("#ff622c70", ...pos(f), 0.94);
       }
+      if (q.object && focus.car?.damage) blastPreview(focus, "vehicle");
       if (q.object && focus.t === 4) blastPreview(focus, "barrel");
       tile(q.error ? "#fa455136" : "#ffdc753a", x, y, 0.97);
       line(color, 2, x - 54, y, x, y - 23, x + 54, y, x, y + 23, x - 54, y);
@@ -353,15 +385,41 @@ function frame(now) {
       })
     )
       c.globalAlpha = o.t === 5 ? 0.26 : 0.6;
-    if(!discovered(o)&&destructible(o)){c.restore();continue;}
+    if (!discovered(o) && destructible(o)) {
+      c.restore();
+      continue;
+    }
     if (recon) c.globalAlpha *= sceneryVisibility(o);
     clipSolids(masksFor(o));
     prop(o);
+    if (isCar(o) && o.damage && !o.wreck && sceneryVisibility(o) === 1) {
+      glow("#ff5919", o.a, o.b - 25, 18 + sin(time * 6) * 4);
+      rect(ink, o.a - 22, o.b - 54, 44, 19);
+      c.fillStyle = yellow;
+      c.textAlign = "center";
+      c.font = "15px hud";
+      c.fillText("TANK !", o.a, o.b - 40);
+    }
     c.restore();
   }
   effects();
+  if (fieldCombat())
+    for (const fallen of people.slice(0, 4)) {
+      if (fallen.hp || fallen.revived || !onDisplay(fallen)) continue;
+      const [x, y] = pos(fallen);
+      c.save();
+      glow("#ff304779", x, y - 8, 27 + sin(time * 3) * 4);
+      rect(ink, x - 20, y - 25, 40, 25);
+      rect(red, x - 12, y - 20, 5, 15);
+      rect(red, x - 17, y - 15, 15, 5);
+      c.fillStyle = "#fff";
+      c.textAlign = "center";
+      c.font = "18px hud";
+      c.fillText(fallen.i + 1, x + 9, y - 6);
+      c.restore();
+    }
   for (let v of people) {
-    if (!v.hp||!exposed(v)) continue;
+    if (!v.hp || !exposed(v)) continue;
     if (!onDisplay(v)) {
       if (!groundView && !high(v)) {
         const [a, b] = pos(v);
@@ -407,6 +465,18 @@ function frame(now) {
         rect(ink, x - 29, y - 29, 58, 18);
         c.fillStyle = v.stunned ? yellow : cyan;
         c.fillText(msg, x, y - 15);
+        c.restore();
+      }
+      const flag = statusText(v);
+      if (flag) {
+        c.save();
+        c.font = "14px hud";
+        c.textAlign = "center";
+        const len = c.measureText(flag).width + 10,
+          yy = y - (v.waiting || v.tagged || v.stunned || v.barrier ? 48 : 30);
+        rect(ink, x - len / 2, yy, len, 18);
+        c.fillStyle = v.poison ? "#baff62" : v.bleed ? "#ff8b89" : yellow;
+        c.fillText(flag, x, yy + 14);
         c.restore();
       }
       const bar = 44;
@@ -488,9 +558,12 @@ function drawAlarm() {
   let label = "";
   for (const v of people) {
     if (!(v.signalUntil > time)) continue;
-    if(!exposed(v)){if(v.alertText)label="ALARM · FUNKVERKEHR";continue;}
+    if (!exposed(v)) {
+      if (v.alertText) label = "ALARM · FUNKVERKEHR";
+      continue;
+    }
     if (v.alertText) label = v.alertText;
-    if (!v.hp||!exposed(v)) continue;
+    if (!v.hp || !exposed(v)) continue;
     const [a, b] = pos(v),
       k = mag * sc;
     const x = round(ox + a * k),

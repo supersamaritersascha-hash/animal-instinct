@@ -152,8 +152,7 @@ function wallTrace(a, b, solid = false) {
       if (
         h <= 90 &&
         wall?.door &&
-        !wall.open &&
-        !people.some((p) => p.hp && !high(p) && dist(p, wall) < 1.3)
+        !wall.open && !wall.broken
       )
         return true;
     }

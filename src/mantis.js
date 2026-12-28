@@ -152,7 +152,7 @@ function bossAnimation(m, dt) {
           col: "#bfff61",
         });
       const hit =
-        !gun || Math.random() * 100 < 88 - cover(b, v) - perk(v, "avoid");
+        !gun || Math.random() * 100 < 88 - (b.pinned?30:0) - cover(b, v) - perk(v, "avoid");
       const loss = hit
         ? wound(v, (to ? 3 : blade ? 4 : cross ? 3 : 4) + (b.hp <= 15 ? 1 : 0))
         : 0;

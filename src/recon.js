@@ -20,11 +20,17 @@ function resetRecon() {
   refreshRecon();
 }
 function sightRange(a) {
-  return (a.boss || a.w === 4 ? 11 : 8) + (high(a) ? 2 : 0);
+  return (a.boss || a.w === 4 ? 11 : 8) + (high(a) ? 2 : 0) + perk(a, "vision");
 }
 function sees(a, f) {
   if (dist(a, f) > sightRange(a)) return false;
-  if (dist(a, f) <= 1 && high(a) === high(f) && passage(a, f)) return true;
+  if (
+    dist(a, f) <= 1 &&
+    high(a) === high(f) &&
+    passage(a, f) &&
+    !wallTrace(a, f)
+  )
+    return true;
   return !obstruction(a, f, f.i == null && !high(f));
 }
 function radarCell(v) {
@@ -48,7 +54,7 @@ function contacts() {
   return living(false).filter(exposed);
 }
 function scanRadius(a) {
-  return perk(a, "scan") ? 5 : 3;
+  return (perk(a, "scan") ? 5 : 3) + perk(a, "radar");
 }
 function sweep(center, radius, callback) {
   for (
@@ -87,7 +93,7 @@ function refreshRecon() {
     alive = living(true);
   const stamp = [
     ...alive.map((a) => a.i + "." + cellId(a) + "." + a.w),
-    rooms.size ? living(false).map(cellId).join(",") : "",
+
     props.length,
     ...clouds.map(cellId),
     ...props.filter((o) => o.wreck).map(cellId),

@@ -2,6 +2,37 @@
 
 Isometrisches Taktikspiel im Browser. „Kampagne starten“ beginnt Operation Green Venom. Das Terminal Ost und der klassische Pier bleiben einzeln spielbar. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
 
+## Version 0.8.0 · Erweiterter Kampf und Entwicklung
+
+Jeder Agent hat drei Entwicklungszweige. Seine Spezies, Primärwaffe und Sekundärausrüstung bestimmen, welche Perks zur Wahl stehen. Pro Stufe ziehst du ein Angebot aus jedem Zweig und lernst genau einen der drei Perks. Du kannst einen Zweig konsequent ausbauen oder die drei kombinieren.
+
+| Stufe | Spezies | Primärwaffe | Sekundärausrüstung |
+| --- | --- | --- | --- |
+| 1 | Instinkt | Waffenbeherrschung | Spezialausbildung |
+| 2 | Evolution | Kampftechnik | Modifikation |
+| 3 | Anpassung | Spezialisierung | Verbesserte Fähigkeit |
+| 4 | Mutation | Meisterschaft | Experimentelle Technik |
+| 5 | Apex-Fähigkeit | Ultimative Technik | Ultimative Fähigkeit |
+
+- Jeder der 26 Zweige enthält drei Grundfähigkeiten, zwei weitere ab Stufe 2 bzw. 3 und zwei alternative Abschlussfähigkeiten. Auf Stufe 5 wird eine Abschlussfähigkeit je Zweig ausgelost. Gelernte Perks werden nie erneut gezogen.
+- Beim Start wählst du Stufe 1. Im Van folgen nach dem Hafen Stufe 2 und 3, nach der Stadt Stufe 4 und 5. Der zweite Aufstieg im Van vermeidet auch die gerade abgelehnten Angebote. Der Kontrollpunkt merkt sich die Auswahl. W öffnet die Teamansicht. Über „Entwicklung“ siehst du für jeden Agenten alle fünf Stufen und die drei Zweige.
+- Beim Direkteinstieg werden die übersprungenen Aufstiege zufällig ergänzt. Auch beim Import alter Spielstände bleiben bisherige Entscheidungen erhalten und fehlende Stufen werden einmalig ergänzt. Im Testmodus lassen sich bis zu fünf der 21 passenden Perks frei kombinieren.
+
+### Aktionen im Teamgefecht
+
+| Aktion | Regel |
+| --- | --- |
+| Unterdrückungsfeuer (U) | Mit Sturmgewehr, MG oder MP ein sichtbares Ziel wählen und bestätigen. Für 1 AP und eine Munition verliert es im Gegnerzug 1 AP und 30 Prozentpunkte Präzision. Kein direkter Schaden. |
+| Konter | Schläger und Katana treffen einmal pro Runde automatisch, wenn ein Feind im Gegnerzug auf ein direkt benachbartes Feld zieht. Ein Hieb, kein Rückstoß. |
+| Tür aufbrechen (B) | Direkt an der Tür 1 AP ausgeben. Die Tür wird zerstört, ein direkt dahinter stehender Gegner betäubt. Normales Durchgehen öffnet die Tür weiter ohne gesonderte Aktion. |
+| Wiederbeleben (J) | Neben dem roten Kreuz 1 AP ausgeben. Das Feld muss frei sein. Der Agent kehrt mit 4 LP zurück und handelt ab dem nächsten eigenen Zug. Einmal pro Agent und Mission. |
+
+Kritische Primärtreffer verursachen 2 Zusatzschaden. Die Vorschau zeigt die Chance pro Treffer. Kritische Schlägertreffer der Agenten und der Elektroschocker betäuben. Katana und Messer verursachen Blutung für zwei Runden. Armbrust und Spinnen vergiften für drei Runden. Jeder Effekt verursacht zu Beginn der eigenen Seite 1 Schaden pro Runde. Das Sanitätsset entfernt beide Effekte.
+
+Explosionen beseitigen Möbel, Pflanzkübel, Holzkisten, Scheiben und Türen. Fahrzeuge können direkt beschossen werden. Die erste Salve oder Explosion beschädigt den Tank. Die zweite zündet ihn und verursacht 6 Schaden rund um die gesamte Fahrzeugfläche. Kettenreaktionen mit Fässern und weiteren beschädigten Fahrzeugen sind möglich. Pro Explosion mit Folgeexplosionen gilt nur der stärkste Treffer je Figur. Zurück bleibt ein Wrack mit Halbdeckung.
+
+`npm test` erzeugt die Offline-Datei und prüft die Spielregeln. `python tests/advanced.py` prüft die neuen Aktionen und das Laden mitten im Aufstieg. `python tests/campaign.py` spielt zwei Kampagnen im Probelauf.
+
 ## Version 0.7.4 · Phase 7.1 · Kriegsnebel und Aufklärung
 
 Alle drei Missionen verwenden Dots’ Insekten, Käfer und Mantis aus Version 0.7.3. In der Kampagne teilen die Agenten ihr Sichtfeld. Dunkelblaue Gebiete sind unerforscht. Bereits erkundete Bereiche bleiben gedimmt sichtbar. Missionsziele bleiben zur Orientierung markiert. Im Testmodus lässt sich der Nebel abschalten.

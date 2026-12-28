@@ -7,7 +7,7 @@ with sync_playwright() as pw:
     p=browser.new_page(viewport=dict(width=1366,height=768))
     errors=[]
     p.on("pageerror",lambda e: errors.append(str(e)))
-    p.set_default_timeout(10000)
+    p.set_default_timeout(30000)
     p.goto(Path("dist/index.html").resolve().as_uri())
     p.wait_for_selector(".starters")
     p.evaluate("noise=false;musicOn=false")
@@ -27,7 +27,7 @@ with sync_playwright() as pw:
         p.wait_for_function("document.querySelector('.caller img').naturalWidth>0")
         assert p.evaluate("run.stage")==stage
         assert p.evaluate("team.map(a=>a.perks[0])")==picks
-        assert p.evaluate("team.every((a,i)=>a.perks.length===run.stage+1&&new Set(a.perks).size===a.perks.length&&people[i].maxHp===a.hp+(bonuses(a).hp||0))")
+        assert p.evaluate("team.every((a,i)=>a.perks.length===2*run.stage+1&&new Set(a.perks).size===a.perks.length&&people[i].maxHp===a.hp+(bonuses(a).hp||0))")
         p.wait_for_function("document.querySelector('#chat p').textContent.length>2")
         p.click("#fast")
         assert p.locator("#chat p").count()==3
@@ -41,10 +41,12 @@ with sync_playwright() as pw:
             assert p.evaluate("team.map(a=>a.perks[0])")==picks
         if stage<2:
             p.evaluate("phase='done';finishMission(true)")
-            for row in p.locator(".offerRow").all():row.locator("button").first.click()
-            p.click("#travel")
-    p.evaluate("let old=JSON.parse(readSave());old.format=1;old.squad.forEach(a=>a.perks.shift());resumeGame(JSON.stringify(old))")
-    assert p.evaluate("run.format===1&&team.every(a=>a.perks.length===2)")
+            for pick in range(2):
+                for row in p.locator(".offerRow").all():
+                    row.locator("button").first.click()
+                p.click("#travel")
+    p.evaluate("let old=JSON.parse(readSave());old.format=1;old.squad.forEach(a=>a.perks=[3*a.kind,3*(a.w+8)]);resumeGame(JSON.stringify(old))")
+    assert p.evaluate("run.format===3&&team.every(a=>a.perks.length===5&&a.perks[0]===3*a.kind&&a.perks[1]===3*(a.w+8))")
     assert not errors,errors
     browser.close()
     print("Briefings, recruitment, save and legacy load OK")

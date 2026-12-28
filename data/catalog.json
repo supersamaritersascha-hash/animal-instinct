@@ -24,15 +24,15 @@
     "Flammenwerfer"
   ],
   "info": [
-    "Schwerer Schwung · stößt das Ziel ein Feld zurück, wenn Platz ist.",
-    "Schneller Ausfallschritt mit zwei präzisen Hieben.",
+    "Kritische Treffer betäuben. Schwerer Schwung · stößt das Ziel ein Feld zurück, wenn Platz ist.",
+    "Schneller Ausfallschritt mit zwei Hieben. Verursacht Blutung.",
     "7 Schaden auf bis zu drei Felder, danach 5.",
     "Kurzer Feuerstoß mit drei Schüssen.",
     "Unter 4 Feldern sinkt die Trefferchance um 30 Punkte.",
     "Fünf Schüsse. Mit nur einem AP sinkt die Chance um 20 Punkte.",
     "Kurze Salve für 1 AP. Danach kannst du laufen oder erneut schießen.",
     "Bogenschuss auf Gegner, Kiste oder Fass. Trifft im Bereich von 3 × 3 Feldern auch Verbündete. Keine Feuerüberwachung.",
-    "Ignoriert Deckung bei freier Sicht. Nach jedem Schuss nachladen.",
+    "Vergiftet das Ziel. Ignoriert Deckung bei freier Sicht. Nach jedem Schuss nachladen.",
     "Feuerkegel auf gleicher Ebene. Trifft auch Verbündete und setzt den Boden in Brand. Keine Feuerüberwachung."
   ],
   "extras": [
@@ -52,13 +52,13 @@
       "Messer",
       1,
       0,
-      "4 sichere Schaden gegen einen direkt benachbarten Feind."
+      "4 Schaden und Blutung gegen einen benachbarten Feind."
     ],
     [
       "Sanitätsset",
       2,
       2,
-      "Heilt dich oder einen Verbündeten um bis zu 5 LP."
+      "Heilt dich oder einen Verbündeten um bis zu 5 LP und entfernt Blutung und Gift."
     ],
     [
       "Drohne",

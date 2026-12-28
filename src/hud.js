@@ -88,12 +88,23 @@ button(
     tip(groundView ? "Innenräume · H zeigt die Dächer" : "Alle Ebenen");
   },
 );
-button("zoom","sight","Sichtfeld und Schusslinien (V)","M2 12Q12 -3 22 12Q12 27 2 12M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12",()=>{
- if(!recon)return;
- sightGuide=!sightGuide;
- $("sight").classList.toggle("on",sightGuide);
- tip(sightGuide?"Sichtfeld · Türkis frei · Gelb Eckenschuss · Rot blockiert":"Teamansicht",2800);
-});
+button(
+  "zoom",
+  "sight",
+  "Sichtfeld und Schusslinien (V)",
+  "M2 12Q12 -3 22 12Q12 27 2 12M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12",
+  () => {
+    if (!recon) return;
+    sightGuide = !sightGuide;
+    $("sight").classList.toggle("on", sightGuide);
+    tip(
+      sightGuide
+        ? "Sichtfeld · Türkis frei · Gelb Eckenschuss · Rot blockiert"
+        : "Teamansicht",
+      2800,
+    );
+  },
+);
 button("zoom", "minus", "Verkleinern", "M5 12H19", () => zoom(0.8));
 const rotation = document.createElement("div");
 rotation.id = "rotation";
@@ -141,7 +152,20 @@ function popup(title, body) {
       mixAudio();
     };
   }
-  if(recon && title==="Pier 09 · Hafen sichern")dlg.querySelector("h2").insertAdjacentHTML("afterend","<p><em>Sicht (V)</em> · Türkise Punkte zeigen das Sichtfeld des Agenten. Schusslinien sind türkis bei freier Sicht, gelb an Ecken und rot bei Hindernissen. Waffenreichweite gilt zusätzlich. Dunkelblau ist unerforscht, grau bereits erkundet.</p><p><em>Aufklärung</em> · Sichtweite 8 Felder, mit Scharfschützengewehr 11, erhöht jeweils +2. Eine Silhouette mit Rundenangabe zeigt den letzten Kontakt. Orange Schallkreise zeigen nur die ungefähre Richtung. Wähle mit der Drohne (Q) ein Feld für einen Scan oder einen Feind zum zusätzlichen Markieren.</p>");
+  if (fieldCombat() && title === "Pier 09 · Hafen sichern")
+    dlg
+      .querySelector("h2")
+      .insertAdjacentHTML(
+        "afterend",
+        "<p><em>Feuer &amp; Konter</em> · Kritische Treffer verursachen 2 Zusatzschaden. Höhe, Markierung und Flanken verbessern die Chance. Mit Sturmgewehr, MG oder MP unterdrückst du ein sichtbares Ziel (U, 1 AP und 1 Munition). Es verliert 1 AP und 30 Prozentpunkte Präzision im Gegnerzug. Schläger und Katana kontern einmal pro Runde automatisch, wenn ein Gegner neben dich zieht.</p><p><em>Verletzungen</em> · Katana und Messer verursachen Blutung (2 Runden), Armbrust und Spinnen Gift (3 Runden). Je 1 Schaden zu Zugbeginn. Sanitätssets heilen beides. Kritische Schlägertreffer deiner Agenten und der Schocker betäuben. Stelle dich direkt neben ein rotes Kreuz und drücke J für 1 AP. Jeder Agent kann einmal pro Einsatz mit 4 LP zurückkehren und handelt ab der nächsten Runde.</p><p><em>Umgebung</em> · B bricht die Tür vor dir für 1 AP auf und betäubt einen Gegner direkt dahinter. Einfaches Hindurchgehen öffnet sie weiterhin. Explosionen zerstören Möbel, Pflanzkübel, Fenster und Türen. Fahrzeuge explodieren beim zweiten Beschuss oder Explosionstreffer. Achtung vor Kettenreaktionen.</p>",
+      );
+  if (recon && title === "Pier 09 · Hafen sichern")
+    dlg
+      .querySelector("h2")
+      .insertAdjacentHTML(
+        "afterend",
+        "<p><em>Sicht (V)</em> · Türkise Punkte zeigen das Sichtfeld des Agenten. Schusslinien sind türkis bei freier Sicht, gelb an Ecken und rot bei Hindernissen. Waffenreichweite gilt zusätzlich. Dunkelblau ist unerforscht, grau bereits erkundet.</p><p><em>Aufklärung</em> · Sichtweite 8 Felder, mit Scharfschützengewehr 11, erhöht jeweils +2. Eine Silhouette mit Rundenangabe zeigt den letzten Kontakt. Orange Schallkreise zeigen nur die ungefähre Richtung. Wähle mit der Drohne (Q) ein Feld für einen Scan oder einen Feind zum zusätzlichen Markieren.</p>",
+      );
   if (run && title === "Pier 09 · Hafen sichern") {
     dlg.querySelector("h2").textContent = missions[run.stage][0];
     dlg
@@ -264,6 +288,9 @@ function skillLabel(path, label, key, detail) {
     "</kbd>"
   );
 }
+$("suppress").onclick = toggleSuppression;
+$("breach").onclick = breach;
+$("revive").onclick = revive;
 $("watch").onclick = overwatch;
 $("watch").innerHTML = skillLabel(
   "M2 12Q12 -3 22 12Q12 27 2 12ZM8 12A4 4 0 1 0 16 12A4 4 0 1 0 8 12",
@@ -278,6 +305,32 @@ function refreshActions() {
   const u = people[selected],
     gun = u.w >= 2;
   refreshGear(u);
+  const rescue = rescueTarget(u);
+  $("revive").hidden = !rescue;
+  $("revive").disabled = busy() || !u.ap;
+  $("revive").innerHTML = skillLabel(
+    "M9 2H15V9H22V15H15V22H9V15H2V9H9Z",
+    "Wiederbeleben",
+    "J",
+    rescue ? names[rescue.i] + " · 1 AP" : "1 AP",
+  );
+  $("breach").hidden = !breachAt(u);
+  $("breach").disabled = busy() || !u.ap;
+  $("breach").innerHTML = skillLabel(
+    "M5 22V2H19V22M2 12H15M10 7L15 12L10 17",
+    "Tür aufbrechen",
+    "B",
+    "Betäubt · 1 AP",
+  );
+  $("suppress").hidden = !fieldCombat() || !automatic(u);
+  $("suppress").disabled = busy() || !u.ap || !u.ammo;
+  $("suppress").classList.toggle("on", mode === "suppress");
+  $("suppress").innerHTML = skillLabel(
+    "M3 5L8 10L13 5M3 12L8 17L13 12M16 5H22M16 12H22M16 19H22",
+    "Unterdrücken",
+    "U",
+    "1 AP · 1 Mun.",
+  );
   $("weapon").hidden = false;
   $("weapon").innerHTML = training
     ? swapHtml
@@ -306,6 +359,18 @@ function refreshActions() {
   $("watch").title =
     "Feuerüberwachung (O) · Reaktionsfeuer, verbraucht alle übrigen AP";
   $("watch").classList.toggle("on", !!u.watch);
+  if (fieldCombat() && u.w < 2) {
+    $("watch").innerHTML = skillLabel(
+      "M3 3L16 16M3 3L4 8L14 18M12 20L20 12M16 16L21 21M3 21L9 15M14 9L21 2",
+      "Konter",
+      "",
+      max(
+        0,
+        1 + perk(u, "riposte") - (u.counterTurn === turn ? u.counters : 0),
+      ) + "× automatisch",
+    );
+    $("watch").title = "Nahkampfkonter bei Annäherung im Gegnerzug";
+  }
   $("move").disabled = busy() || (!training && !u.ap);
   $("move").classList.toggle(
     "on",
@@ -336,9 +401,11 @@ function refreshActions() {
     busy() || (!training && (!gun || !u.ap || u.ammo >= maxClip(u)));
   $("hit").disabled = busy() || (!!mode && !aimTile) || (!training && !u.ap);
   $("hit").querySelector("span").textContent = mode
-    ? mode === "kit"
-      ? "EINSATZ"
-      : "WERFEN"
+    ? mode === "suppress"
+      ? "FEUER"
+      : mode === "kit"
+        ? "EINSATZ"
+        : "WERFEN"
     : training
       ? "ANGRIFF"
       : marked
@@ -363,8 +430,8 @@ function refreshActions() {
   $("end").hidden = false;
   $("end").disabled = busy() || training;
   $("mode").textContent = training ? "Gefecht" : "Training";
-  $("sightHint").hidden=$("sight").hidden=!recon;
-  $("sight").classList.toggle("on",sightGuide);
+  $("sightHint").hidden = $("sight").hidden = !recon;
+  $("sight").classList.toggle("on", sightGuide);
   $("turn").innerHTML = training
     ? "FREIES TRAINING"
     : "RUNDE " +
@@ -378,7 +445,10 @@ function refreshActions() {
             ? "SYNDIKAT"
             : "ENDE") +
       "</strong> &nbsp; · &nbsp; " +
-      (recon?contacts().length+" IN SICHT":living(false).length+(living(false).length===1?" FEIND":" FEINDE"));
+      (recon
+        ? contacts().length + " IN SICHT"
+        : living(false).length +
+          (living(false).length === 1 ? " FEIND" : " FEINDE"));
   $("turn").classList.toggle("enemy", phase === "enemy");
   $("location").querySelector("small").textContent = training
     ? "FREIES TRAINING"
@@ -417,16 +487,19 @@ function cards() {
       b.disabled = !u.hp || !u.ap || phase !== "player";
       const text = b.querySelector("span");
       text.querySelector("small").textContent = !u.hp
-        ? "K. o."
-        : u.watch
-          ? "Feuerüberwachung"
-          : u.w === 4
-            ? "Scharfschütze"
-            : u.w === 5
-              ? "MG"
-              : u.w === 6
-                ? "MP"
-                : weapons[u.w];
+        ? fieldCombat() && !u.revived
+          ? "K. o. · Hilfe [J]"
+          : "K. o."
+        : statusText(u) ||
+          (u.watch
+            ? "Feuerüberwachung"
+            : u.w === 4
+              ? "Scharfschütze"
+              : u.w === 5
+                ? "MG"
+                : u.w === 6
+                  ? "MP"
+                  : weapons[u.w]);
       text.insertAdjacentHTML(
         "beforeend",
         '<small class="vitals">' +

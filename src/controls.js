@@ -35,7 +35,8 @@ function point(x, y) {
   for (const o of props)
     if (
       onDisplay(o) &&
-      exposed(o) && destructible(o) &&
+      exposed(o) &&
+      destructible(o) &&
       abs(a - o.a) < (o.t === 3 ? 24 : 17) &&
       b >= o.b - 36 &&
       b <= o.b + 6
@@ -45,7 +46,9 @@ function point(x, y) {
   let f = { x: round(world.x), y: round(world.y) };
   if (!onDisplay(f)) return null;
   const o = propAt(f.x, f.y);
-  if (destructible(o)&&exposed(o)) return o;
+  if (destructible(o) && exposed(o)) return o;
+  const tank = fuelTarget(o, f);
+  if (tank) return tank;
   return f.x >= 0 && f.x < size && f.y >= 0 && f.y < size ? f : null;
 }
 V.onpointerdown = (e) => {
@@ -88,6 +91,9 @@ onkeydown = (e) => {
       x: "interact",
       z: "goal",
       o: "watch",
+      u: "suppress",
+      b: "breach",
+      j: "revive",
       f: "frag",
       s: "smoke",
       n: training ? null : "weapon",

@@ -101,10 +101,10 @@ function openDraft(initial = false, inspect = false) {
   dlg.innerHTML = `<div id="brief">
     <div class="briefTop"><div><small>ANIMAL INSTINCT &nbsp; / &nbsp; GREEN VENOM</small>
     <h2>${inspect ? "Dein Einsatzteam" : "Rekrutierung"}</h2></div>
-    <div class="briefMap"><em>3 MISSIONEN</em> &nbsp; / &nbsp; 2 AUFSTIEGE</div>
+    <div class="briefMap"><em>3 MISSIONEN</em> &nbsp; / &nbsp; 5 STUFEN</div>
     ${inspect ? "" : '<button id="openLab">⚙ Testmodus</button>'}
     ${initial ? "" : '<button id="leaveDraft" aria-label="Zurück">✕</button>'}</div>
-    <div class="briefLine">${inspect && run ? "Stufe " + (run.stage + 1) + " · " + 100 * run.stage + " EP · " + missions[run.stage][1] : "Wähle für die Kampagne pro Agent einen Startperk aus Spezies, Primärwaffe oder Zusatzgerät. Fixierte Agenten behalten ihre Wahl."}</div>
+    <div class="briefLine">${inspect && run ? (run.lab ? "Testmodus" : "Stufe " + team[0].perks.length + " / 5") + " · " + missions[run.stage][1] : "Stufe 1 · Wähle je Agent einen Startperk. Jeder Aufstieg bietet eine zufällige Fähigkeit aus jedem der drei Zweige."}</div>
     <div id="recruits"></div>
     <div class="briefLine"><em>${inspect && run ? "AUFTRAG" : "NACHTSCHICHT"}</em> &nbsp; ${inspect && run ? "Z zeigt das Ziel. X öffnet Vorräte oder hackt das Terminal auf dem eigenen oder einem direkt angrenzenden Feld. Der Spielstand enthält den Missionsbeginn." : "Schalte sechs Wachen aus. Nähe, Beschuss oder Markierung alarmieren die Reserve vorzeitig. X öffnet Vorräte für 1 AP."}</div>
     <div class="briefFoot">
@@ -160,7 +160,7 @@ function openDraft(initial = false, inspect = false) {
             "</b><small>" +
             source +
             "</small><span>" +
-            skills[Math.floor(id / 3)][id % 3][1] +
+            skill(id)[1] +
             "</span>";
           b.onclick = () => {
             choice.pick = id;
@@ -184,6 +184,7 @@ function openDraft(initial = false, inspect = false) {
   dlg.oncancel = initial ? (e) => e.preventDefault() : null;
   if (!initial) $("leaveDraft").onclick = () => dlg.close();
   if (inspect && run) {
+    if (!run.lab) careerView();
     $("redraft").insertAdjacentHTML(
       "afterend",
       '<button id="backup">Missionsstart exportieren</button>',
@@ -195,14 +196,23 @@ function openDraft(initial = false, inspect = false) {
     dlg.querySelector(".briefLine").textContent +=
       " · Kartencode " + (run.code || "Original");
     dlg.querySelectorAll("article").forEach((el, i) =>
-      team[i].perks.forEach((id) => {
+      team[i].perks.forEach((id, j) => {
         const node = document.createElement("div");
-        node.className = "trait";
+        node.className = "trait learned";
+        const branch = poolFor(team[i]).indexOf(skillPool(id));
+        const label = [
+          team[i].animal,
+          weapons[team[i].w],
+          extras[team[i].kit][0],
+        ][branch];
         node.innerHTML =
-          "<strong>" +
+          "<small>" +
+          (run.lab ? "" : j + 1 + " · " + ranks[j][branch] + " / ") +
+          label +
+          "</small><strong>" +
           perkName(id) +
           "</strong>" +
-          skills[Math.floor(id / 3)][id % 3][1];
+          skill(id)[1];
         el.append(node);
       }),
     );
@@ -282,4 +292,73 @@ function openDraft(initial = false, inspect = false) {
   };
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
+}
+
+// A career overview displays the choices that were made without rolling any
+// future offers. Viewing a different agent never changes the active unit.
+function careerView() {
+  const toggle = document.createElement("button"),
+    box = document.createElement("div");
+  toggle.id = "careerToggle";
+  box.id = "career";
+  box.hidden = true;
+  $("recruits").before(box);
+  toggle.textContent = "Entwicklung";
+  $("leaveDraft").before(toggle);
+  const tabs = document.createElement("div"),
+    table = document.createElement("table");
+  box.append(tabs, table);
+  function show(slot) {
+    const a = team[slot];
+    Array.from(tabs.children).forEach((b, i) =>
+      b.setAttribute("aria-pressed", i === slot),
+    );
+    const head = table.createTHead();
+    const tr = head.insertRow();
+    for (const text of ["Stufe", a.animal, weapons[a.w], extras[a.kit][0]]) {
+      const th = document.createElement("th");
+      th.textContent = text;
+      tr.append(th);
+    }
+    const body = table.createTBody();
+    ranks.forEach((titles, n) => {
+      const row = body.insertRow(),
+        id = a.perks[n];
+      row.insertCell().textContent = n + 1;
+      titles.forEach((title, j) => {
+        const cell = row.insertCell();
+        const picked = id != null && skillPool(id) === poolFor(a)[j];
+        cell.className = picked ? "chosen" : id == null ? "future" : "";
+        cell.innerHTML =
+          "<small>" +
+          title +
+          "</small>" +
+          (picked
+            ? "<b>✓ " + perkName(id) + "</b>" + skill(id)[1]
+            : id == null
+              ? n === 4
+                ? "1 von 2 Finalperks"
+                : "Zufallsangebot"
+              : "—");
+      });
+    });
+  }
+  team.forEach((a, i) => {
+    const b = document.createElement("button"),
+      portrait = canvas(64, 64);
+    portrait.getContext("2d").drawImage(faces[a.kind], 0, 0, 64, 64);
+    b.append(portrait, a.name);
+    b.onclick = () => {
+      table.replaceChildren();
+      show(i);
+    };
+    tabs.append(b);
+  });
+  show(selected);
+  toggle.onclick = () => {
+    $("recruits").hidden = !$("recruits").hidden;
+    box.hidden = !box.hidden;
+    toggle.textContent = box.hidden ? "Entwicklung" : "Teamansicht";
+    dlg.scrollTop = 0;
+  };
 }

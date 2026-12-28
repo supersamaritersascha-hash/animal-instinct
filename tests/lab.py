@@ -28,14 +28,14 @@ with sync_playwright() as pw:
     p.locator("#labLoad select").nth(2).select_option("3")
     for item in p.locator("#labPerks [aria-pressed=true]").all():
         item.click()
-    for i in [0,3,6]:
+    for i in [0,3,6,9,12]:
         p.locator("#labPerks button").nth(i).click()
-    assert p.locator("#labPerks button:disabled").count()==6
+    assert p.locator("#labPerks button:disabled").count()==16
     p.locator("#labFoes select").nth(0).select_option("9")
     p.locator("#labFoes select").nth(1).select_option("8")
     p.click("#labStart")
     p.click("#accept")
-    assert p.evaluate("run.code===7825 && people[0].kind===0 && people[0].w===6 && people[0].kit===3 && team[0].perks.length===3")
+    assert p.evaluate("run.code===7825 && people[0].kind===0 && people[0].w===6 && people[0].kit===3 && team[0].perks.length===5")
     assert p.evaluate("people[4].kind===9 && people[4].w===8 && people[8].boss && people.slice(4).every(a=>!a.waiting)")
     layout=p.evaluate(key)
     p.keyboard.press("w")

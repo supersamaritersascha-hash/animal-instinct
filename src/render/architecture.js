@@ -222,7 +222,7 @@ function drawWall(w, cut) {
     rect("#536478", -28, -10, 57, 3);
   } else {
     const open =
-      w.open || people.some((p) => p.hp && !high(p) && dist(p, w) < 1.3);
+      w.open;
     rect("#09141e", -28, -92, 56, 18);
     if (!open) {
       rect("#122b3b", -26, -75, 52, 75);
@@ -906,8 +906,7 @@ function awning(w) {
   } else if (r.kind === "shop" || r.kind === "depot") {
     if (
       door &&
-      !w.open &&
-      !people.some((p) => p.hp && !high(p) && dist(p, w) < 1.3)
+      !w.open
     ) {
       c.transform(1, (-h * 3) / 7, 0, 1, 0, 0);
       for (let i = 0; i < 9; i++) {

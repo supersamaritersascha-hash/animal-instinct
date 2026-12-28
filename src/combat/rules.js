@@ -4,7 +4,8 @@ const foe = (a, b) => a.i < 4 !== b.i < 4;
 const living = (side) => people.filter((v) => v.hp > 0 && v.i < 4 === side);
 const busy = () => !!motion || phase !== "player";
 function propAt(x, y) {
-  if(sightProps && x>=0 && y>=0 && x<size && y<size)return sightProps.get(x*size+y);
+  if (sightProps && x >= 0 && y >= 0 && x < size && y < size)
+    return sightProps.get(x * size + y);
   return props.find(
     (o) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.d,
   );
@@ -64,6 +65,7 @@ function obstruction(a, b, terrain = false) {
     // The blocking surface itself is visible. The ray may not continue past it.
     if (terrain && x === b.x && y === b.y) continue;
     const obstacle = propAt(x, y);
+    if (b.car && obstacle === b.car) continue;
     if (obstacle?.t === 7 && !obstacle.wreck && h < 25)
       return "Transporter versperrt die Sicht";
     if (obstacle?.t <= 2 && h + 34 < 54) return "Container versperrt die Sicht";
@@ -103,7 +105,7 @@ function plan(u, b) {
     free = training;
   if (!u.hp || (target && (!b.hp || !foe(u, b))))
     return { error: "Kein gültiges Ziel" };
-  if(target && u.i<4 && !exposed(b))return {error:"Kein Sichtkontakt"};
+  if (target && u.i < 4 && !exposed(b)) return { error: "Kein Sichtkontakt" };
   if (target && gun && !free) {
     if (!u.ammo) return { error: "Magazin leer · Nachladen mit N" };
     if (dist(u, b) > ranges[u.w] + perk(u, "long"))
@@ -117,6 +119,8 @@ function plan(u, b) {
   }
   let p = target && gun ? [] : path(u, b, target);
   if (!p || (!target && !p.length)) return { error: "Weg versperrt" };
+  if (target && !gun && u.i < 4 && wallTrace(p.at(-1) || u, b, true))
+    return { error: "Tür versperrt den Angriff · mit B aufbrechen" };
   let cost = Math.ceil(p.length / u.pace) + (target ? 1 : 0);
   if (!free && cost > u.ap)
     return { error: cost + " AP nötig · noch " + u.ap + " AP" };
@@ -144,7 +148,11 @@ function plan(u, b) {
     )
       return { error: "Feuer nur bis 4 Felder auf gleicher Ebene" };
     const area = u.w === 7 ? blast(b, "launcher") : cone(u, b);
-    if (instinct && area.damage.has(b)) area.damage.set(b, 6);
+    if (area.damage.has(b))
+      area.damage.set(
+        b,
+        area.damage.get(b) + (instinct ? 1 : 0) + primaryBonus(u, b, d),
+      );
     tuneBlast(area, perk(u, "blast"), perk(u, "safe"));
     return {
       ...q,
@@ -152,7 +160,8 @@ function plan(u, b) {
       instinct,
       chance: 100,
       hits: 1,
-      damage: (instinct ? 6 : 5) + perk(u, "blast"),
+      crit: area.damage.has(b) ? critOdds(u, b, cover(u, b)) : 0,
+      damage: area.damage.get(b) ?? 5 + perk(u, "blast"),
     };
   }
   if (destructible(b))
@@ -184,6 +193,7 @@ function plan(u, b) {
             bonus +
             perk(u, "aim") -
             perk(b, "avoid") -
+            (u.pinned ? 30 : 0) -
             (b.boss ? 15 : 0) +
             (instinct ? 10 : 0) +
             (b.tagged ? 15 : 0) -
@@ -214,6 +224,7 @@ function plan(u, b) {
     ...q,
     damage,
     hits,
+    crit: critOdds(u, b, armor),
     chance,
     instinct,
     armor,
@@ -246,8 +257,17 @@ function describe(q) {
       " · " +
       damage +
       (q.instinct ? " Schaden am Ziel · Instinkt +1" : " Schaden") +
+      (q.crit ? " · Kritisch " + q.crit + " % am Ziel" : "") +
       warning(q.area) +
       " · Zug endet"
+    );
+  if (q.object && v.car)
+    return (
+      (v.car.damage
+        ? "Explosion · 6 Schaden" + warning(blast(v, "vehicle"))
+        : "Tank beschädigen · zweiter Treffer zündet") +
+      " · " +
+      (ends(u.w) ? "Zug endet" : "1 AP")
     );
   if (q.object)
     return (
@@ -268,6 +288,14 @@ function describe(q) {
     chance +
     " %" +
     (hits > 1 ? " je Treffer" : "") +
+    (q.crit ? " · Kritisch " + q.crit + " % (+2)" : "") +
+    (q.crit && u.w === 1
+      ? " · Blutung"
+      : q.crit && u.w === 8
+        ? " · Gift"
+        : q.crit && u.w === 0
+          ? " · Krit betäubt"
+          : "") +
     (perk(u, "blade") ? " · Zweiter Hieb +2" : "") +
     (q.instinct
       ? u.w < 2
@@ -313,6 +341,7 @@ function rangeFor(u, limit) {
 }
 function command(b) {
   if (busy() || !b) return;
+  if (mode === "suppress") return suppress(b);
   if (mode === "kit") return useKit(b);
   if (mode) return aimGrenade(b);
   if (b.i < 4) return choose(b.i);
@@ -341,7 +370,7 @@ function perform(q) {
     u.ap -= q.cost;
     if (v && u.w > 1) {
       u.ammo--;
-      if (ends(u.w)) u.ap = 0;
+      if (ends(u.w) && !q.suppress) u.ap = 0;
     }
   }
   motion = {
@@ -370,5 +399,5 @@ function reloadGun(u) {
   motion = { u, p: [], reload: true, t: 0 };
   cards();
   playSample(4);
-  if(exposed(u))tip(names[u.i] + " lädt nach", 820);
+  if (exposed(u)) tip(names[u.i] + " lädt nach", 820);
 }

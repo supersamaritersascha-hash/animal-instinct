@@ -63,8 +63,11 @@ with sync_playwright() as pw:
     }
     results.push([turn,phase,dlg.querySelector('h2')?.textContent,living(true).length,people[8].hp,retries]);
     if(!run.van||phase!=='done')break;
-    for(const row of dlg.querySelectorAll('.offerRow'))row.querySelectorAll('button')[s?0:1].click();
-    $("travel").click(); $("accept").click();
+    for(let i=0;i<2;i++){
+      for(const row of dlg.querySelectorAll('.offerRow'))row.querySelectorAll('button')[s?0:1].click();
+      $("travel").click();
+    }
+    $("accept").click();
    }
    Math.random=orig;
    return results;
@@ -74,7 +77,7 @@ with sync_playwright() as pw:
   assert result[-1][2]=="Green Venom · Sieg" and result[-1][4]==0
   if seed==159207:
    p.click("#retry")
-   assert p.evaluate("run.stage===2 && people[8].hp===45 && team.every(a=>a.perks.length===3)")
+   assert p.evaluate("run.stage===2 && people[8].hp===45 && team.every(a=>a.perks.length===5)")
    p.click("#accept")
    p.evaluate("people.slice(0,4).forEach(u=>u.hp=0);phase='defeat';delay=0;advance(.05)")
    assert p.text_content("#modal h2")=="Einsatz gescheitert"
@@ -84,7 +87,7 @@ with sync_playwright() as pw:
 
  p.reload()
  p.click("#loadGame")
- assert p.evaluate("run.stage===2 && people[8].hp===45 && team.every(a=>a.perks.length===3)")
+ assert p.evaluate("run.stage===2 && people[8].hp===45 && team.every(a=>a.perks.length===5)")
  p.click("#accept")
  p.keyboard.press("w")
  with p.expect_download() as downloaded:
@@ -92,6 +95,6 @@ with sync_playwright() as pw:
  p.reload()
  p.set_input_files("#readGame",downloaded.value.path())
  p.wait_for_function("run?.stage===2 && people[8].boss")
- assert p.evaluate("run.assist && team.every(a=>a.perks.length===3)")
+ assert p.evaluate("run.assist && team.every(a=>a.perks.length===5)")
  assert not errors,errors
  b.close()

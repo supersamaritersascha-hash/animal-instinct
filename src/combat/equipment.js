@@ -57,17 +57,32 @@ function cone(u, b) {
       if (v) damage.set(v, 5);
     }
   const affected = [...tiles];
+  const exploding = new Set();
+  for (const f of tiles) {
+    const o = !f.deck && propAt(f.x, f.y);
+    if (isCar(o) && o.damage && !o.wreck && !exploding.has(o)) {
+      const chain = blast(f, "vehicle");
+      for (const car of chain.exploding) exploding.add(car);
+      centers.push(...chain.centers);
+      for (const p of chain.objects) objects.add(p);
+      for (const t of chain.tiles)
+        if (!affected.some((a) => sameTile(a, t))) affected.push(t);
+      for (const [v, n] of chain.damage)
+        damage.set(v, max(n, damage.get(v) || 0));
+    }
+  }
   for (const o of objects) {
     if (o.t !== 4 || centers.includes(o)) continue;
     const chain = blast(o, "barrel");
     centers.push(...chain.centers);
+    for (const car of chain.exploding) exploding.add(car);
     for (const p of chain.objects) objects.add(p);
     for (const f of chain.tiles)
       if (!affected.some((a) => sameTile(a, f))) affected.push(f);
     for (const [v, n] of chain.damage)
       damage.set(v, max(n, damage.get(v) || 0));
   }
-  return { centers, damage, tiles: affected, cone: tiles, objects };
+  return { centers, damage, tiles: affected, cone: tiles, objects, exploding };
 }
 function absorb(v, n) {
   if (n > 0 && perk(v, "soak") && v.soaked !== turn) {
@@ -119,11 +134,18 @@ function kitPlan(u, v) {
     return { error: "Keine AP oder Ladungen übrig" };
   const ally = v?.i < 4,
     enemy = v?.i >= 4 && !destructible(v);
-  if(enemy&&!exposed(v))return {error:"Kein Sichtkontakt"};
-  if(k===4 && recon && v){
-    if(ally)return {error:"Ein Feld oder einen Feind zum Scannen wählen"};
-  }else if (k === 6) {
-    if (!v || (!high(v) && propAt(v.x, v.y) && !destructible(propAt(v.x, v.y))))
+  if (enemy && !exposed(v)) return { error: "Kein Sichtkontakt" };
+  if (k === 4 && recon && v) {
+    if (ally) return { error: "Ein Feld oder einen Feind zum Scannen wählen" };
+  } else if (k === 6) {
+    if (
+      !v ||
+      (!high(v) &&
+        propAt(v.x, v.y) &&
+        !destructible(propAt(v.x, v.y)) &&
+        !isCar(propAt(v.x, v.y)) &&
+        ![11, 12].includes(propAt(v.x, v.y).t))
+    )
       return { error: "Wähle ein freies Feld oder ein Ziel" };
   } else if (k === 5 ? v !== u : k === 3 ? !ally : !enemy)
     return {
@@ -135,7 +157,7 @@ function kitPlan(u, v) {
             : "Gegner wählen",
     };
   const peek = k === 1 && lineBlocked(u, v) ? cornerShot(u, v) : null;
-  if (!(k===4&&recon) && !peek && wallTrace(u, v, [2, 7].includes(k)))
+  if (!(k === 4 && recon) && !peek && wallTrace(u, v, [2, 7].includes(k)))
     return { error: "Gebäude im Weg" };
   if (dist(u, v) > range)
     return { error: "Außer Reichweite · " + range + " Felder" };
@@ -143,7 +165,7 @@ function kitPlan(u, v) {
     return { error: "Nur auf gleicher Ebene" };
   if ([0, 1, 3, 7].includes(k) && !peek && lineBlocked(u, v))
     return { error: "Keine freie Sicht" };
-  if (k === 3 && v.hp === v.maxHp && !training)
+  if (k === 3 && v.hp === v.maxHp && !v.bleed && !v.poison && !training)
     return { error: "Bereits bei vollen LP" };
   if (
     !training &&
@@ -154,7 +176,7 @@ function kitPlan(u, v) {
   if (k === 0 && !to)
     return { error: "Zugbahn blockiert oder Ziel schon neben dir" };
   const area = k === 6 ? blast(v, "charge") : null;
-  if (area) tuneBlast(area, perk(u, "charge"), false);
+  if (area) tuneBlast(area, perk(u, "charge"), perk(u, "chargeSafe"));
   const chance = training
     ? 100
     : clamp(
@@ -169,9 +191,10 @@ function kitPlan(u, v) {
   const detail = [
     "Heranziehen" + (to && burning(to) ? " · Feuer −2 LP" : ""),
     3 + perk(u, "impact") + " Schaden · " + chance + " %",
-    4 + perk(u, "impact") + " Schaden",
+    4 + perk(u, "impact") + " Schaden · Blutung",
     "+" + min(5 + perk(u, "med"), v.maxHp - v.hp) + " LP",
-    (recon?"Scan · Radius "+scanRadius(u)+" Felder":"")+(enemy?" · Markierung +15 %":""),
+    (recon ? "Scan · Radius " + scanRadius(u) + " Felder" : "") +
+      (enemy ? " · Markierung +15 %" : ""),
     5 + perk(u, "wall") + " Schaden abfangen",
     area ? 7 + perk(u, "charge") + " Schaden" + warning(area) : "",
     2 + perk(u, "impact") + " Schaden · Betäubung",
@@ -262,7 +285,8 @@ function updateKit(m, dt) {
     if (t === 1 && !m.report) {
       delete v.lift;
       m.report = label + " · " + names[v.i] + " herangezogen";
-      if (perk(u, "barb")) wound(v, 3);
+      if (perk(u, "barb")) wound(v, perk(u, "barb"));
+      if (perk(u, "hookStun")) inflict(v, "stun");
       if (v.hp) ignite(v);
     }
   } else if (
@@ -275,7 +299,7 @@ function updateKit(m, dt) {
     if (k === 1) {
       const [x, y] = pistolPose(u, { ...m, t: pistolTime }).tip,
         [a, b] = pos(v);
-      noteNoise(u,true);
+      noteNoise(u, true);
       playSample(16, 3.2);
       fx.push({
         type: 1,
@@ -297,16 +321,20 @@ function updateKit(m, dt) {
           if (a !== u && dist(u, a) <= 2) a.barrier = max(5, a.barrier);
       m.report = label + " · " + u.barrier + " Schutzpunkte";
     } else if (k === 4) {
-      const count=scout(u,v);
-      m.report=label+" · "+count+(count===1?" Kontakt":" Kontakte");
+      const count = scout(u, v);
+      m.report =
+        label + " · " + count + (count === 1 ? " Kontakt" : " Kontakte");
     } else if (k === 3) {
       const n = min(5 + perk(u, "med"), v.maxHp - v.hp);
+      cure(v);
       v.hp += n;
       m.report += " +" + n + " LP";
     } else if (miss) m.report += " · Verfehlt";
     else {
-      if (perk(u, "drain")) u.hp = min(u.maxHp, u.hp + 3);
+      if (perk(u, "drain")) u.hp = min(u.maxHp, u.hp + perk(u, "drain"));
       if (k === 7) v.stunned = true;
+      if (k === 2) inflict(v, "bleed");
+      if (perk(u, "kitPoison")) inflict(v, "poison");
       m.report +=
         " −" +
         wound(v, (k === 1 ? 3 : k === 2 ? 4 : 2) + perk(u, "impact")) +

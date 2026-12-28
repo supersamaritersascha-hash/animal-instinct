@@ -6,9 +6,13 @@ function endTurn() {
   activeAI = null;
   delay = 0.75;
   tip("Syndikat am Zug", 800);
+  if (tickEffects(false)) return;
   detectGuards(true);
   for (const v of people)
-    v.ap = v.i >= 4 && !v.waiting && v.hp && !v.stunned ? (v.boss ? 3 : 2) : 0;
+    v.ap =
+      v.i >= 4 && !v.waiting && v.hp && !v.stunned
+        ? max(0, (v.boss ? 3 : 2) - (v.pinned || 0))
+        : 0;
   cards();
 }
 
@@ -118,7 +122,7 @@ function detectGuards(clock = false, target = null) {
         ? "Beschuss"
         : v.tagged
           ? "Markierung"
-          : living(true).some((a) => dist(a, v) <= 6 && (!recon||sees(v,a)))
+          : living(true).some((a) => dist(a, v) <= 6 && (!recon || sees(v, a)))
             ? "Nähe"
             : clock && turn >= v.alarm
               ? "Funkruf"
@@ -138,8 +142,14 @@ function detectGuards(clock = false, target = null) {
       }
   }
   if (!alerted.length) return;
-  const v = alerted.find(exposed)||alerted[0];
-  const msg = !exposed(v)?"ALARM · FUNKVERKEHR":"ALARM  ·  " + alerted.filter(exposed).map((a) => names[a.i]).join(" + ");
+  const v = alerted.find(exposed) || alerted[0];
+  const msg = !exposed(v)
+    ? "ALARM · FUNKVERKEHR"
+    : "ALARM  ·  " +
+      alerted
+        .filter(exposed)
+        .map((a) => names[a.i])
+        .join(" + ");
   v.alertText = msg;
   delay = 1.05;
   if (phase === "player") phase = "alert";
@@ -153,7 +163,7 @@ function detectGuards(clock = false, target = null) {
 }
 function refuge(v) {
   const threats = watchTargets(v).sort((a, b) => dist(v, a) - dist(v, b));
-  if(!threats.length)return null;
+  if (!threats.length) return null;
   let best = 0,
     pathToCover = null;
   for (const f of [{ ...cellOf(v), p: [] }, ...rangeFor(v, v.pace)]) {
@@ -174,6 +184,7 @@ function scatterStep() {
   const v = living(false).find((a) => a.scatter);
   if (!v) return false;
   v.scatter = false;
+  if (v.stunned || v.pinned) return true;
   const p = refuge(v);
   if (p?.length) {
     focusAgent(v);
@@ -187,11 +198,13 @@ function startTurn() {
   phase = "player";
   activeAI = null;
   for (const v of people) {
+    v.pinned = 0;
     v.tagged = false;
     v.barrier = 0;
     v.stunned = false;
   }
   clouds = [];
+  if (tickEffects(true)) return;
   fires = fires.filter((f) => f.expires > turn);
   for (let u of living(true)) {
     u.ap = run?.assist ? 3 : 2;
@@ -230,8 +243,9 @@ function resolve() {
     tip(msg, 1600);
   } else if (v && exposed(v)) {
     let summary =
-      (resume ? "Reaktionsfeuer · " : "") +
-      (exposed(u)?names[u.i]:"Unbekannt") +
+      (prior.counter ? "Konter · " : resume ? "Reaktionsfeuer · " : "") +
+      (prior.critical ? "KRIT · " : "") +
+      (exposed(u) ? names[u.i] : "Unbekannt") +
       " → " +
       names[v.i] +
       " · " +
@@ -272,7 +286,7 @@ function resolve() {
   }
   detectGuards(false, v);
   if (phase === "enemy") {
-    if (resume && v.hp) {
+    if (resume && v.hp && !v.stunned) {
       if (interrupt(resume)) return;
       if (
         (resume.p.length || resume.target) &&
@@ -364,7 +378,7 @@ function enemyStep() {
   activeAI = u;
   if (u.boss) return bossTurn(u);
   const targets = watchTargets(u).sort((a, b) => dist(u, a) - dist(u, b));
-  if(!targets.length)return searchLastContact(u);
+  if (!targets.length) return searchLastContact(u);
   if (u.w >= 2 && !u.ammo) return reloadGun(u);
   const options = targets.map((v) => plan(u, v)).filter((q) => !q.error);
   function value(q) {

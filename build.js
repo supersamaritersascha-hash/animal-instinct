@@ -21,6 +21,7 @@ const parts = [
   "camera",
   "audio",
   "combat/equipment",
+  "combat/advanced",
   "combat/rules",
   "combat/tactics",
   "combat/turns",

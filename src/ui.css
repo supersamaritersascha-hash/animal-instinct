@@ -1485,3 +1485,30 @@ dialog:has(#lab){width:min(1150px,97vw);max-width:97vw;max-height:96dvh;padding:
 #lab #labStart:hover{background:#ffdf88}
 #lab input[type=checkbox]{accent-color:var(--cyan)}
 @media(max-width:850px){.labColumns{grid-template-columns:1fr}.labHead>div{width:100%}#labMap{max-width:160px}#labAgents{grid-template-columns:repeat(2,minmax(0,1fr))}#labLoad{grid-template-columns:1fr}#labPerks button{padding:4px}#lab button b{font-size:15px}#brief:has(#openLab) .briefMap{display:none}}
+.rankSteps{display:flex;gap:4px;margin-top:8px;font:15px hud}
+.rankSteps span{flex:1;background:#0a192a;color:#7690a8;padding:6px;border-bottom:2px solid #304762;text-align:center}
+.rankSteps .past{color:var(--cyan);border-color:#3ba5a2}
+.rankSteps .current{color:var(--acid);border-color:var(--acid);background:#393024}
+.learned small{display:block;color:var(--cyan);font:13px hud}
+#labPerks{max-height:34vh;overflow-y:auto;padding-right:4px}
+#labPerks button small:first-child{color:var(--cyan);font:13px hud}
+#van .offerRow button small{font-size:13px;letter-spacing:.35px}
+@media(max-width:660px){.rankSteps span{font-size:12px;overflow-wrap:anywhere;padding:4px 1px}}
+#actions #skills #revive,#actions #skills #breach{background:#522531;border-color:#ff8477;color:#fff4de}
+#actions #revive svg,#actions #breach svg{color:#ffce96}
+@media(min-width:761px){#actions>button,#actions #skills>button{flex-basis:0;min-width:0}#actions #skills>button span{overflow-wrap:anywhere}}
+@media(max-width:760px){#actions:has(#suppress:not([hidden]),#breach:not([hidden]),#revive:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))}#actions button span,#actions #skills span{white-space:normal;overflow-wrap:anywhere}}
+#career>div{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#career button{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:4px;background:#102338;border:1px solid #3e5670}
+#career button[aria-pressed=true]{border-color:var(--acid);color:var(--acid);background:#33302a}
+#career canvas{width:42px}
+#career table{width:100%;table-layout:fixed;border-spacing:4px;color:#c3d6e8;text-align:center;font:14px/1.26 Arial}
+#career th{font:19px slash;color:var(--cyan);padding:6px 0}
+#career th:first-child{width:7%}
+#career td{padding:7px;background:#0d2032;color:#8aa2bb;overflow-wrap:anywhere}
+#career td:first-child{font:23px slash;color:white}
+#career td.chosen{color:#d5f5f0;background:#114044;box-shadow:inset 3px 0 #53ffe8}
+#career td.future{background:#0b1828}
+#career small{display:block;color:#abc4d9;font:15px hud}
+#career b{display:block;color:var(--acid);font:20px slash}
+@media(max-width:700px){#career canvas{display:none}#career table{font-size:11px;border-spacing:2px}#career th,#career td,#career small{font-size:12px;padding:3px;overflow-wrap:anywhere}#career th:first-child{width:12%}#career b{font-size:15px}.briefTop:has(+.briefLine+#career) .briefMap{display:none}}

@@ -57,7 +57,7 @@ function openLab(source) {
       if (key === "kind") Object.assign(a, species[id]);
       else a[key] = id;
       a.role = roles[a.w] + " · " + modifiers[a.kit];
-      a.perks = a.perks.filter((id) => poolFor(a).includes(Math.floor(id / 3)));
+      a.perks = a.perks.filter((id) => poolFor(a).includes(skillPool(id)));
       agents();
     };
     menu(
@@ -86,16 +86,17 @@ function openLab(source) {
   function perks() {
     const a = config.squad[active];
     $("labCount").textContent =
-      a.perks.length + " / 3 · " + (a.hp + (bonuses(a).hp || 0)) + " LP";
+      a.perks.length + " / 5 · " + (a.hp + (bonuses(a).hp || 0)) + " LP";
     $("labPerks").replaceChildren();
-    for (const pool of poolFor(a))
-      skills[pool].forEach(([name, desc], j) => {
-        const id = pool * 3 + j,
+    for (let j = 0; j < 7; j++)
+      poolFor(a).forEach((pool, branch) => {
+        const id = branchIds(pool)[j],
+          [name, desc] = skill(id),
           chosen = a.perks.includes(id),
           btn = document.createElement("button");
         btn.setAttribute("aria-pressed", chosen);
-        btn.disabled = !chosen && a.perks.length >= 3;
-        btn.innerHTML = `<b>${chosen ? "✓ " : ""}${name}</b><small>${desc}</small>`;
+        btn.disabled = !chosen && a.perks.length >= 5;
+        btn.innerHTML = `<small>${j >= 5 ? "★ " : ""}${[a.animal, weapons[a.w], extras[a.kit][0]][branch]}</small><b>${chosen ? "✓ " : ""}${name}</b><small>${desc}</small>`;
         btn.onclick = () => {
           a.perks = chosen
             ? a.perks.filter((k) => k !== id)
@@ -204,10 +205,10 @@ function openLab(source) {
     code.value = newCode();
     code.oninput();
   };
-  $("labFog").checked=config.fog!==false;
+  $("labFog").checked = config.fog !== false;
   $("labAssist").checked = config.assist;
   $("labStart").onclick = () => {
-    config.fog=$("labFog").checked;
+    config.fog = $("labFog").checked;
     config.assist = $("labAssist").checked;
     const squad = config.squad.map((a) => ({
       ...a,

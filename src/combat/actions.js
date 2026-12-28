@@ -5,7 +5,7 @@ function strike(m) {
     w = u.w,
     theta = Math.atan2(b - y, a - x),
     col = w === 1 ? cyan : yellow;
-  noteNoise(u,w>=2);
+  noteNoise(u, w >= 2);
   const landed = training || Math.random() * 100 < m.chance;
   playSample(
     [0, 1, 2, 3, 10, 14, 15, 13, 11, 12][w],
@@ -14,16 +14,35 @@ function strike(m) {
   if (w === 6) playSample(3, 0.45, 1.3);
   if (m.area) {
     m.origin = gunTip(u, m);
+    if (m.crit && Math.random() * 100 < m.crit) {
+      m.critical = true;
+      m.area.damage.set(v, m.area.damage.get(v) + 2);
+    }
     return;
   }
+  if (m.object && m.hits > 0) return;
+  if (m.suppress) {
+    v.pinned = 1 + perk(u, "pin");
+    m.report = "Unterdrückt · −" + v.pinned + " AP · −30 % Präzision";
+  }
+  const critical =
+    landed && v.hp > 0 && m.crit > 0 && Math.random() * 100 < m.crit;
+  if (critical) m.critical = true;
   const actual = landed
-    ? min(v.hp, absorb(v, m.damage + (m.hits === 1 ? perk(u, "blade") : 0)))
+    ? min(
+        v.hp,
+        absorb(
+          v,
+          m.damage + (critical ? 2 : 0) + (m.hits === 1 ? perk(u, "blade") : 0),
+        ),
+      )
     : m.damage;
   if (w === 2)
     setTimeout(() => {
       if (noise) playSample(4, 0.48);
     }, 290);
-  if (landed && m.object) destroy(m, v, v.t === 3 ? "crate" : "barrel");
+  if (landed && v.car) shootTank(m, v);
+  else if (landed && m.object) destroy(m, v, v.t === 3 ? "crate" : "barrel");
   else if (landed) {
     v.hurt = 1;
     faceToward(v, u);
@@ -31,6 +50,16 @@ function strike(m) {
       const loss = actual;
       m.total += loss;
       v.hp -= loss;
+      if (loss && v.hp) {
+        if (w === 1) inflict(v, "bleed");
+        if (w === 8 || (u.i >= 4 && u.kind === 7))
+          inflict(v, "poison", 1 + perk(u, "toxin"));
+        if (w === 0 && critical && u.i < 4) inflict(v, "stun");
+      }
+      if (!v.hp) {
+        v.ap = 0;
+        v.watch = false;
+      }
       if (v.boss && loss && phase === "player") v.recoilPending = true;
       if (!v.hp && !v.down) v.down = 0.001;
     }
@@ -43,10 +72,10 @@ function strike(m) {
       t: 0,
       life: 0.95,
       col: landed ? (v.i < 4 ? red : yellow) : "#eef3ff",
-      text: landed ? "−" + actual : "Daneben",
+      text: landed ? (critical ? "KRIT −" : "−") + actual : "Daneben",
     });
   if (!m.object) shake = w === 4 ? 6 : w === 0 ? 5 : w === 2 ? 4 : 1.6;
-  if (w === 0 && !m.object) {
+  if (w === 0 && !m.object && !m.counter) {
     let dx = v.x - u.x,
       dy = v.y - u.y;
     if (m.destination) {
@@ -61,7 +90,7 @@ function strike(m) {
       tip("Rückstoß  ·  1 Feld", 920);
     } else tip("Rückstoß blockiert", 900);
   }
-  if (w >= 2 && !exposed(u))return;
+  if (w >= 2 && !exposed(u)) return;
   if (w >= 2) {
     const [mx, my] = gunTip(u, m);
     for (let j = 0; j < (w === 2 ? 5 : 1); j++)
@@ -86,7 +115,7 @@ function strike(m) {
       life: 0.2,
       col,
     });
-  if (!landed) return;
+  if (!landed || m.suppress) return;
   for (let j = 0; j < 20; j++)
     fx.push({
       type: 3,
@@ -123,9 +152,14 @@ function update(dt) {
     return;
   }
   if (p.length) {
-    if(recon && !m.t && u.i<4 && living(false).some(e=>sameTile(e,p[0]))){
-      m.report="Bewegung gestoppt · Feindkontakt";
-      m.target=null;
+    if (
+      recon &&
+      !m.t &&
+      u.i < 4 &&
+      living(false).some((e) => sameTile(e, p[0]))
+    ) {
+      m.report = "Bewegung gestoppt · Feindkontakt";
+      m.target = null;
       return resolve();
     }
     let f = m.from,
@@ -198,7 +232,8 @@ function update(dt) {
       m.from = p.shift();
       m.t = 0;
       ignite(u);
-      refreshRecon();noteNoise(u);
+      refreshRecon();
+      noteNoise(u);
       if (!u.hp) {
         m.report = "Im Feuer ausgeschaltet";
         return resolve();

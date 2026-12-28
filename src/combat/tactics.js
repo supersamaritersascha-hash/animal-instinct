@@ -22,7 +22,14 @@ function throwError(u, f) {
   if (dist(u, f) > 6) return "Wurfweite überschritten · maximal 6 Felder";
   if (wallTrace(u, f)) return "Gebäude versperrt den Wurf";
   const obj = propAt(f.x, f.y);
-  if (obj && !high(f) && !destructible(obj)) return "Kein freies Wurfziel";
+  if (
+    obj &&
+    !high(f) &&
+    !destructible(obj) &&
+    !isCar(obj) &&
+    ![11, 12].includes(obj.t)
+  )
+    return "Kein freies Wurfziel";
 }
 function aimGrenade(f) {
   const u = people[selected],
@@ -50,10 +57,13 @@ function aimGrenade(f) {
 // A unit takes the strongest hit once, including in overlapping explosions.
 function blast(f, kind, attack = null) {
   const centers = [f],
+    waves = [f],
+    exploding = new Set(),
     tiles = new Map(),
     objects = new Set(),
     damage = new Map();
-  for (const center of centers) {
+  // Enqueue every square of the fuelled vehicle once, even in a chain reaction.
+  for (const center of waves) {
     for (let x = max(0, center.x - 1); x <= min(size - 1, center.x + 1); x++)
       for (
         let y = max(0, center.y - 1);
@@ -67,10 +77,21 @@ function blast(f, kind, attack = null) {
         const key = x * size + y;
         tiles.set(key, here);
         if (kind === "smoke") continue;
-        if (destructible(o) && !objects.has(o)) {
+        if (isCar(o) && !o.wreck && o.damage && !exploding.has(o)) {
+          exploding.add(o);
+          centers.push({ x: o.x + (o.w - 1) / 2, y: o.y + (o.d - 1) / 2 });
+          for (let i = o.x; i < o.x + o.w; i++)
+            for (let j = o.y; j < o.y + o.d; j++) waves.push({ x: i, y: j });
+        }
+        if (
+          (destructible(o) || o?.t === 11 || o?.t === 12) &&
+          !objects.has(o)
+        ) {
           objects.add(o);
-          if (o.t === 4 && (kind !== "barrel" || !sameTile(o, f)))
+          if (o.t === 4 && (kind !== "barrel" || !sameTile(o, f))) {
             centers.push(o);
+            waves.push(o);
+          }
         }
         const v = people.find(
           (v) =>
@@ -89,17 +110,22 @@ function blast(f, kind, attack = null) {
           );
       }
   }
-  return { centers, tiles: [...tiles.values()], objects, damage };
+  return { centers, tiles: [...tiles.values()], objects, damage, exploding };
 }
 function warning(area) {
   const allies = [],
     enemies = [];
   for (const [v, n] of area.damage)
-    if(exposed(v))(v.i < 4 ? allies : enemies).push(
-      names[v.i] + " −" + min(max(0, n - (v.barrier || 0)), v.hp),
-    );
+    if (exposed(v))
+      (v.i < 4 ? allies : enemies).push(
+        names[v.i] + " −" + min(max(0, n - (v.barrier || 0)), v.hp),
+      );
   return (
-    (area.centers.length > 1 ? " · Kettenreaktion" : "") +
+    (area.exploding?.size
+      ? " · FAHRZEUGEXPLOSION"
+      : area.centers.length > 1
+        ? " · Kettenreaktion"
+        : "") +
     (enemies.length ? " · " + enemies.join(", ") : "") +
     (allies.length ? " · ACHTUNG! " + allies.join(", ") : "")
   );
@@ -115,7 +141,7 @@ function wound(v, n) {
     v.ap = 0;
     v.watch = false;
   }
-  if(!exposed(v)) return loss;
+  if (!exposed(v)) return loss;
   const [x, y] = pos(v);
   fx.push({
     type: 4,
@@ -131,14 +157,14 @@ function wound(v, n) {
 function ignite(v) {
   if (!burning(v) || training || perk(v, "fire")) return;
   const n = wound(v, 2);
-  if(!exposed(v))return;
+  if (!exposed(v)) return;
   historyLog.unshift(
     "R" + turn + "   Feuer · " + names[v.i] + " −" + n + " LP",
   );
   tip(names[v.i] + " · Feuer −" + n + " LP", 950);
 }
 function destroy(m, f, kind) {
-  if(kind!=="smoke")noteNoise(m.u||people[selected],true);
+  if (kind !== "smoke") noteNoise(m.u || people[selected], true);
   if (kind === "crate") {
     props = props.filter((o) => o !== f);
     f.hp = 0;
@@ -158,7 +184,10 @@ function destroy(m, f, kind) {
       launcher: weapons[7],
       charge: extras[6][0],
       fire: weapons[9],
-    }[kind] ?? "Ölfass") + warning(area);
+      vehicle: "Fahrzeug",
+    }[kind] ?? "Ölfass") +
+    (m.critical ? " · KRIT" : "") +
+    warning(area);
   const vehicles = new Set();
   for (const tile of area.tiles) {
     if (!high(tile) && kind !== "fire")
@@ -169,21 +198,28 @@ function destroy(m, f, kind) {
         [0, -1],
       ]) {
         const w = partition(tile, { x: tile.x + dx, y: tile.y + dy });
-        if (w?.glass) w.broken = true;
+        if (w?.glass || w?.door) w.broken = true;
       }
     const car = !tile.deck && propAt(tile.x, tile.y);
-    if (car && car.t >= 6 && car.t <= 10) vehicles.add(car);
+    if (isCar(car) && !car.wreck) vehicles.add(car);
   }
   for (const car of vehicles) {
     car.damage = (car.damage || 0) + 1;
-    car.wreck = car.damage >= 2;
+    car.wreck = area.exploding?.has(car) || false;
+    if (car.wreck) fires.push({ x: car.x, y: car.y, expires: turn + 2 });
   }
   for (const o of area.objects) {
     o.hp = 0;
     if (o.t === 4) fires.push({ x: o.x, y: o.y, expires: turn + 2 });
   }
   props = props.filter((o) => !area.objects.has(o));
-  for (const [v, n] of area.damage) wound(v, n);
+  for (const [v, n] of area.damage) {
+    const loss = wound(v, n);
+    if (loss && v.i >= 4) {
+      if (kind === "launcher" && perk(m.u, "shrapnel")) inflict(v, "bleed");
+      if (kind === "fire" && perk(m.u, "gas")) inflict(v, "poison");
+    }
+  }
   for (const center of area.centers) {
     const [x, y] = pos(center);
     fx.push({ type: 5, x, y, t: 0, life: 0.67 });
@@ -216,6 +252,8 @@ function overwatch() {
 // Suspend the enemy's route rather than issuing another move or charging AP twice.
 function interrupt(move) {
   if (phase !== "enemy" || move.u.i < 4 || !move.u.hp) return false;
+  if (move.u.stunned) return false;
+  if (counter(move)) return true;
   for (const u of living(true)) {
     if (!u.watch) continue;
     const q = plan({ ...u, ap: u.watchAP }, move.u);
