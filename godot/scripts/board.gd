@@ -8,7 +8,7 @@ const Iso = preload("res://scripts/iso.gd")
 const ACTOR = preload("res://scenes/actor.tscn")
 const PROP = preload("res://scenes/prop.tscn")
 const FONT = preload("res://assets/BarlowCondensed_700Bold.ttf")
-const COLORS = [Color("#32445b"),Color("#374b62"),Color("#3b4e63"),Color("#34485e"),Color("#40536a")]
+const Art = preload("res://scripts/visual_assets.gd")
 var model = Grid.new()
 var turn = 0
 var selected_index = 0
@@ -79,6 +79,7 @@ func fit_map() -> void:
 	var k = clampf(minf((vp.x-48)/(model.size*112.0),(vp.y-190)/(model.size*48.0+110)),0.24,1.3)
 	camera.zoom = Vector2.ONE*k
 	camera.position = Vector2(0,-45)
+	refresh_occlusion()
 	queue_redraw()
 
 func focus_selected() -> void:
@@ -100,6 +101,7 @@ func rotate_view(step: int) -> void:
 		actor.view_turn = turn
 		actor.update_projection()
 	camera.position = Iso.project(world_anchor,model.size,turn)
+	refresh_occlusion()
 	hover = Vector2i(-1,-1)
 	route.clear()
 	route_changed.emit("Ansicht %d° · Weltkoordinaten unverändert." % (turn*90))
@@ -142,7 +144,13 @@ func actor_at(world: Vector2) -> int:
 	for i in actors.size():
 		var a = actors[i]
 		var local = world-a.position
-		if Rect2(-31,-75,62,81).has_point(local) and a.z_index>depth:
+		if a.hit_test(world) and a.z_index>depth:
+			var hidden=false
+			for prop in props:
+				if prop.is_structure() and prop.z_index>a.z_index and prop.covers_screen_point(world):
+					hidden=true
+					break
+			if hidden: continue
 			best = i
 			depth = a.z_index
 	return best
@@ -170,6 +178,8 @@ func walk(path: Array[Vector2i]) -> void:
 	moving_changed.emit(true)
 	var actor = actors[selected_index]
 	actor.moving = true
+	actor.walk_phase = 0.0
+	var steps_done = 0
 	route = path.duplicate()
 	route_changed.emit("Bewegung läuft …")
 	for cell in path:
@@ -180,11 +190,15 @@ func walk(path: Array[Vector2i]) -> void:
 		var tween = create_tween().set_trans(Tween.TRANS_LINEAR)
 		tween.tween_method(func(p: Vector2):
 			actor.world_cell = p
-			actor.update_projection(),start,Vector2(cell),0.17)
+			actor.walk_phase = (steps_done+start.distance_to(p))*PI
+			actor.update_projection()
+			refresh_occlusion(),start,Vector2(cell),0.185)
 		await tween.finished
+		steps_done+=1
 		route.pop_front()
 		queue_redraw()
 	actor.moving = false
+	refresh_occlusion()
 	working = false
 	hover = Vector2i(-1,-1)
 	moving_changed.emit(false)
@@ -221,6 +235,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_R: reset()
 		get_viewport().set_input_as_handled()
 
+func refresh_occlusion() -> void:
+	for prop in props:
+		if prop.is_structure() or not prop.visible:
+			continue
+		var opacity = 1.0
+		var extent: Vector2i = prop.item.extent
+		var span = float(extent.x+extent.y)*27.0
+		for actor in actors:
+			var distance_y = prop.position.y-actor.position.y
+			if distance_y>0 and distance_y<(208.0 if prop.item.kind==14 else 112.0 if prop.item.kind==5 else span*.5+44.0) and absf(actor.position.x-prop.position.x)<span:
+				opacity=0.26 if prop.item.kind==5 else 0.6
+				break
+		prop.set_front_transparency(opacity)
+
 func outline(p: PackedVector2Array, col: Color,width: float=1.0) -> void:
 	p.append(p[0])
 	draw_polyline(p,col,width,true)
@@ -228,36 +256,10 @@ func outline(p: PackedVector2Array, col: Color,width: float=1.0) -> void:
 func _draw() -> void:
 	if model.size==0:
 		return
-	# Draw the platform edge first, then all ground tiles. World hashing keeps
-	# the concrete markings attached to their own tile when the camera rotates.
-	for x in model.size:
-		for y in model.size:
-			var view = Vector2(x,y)
-			var world = Iso.view_cell(view,model.size,-turn)
-			var p = Iso.project(world,model.size,turn)
-			var d = Iso.diamond(p)
-			if x==model.size-1:
-				draw_colored_polygon(PackedVector2Array([d[1],d[2],d[2]+Vector2(0,42),d[1]+Vector2(0,42)]),Color("#142237"))
-			if y==model.size-1:
-				draw_colored_polygon(PackedVector2Array([d[2],d[3],d[3]+Vector2(0,42),d[2]+Vector2(0,42)]),Color("#21344c"))
-	for x in model.size:
-		for y in model.size:
-			var world = Vector2(x,y)
-			var p = Iso.project(world,model.size,turn)
-			var hue = (x*29+y*17+x*y*3)%COLORS.size()
-			draw_colored_polygon(Iso.diamond(p),Color("#15243a"))
-			draw_colored_polygon(Iso.diamond(p,.968),COLORS[hue])
-			for i in 6:
-				var fx = float((x*43+y*31+i*19)%89)/100.0 - 0.44
-				var fy = float((x*23+y*53+i*29)%87)/100.0 - 0.43
-				var q = Iso.project(world+Vector2(fx,fy),model.size,turn)
-				draw_rect(Rect2(q,Vector2(2,1.5)),Color(0.72,0.83,0.94,0.18))
-			if x==0 or y==0 or x==model.size-1 or y==model.size-1:
-				outline(Iso.diamond(p,.91),Color("#7c6f4a"),1.3)
-	# Existing terminal's three route labels are attached to their actual cells.
-	for entry in [[Vector2(3,6),"A / NORD"],[Vector2(9,13),"B / QUAI"],[Vector2(12,16),"C / SÜD"]]:
-		var p = Iso.project(entry[0],model.size,turn)
-		draw_string(FONT,p-Vector2(35,0),entry[1],HORIZONTAL_ALIGNMENT_CENTER,70,20,Color("#91c6ce"))
+	# Exact original ground rendering including hazard stripes, asphalt wear,
+	# light pools and map markings. Routes remain a live Godot overlay.
+	var g=Art.ground_frame(turn)
+	draw_texture_rect(Art.texture(g.file),Rect2(float(g.dx),float(g.dy),float(g.w),float(g.h)),false)
 	if model.in_bounds(hover):
 		var p = Iso.project(Vector2(hover),model.size,turn)
 		var good = not route.is_empty()

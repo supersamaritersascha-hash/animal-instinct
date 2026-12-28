@@ -31,6 +31,8 @@ func load_terminal() -> void:
 		var extent = Vector2i(int(building.w), int(building.d))
 		props.append({"cell": at, "extent": extent, "kind": 20, "title": building.title, "color": Color.html(building.color)})
 		reserve(at, extent)
+	for i in props.size():
+		props[i].visual_id = i
 	var labels = ["Rocco", "Finn", "Bruno", "Viktor", "Fliege", "Wespe", "Panzerbiene", "Spinne", "Fliege", "Wespe"]
 	for i in map_data.units.size():
 		var pair = map_data.units[i]

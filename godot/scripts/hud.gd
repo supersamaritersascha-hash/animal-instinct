@@ -12,6 +12,7 @@ var status_label: Label
 var angle_label: Label
 var active_label: Label
 var actor_text: Label
+var weapon_text: Label
 var portrait: TextureRect
 var rotate_left: Button
 var rotate_right: Button
@@ -76,7 +77,7 @@ func _ready() -> void:
 	var brand = VBoxContainer.new()
 	h.add_child(brand)
 	brand.add_child(label("ANIMAL INSTINCT",28,ACCENT))
-	brand.add_child(label("GODOT · TECHNIKPROTOTYP 01",14,Color("#91aec4")))
+	brand.add_child(label("GODOT · VISUAL PORT 02",14,Color("#91aec4")))
 	var gap = Control.new()
 	gap.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	h.add_child(gap)
@@ -143,9 +144,11 @@ func _ready() -> void:
 	id_row.add_child(text_rows)
 	actor_text = label("ROCCO",21,ACCENT)
 	text_rows.add_child(actor_text)
+	weapon_text=label("Schläger",17,Color("#ffce45"))
+	text_rows.add_child(weapon_text)
 	text_rows.add_child(label("FREIE BEWEGUNG",13,Color("#8da9bf")))
 	info_rows.add_child(label("Boden · kein Kampf",15,Color("#adc2d4")))
-	info_rows.add_child(label("Test: Darstellung / Wege / Kamera",13,Color("#7f9db5")))
+	info_rows.add_child(label("Originalgrafik · Hafen 0.8.1",13,Color("#7f9db5")))
 	board.unit_selected.connect(show_unit)
 	board.view_changed.connect(func(angle): angle_label.text="%d°" % angle)
 	board.route_changed.connect(func(msg): status_label.text=msg)
@@ -162,6 +165,7 @@ func show_unit(index: int) -> void:
 	var a=board.actors[index]
 	var data=board.model.units[index]
 	portrait.texture=a.front
+	weapon_text.text=a.weapon_name
 	actor_text.text=str(data.name).to_upper()
 	actor_text.add_theme_color_override("font_color",ACCENT if data.ally else Color("#ff6b85"))
 	active_label.text="%s · %s" % [str(board.model.units[board.selected_index].name).to_upper(),str(board.model.units[board.selected_index].cell)]

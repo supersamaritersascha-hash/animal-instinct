@@ -1,6 +1,7 @@
 extends SceneTree
 const Model = preload("res://scripts/grid_model.gd")
 const Iso = preload("res://scripts/iso.gd")
+const Art = preload("res://scripts/visual_assets.gd")
 
 var checked = 0
 func check(condition: bool, message: String) -> void:
@@ -44,6 +45,24 @@ func run() -> void:
 						previous=entry
 		check(reached>100,"map has usable routes")
 		check(model.path_to(agent,model.units[4].cell).is_empty(),"enemy is obstacle")
+	var visual = Art.manifest()
+	check(visual.source=="HTML 0.8.1","source rendering provenance")
+	check(visual.ground.size()==4 and visual.props.size()==4,"four original angles")
+	for t in 4:
+		var g=Art.ground_frame(t)
+		check(Art.texture(g.file).get_size()==Vector2(float(g.w),float(g.h)),"ground texture present")
+		check(visual.props[t].size()==model.props.size(),"scenery mapping")
+		for f in visual.props[t]:
+			if f==null: continue
+			check(Rect2(Vector2.ZERO,Art.texture(f.page).get_size()).encloses(Art.region(f)),"prop region within atlas")
+	for kind in 8:
+		for back in [false,true]:
+			for moving in [false,true]:
+				var count=12 if moving else 4
+				for frame in count:
+					var f=Art.actor_frame(kind,back,moving,frame)
+					check(Rect2(Vector2.ZERO,Art.texture(f.page).get_size()).encloses(Art.region(f)),"actor frame within atlas")
+					check(Art.destination(f,2).size.x>0 and Art.destination(f,2).size.y>0,"actor frame geometry")
 	var scene=load("res://scenes/terminal.tscn").instantiate()
 	root.add_child(scene)
 	await process_frame
@@ -71,6 +90,8 @@ func run() -> void:
 	await board.walk(path)
 	check(board.model.units[0].cell==target,"actual animation updates model")
 	check(board.actors[0].world_cell.is_equal_approx(Vector2(target)),"actual animation updates render")
+	check(is_equal_approx(board.actors[0].walk_phase,PI),"one tile advances original gait by PI")
+	check(board.actors[0].weapon_name=="Schläger","original starting weapon shown")
 	board.reset()
 	check(board.model.units[0].cell==from,"reset restores map")
 	print("PASS: ",checked," assertions; projection, BFS, live scene, selection, movement, reset.")
