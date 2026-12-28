@@ -1,9 +1,9 @@
 // Fixed addresses and mission geometry. Only mobile cover and guards change.
 const enemyLabels = [
-  "Ratte",
-  "Wiesel",
-  "Keiler",
-  "Wolf",
+  "Fliege",
+  "Wespe",
+  "Panzerbiene",
+  "Spinne",
   "Laufkäfer",
   "Hirschkäfer",
   "Panzerkäfer",

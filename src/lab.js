@@ -19,7 +19,7 @@ function openLab(source) {
  <div id="labFoes"></div>
  <div id="labReport"><canvas id="labMap" width="216" height="216"></canvas>
  <div><b id="labName"></b><div id="labGoal"></div><div class="labLegend"><span>● Team</span> <em>● Gegner</em> <strong>◆ Ziel</strong></div></div></div></div></div>
- <div class="labEnd"><button id="labBack">← Zurück</button><label><input id="labAssist" type="checkbox"> Probelauf · 3 AP und Startschutz</label><small>Kein Überschreiben des Spielstands</small><button id="labStart">Test starten →</button></div></div>`;
+ <div class="labEnd"><button id="labBack">← Zurück</button><label><input id="labFog" type="checkbox"> Kriegsnebel</label><label><input id="labAssist" type="checkbox"> Probelauf · 3 AP und Startschutz</label><small>Kein Überschreiben des Spielstands</small><button id="labStart">Test starten →</button></div></div>`;
   const select = (el, items, value, change) => {
     el.replaceChildren();
     for (const [id, title] of items) el.add(new Option(title, id));
@@ -204,8 +204,10 @@ function openLab(source) {
     code.value = newCode();
     code.oninput();
   };
+  $("labFog").checked=config.fog!==false;
   $("labAssist").checked = config.assist;
   $("labStart").onclick = () => {
+    config.fog=$("labFog").checked;
     config.assist = $("labAssist").checked;
     const squad = config.squad.map((a) => ({
       ...a,

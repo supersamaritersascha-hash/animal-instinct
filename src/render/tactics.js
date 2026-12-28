@@ -3,7 +3,7 @@ function drawTerrain() {
   drawStructures();
   for (const o of props) {
     if (!onDisplay(o)) continue;
-    if (destructible(o))
+    if (destructible(o)&&exposed(o))
       oval("#060e2088", o.a, o.b + 4, o.t === 3 ? 32 : 21, o.t === 3 ? 13 : 10);
   }
   if (!groundView)

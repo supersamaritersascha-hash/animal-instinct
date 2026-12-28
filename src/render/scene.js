@@ -197,6 +197,7 @@ function frame(now) {
   c.drawImage(ground, -ground.width / 2, 10 - ground.height / 2);
   c.imageSmoothingEnabled = false;
   drawTerrain();
+  fogLayer();
   if (run) drawMission();
   hot = mouse && !drag && !busy() ? point(...mouse) : null;
   if (grid)
@@ -204,7 +205,7 @@ function frame(now) {
       for (let j = 0; j < size; j++) {
         const f = roofs.get(i * size + j);
         let [x, y] = pos(f && onDisplay(f) ? f : { x: i, y: j });
-        tile(blocked(i, j) ? "#ee5e671e" : "#8af5ff2c", x, y, 0.93);
+        tile(discovered({x:i,y:j}) && blocked(i, j, false, true) ? "#ee5e671e" : "#8af5ff2c", x, y, 0.93);
       }
   let note = "",
     u = people[selected];
@@ -217,11 +218,12 @@ function frame(now) {
       if (f.cost === 1) oval("#53e6dc93", x, y, 3, 1.5);
       else rect("#ffd45d90", x - 2, y - 1, 4, 2);
     }
+  drawIntel();
   const focus = aimTile || marked || hot;
   let targetHUDShown = false;
   if (mode === "kit") {
     note = kitPreview(u, focus);
-    if (focus && !busy())
+    if (focus && !busy() && !(u.kit===4 && recon))
       targetHUDShown = showTargetHUD(u, focus, kitPlan(u, focus), "kit", note);
   } else if (mode) {
     note = grenadePreview(u, focus);
@@ -287,7 +289,7 @@ function frame(now) {
             deck: focus.deck,
             ap: u.ap - q.cost,
           };
-          const shots = living(false).filter((v) => !plan(future, v).error);
+          const shots = contacts().filter((v) => !plan(future, v).error);
           note +=
             " · " +
             shots.length +
@@ -308,7 +310,7 @@ function frame(now) {
   let msg = now < until && !marked ? notice : targetHUDShown ? "" : note;
   if ($("label").textContent !== msg) $("label").textContent = msg;
   for (let v of people) {
-    if (!v.hp || !onDisplay(v)) continue;
+    if (!v.hp || !exposed(v) || !onDisplay(v)) continue;
     let [x, y] = pos(v);
     if (!moving(v)) drawEdges(v, v.i < 4 ? cyan : red);
     oval("#040d1cb3", x, y + 1, 29, 11);
@@ -328,7 +330,7 @@ function frame(now) {
     .filter((o) => o.t > 2 && o.t !== 13 && onDisplay(o))
     .concat(
       people
-        .filter((v) => v.hp || v.down < 1)
+        .filter((v) => exposed(v) && (v.hp || v.down < 1))
         .map((v) => ({ v, z: groundPos(v)[1] + heightAt(v) })),
     )
     .sort((a, b) => a.z - b.z);
@@ -341,7 +343,7 @@ function frame(now) {
     const span = (o.w + o.d) * 27;
     if (
       people.some((v) => {
-        if (!v.hp || high(v)) return false;
+        if (!v.hp || !exposed(v) || high(v)) return false;
         const [x, y] = pos(v);
         return (
           y < o.z &&
@@ -351,13 +353,15 @@ function frame(now) {
       })
     )
       c.globalAlpha = o.t === 5 ? 0.26 : 0.6;
+    if(!discovered(o)&&destructible(o)){c.restore();continue;}
+    if (recon) c.globalAlpha *= sceneryVisibility(o);
     clipSolids(masksFor(o));
     prop(o);
     c.restore();
   }
   effects();
   for (let v of people) {
-    if (!v.hp) continue;
+    if (!v.hp||!exposed(v)) continue;
     if (!onDisplay(v)) {
       if (!groundView && !high(v)) {
         const [a, b] = pos(v);
@@ -484,8 +488,9 @@ function drawAlarm() {
   let label = "";
   for (const v of people) {
     if (!(v.signalUntil > time)) continue;
+    if(!exposed(v)){if(v.alertText)label="ALARM · FUNKVERKEHR";continue;}
     if (v.alertText) label = v.alertText;
-    if (!v.hp) continue;
+    if (!v.hp||!exposed(v)) continue;
     const [a, b] = pos(v),
       k = mag * sc;
     const x = round(ox + a * k),

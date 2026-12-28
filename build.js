@@ -5,6 +5,8 @@ const read = (p) => readFileSync(p, "utf8");
 const json = (p) =>
   JSON.stringify(JSON.parse(read(p))).replaceAll("<", "\\u003c");
 const assets = {
+  insect:"characters/insect.png",
+  mantis:"characters/mantis.png",
   pibbles: "characters/pibbles.webp",
   sky: "environment/harbor.png",
   face: "characters/torso.png",
@@ -15,6 +17,7 @@ const assets = {
 // Die Spiellogik teilt sich einen abgeschlossenen Gültigkeitsbereich.
 const parts = [
   "state",
+  "recon",
   "camera",
   "audio",
   "combat/equipment",
@@ -35,6 +38,7 @@ const parts = [
   "combat/actions",
   "render/effects",
   "render/tactics",
+  "render/fog",
   "render/scene",
   "variants",
   "lab",

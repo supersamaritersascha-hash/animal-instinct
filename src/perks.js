@@ -131,7 +131,7 @@ const skills = [
     ["Sanitätswurf", "+3 Reichweite", "reach", 3],
   ],
   [
-    ["Weitwinkel", "Markiert auch Feinde bis 3 Felder ums Ziel", "scan", 3],
+    ["Weitwinkel", "Scanradius 5 · markiert Feinde bis 3 Felder ums Ziel", "scan", 3],
     ["Reserveakku", "+2 Ladungen", "uses", 2],
     ["Relais", "+6 Reichweite", "reach", 6],
   ],

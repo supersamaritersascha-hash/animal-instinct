@@ -76,10 +76,10 @@ function deploy(roster, free = false, campaign = false) {
       : classicMap,
   );
   names.splice(0, 4, ...(team ? team.map((a) => a.name) : classicNames));
-  names[10] = "Ratte II";
-  names[11] = "Wiesel II";
-  names[12] = "Keiler II";
-  names[13] = "Wolf II";
+  names[10] = "Fliege II";
+  names[11] = "Wespe II";
+  names[12] = "Panzerbiene II";
+  names[13] = "Spinne II";
   loadout = team ? team.map((a) => [a.w, a.kit]) : startingGear();
   props = [];
   originalProps = null;

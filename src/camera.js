@@ -59,6 +59,7 @@ function zoom(f, x = W / 2, y = H * 0.515) {
   camera();
 }
 function focusAgent(u) {
+  if(!exposed(u))return;
   mag = max(mag, min(1.8, max(1.12, H / W)));
   const [x, y] = pos(u);
   panX = -x * mag * sc;

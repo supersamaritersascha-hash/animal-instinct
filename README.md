@@ -2,6 +2,18 @@
 
 Isometrisches Taktikspiel im Browser. „Kampagne starten“ beginnt Operation Green Venom. Das Terminal Ost und der klassische Pier bleiben einzeln spielbar. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
 
+## Version 0.7.4 · Phase 7.1 · Kriegsnebel und Aufklärung
+
+Alle drei Missionen verwenden Dots’ Insekten, Käfer und Mantis aus Version 0.7.3. In der Kampagne teilen die Agenten ihr Sichtfeld. Dunkelblaue Gebiete sind unerforscht. Bereits erkundete Bereiche bleiben gedimmt sichtbar. Missionsziele bleiben zur Orientierung markiert. Im Testmodus lässt sich der Nebel abschalten.
+
+- **V oder Auge** zeigt das Sichtfeld des gewählten Agenten mit Punkten. Türkise Linien bedeuten freie Sicht, gelbe eine freie Ecke und rote ein Hindernis. Waffenreichweiten und AP werden beim Zielen separat geprüft. **H** wechselt zwischen Dach und Innenraum.
+- Die Sicht reicht 8 Felder, mit Scharfschützengewehr 11. Eine erhöhte Position bringt 2 zusätzliche Felder. Rauch schirmt die Sicht ab. Direkt benachbarte Gegner auf derselben Ebene bleiben bei offenem Durchgang erkennbar. Ein gesichteter Gegner kann vom ganzen Team anvisiert werden. Für den Schuss braucht der Schütze eine gültige Schussbahn.
+- **Q mit Drohne** und zweimal auf ein Feld klicken. Der Scan kostet 1 AP und eine Ladung, reicht 10 Felder weit und erfasst bis zum nächsten eigenen Zug beide Ebenen im Radius von 3 Feldern, auch durch Wände. Ein direkt gewählter Feind wird zusätzlich markiert (+15 Prozentpunkte, ignoriert Deckungsabzug). Weitwinkel erhöht den Radius auf 5 und markiert Gegner im inneren Radius von 3 Feldern.
+- Eine Silhouette mit Fragezeichen und Rundenzahl zeigt den letzten bekannten Ort für bis zu zwei Runden. Orange Kreise grenzen Schüsse und Schritte grob ein. Beides dient als Hinweis. Granaten lassen sich auch in den Nebel werfen.
+- Wachen teilen Beobachtungen und suchen bei Sichtverlust am letzten bekannten Ort. Im Gewächshaus bleibt die Besatzung ab Start alarmiert. Mantis behält ihre eigene Jagdlogik. Ihre Sprungwarnung bleibt auch im Nebel sichtbar.
+
+`npm test` baut die eigenständige HTML-Datei und prüft die Spielregeln. `python tests/recon.py` testet Sicht, Kamera und Drohne in Chromium.
+
 ## Version 0.7.0 · Testmodus und Einsatzvarianten
 
 In der Rekrutierung öffnet „Testmodus“ eine einzelne Probemission. Wähle die Karte, dann den Kartencode und die Gegner. „Neue Variante“ würfelt die Aufstellung samt Gegnern erneut aus. Die kleine Draufsicht zeigt die Startfelder und das Ziel. Bei Nachtschicht sind alle Gegner das Ziel.

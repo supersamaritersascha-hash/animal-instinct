@@ -8,7 +8,14 @@ function match() {
   const env = {
     pier,
     route,
-    document: { getElementById: () => ({ getContext() {} }) },
+    document: {
+      createElement: () => ({
+        getContext() {
+          return {};
+        },
+      }),
+      getElementById: () => ({ getContext() {} }),
+    },
     Image: class {},
     home() {},
     focusAgent() {},
@@ -31,6 +38,7 @@ function match() {
   const source = [
     "variants",
     "state",
+    "recon",
     "perks",
     "campaign",
     "mantis",
@@ -795,3 +803,86 @@ for (const stage of [0, 1, 2])
       if (stage === 1) assert.ok(parking.size >= 5);
     },
   );
+
+function reconMatch() {
+  const g = campaignMatch(1);
+  g(`pier.foes=[]; const a=people[0], b=people[4];
+ for(const p of people)if(p!==a&&p!==b)p.hp=0;
+ Object.assign(a,{x:10,y:15,w:3,ammo:3,kit:4,uses:2,ap:2,mods:{}});
+ Object.assign(b,{x:10,y:6,waiting:false});
+ resetRecon()`);
+  return g;
+}
+test("Aufklärung · verborgene Ziele, Feldscan, Erinnerung und Ablauf", () => {
+  const g = reconMatch();
+  assert.ok(
+    g(
+      "!exposed(b)&&plan(a,b).error&&kitPlan(a,b).error&&!warning(blast(b,'frag')).includes(names[b.i])",
+    ),
+  );
+  assert.ok(g("const dest=cellOf(b);!kitPlan(a,dest).error"));
+  assert.ok(
+    g(
+      "selectKit();useKit(dest);useKit(dest);finish();exposed(b)&&!plan(a,b).error&&a.ap===1&&a.uses===1",
+    ),
+  );
+  assert.ok(
+    g("turn++;intelTurn();!exposed(b)&&discovered(b)&&recon.memory.has(b.i)"),
+  );
+  assert.ok(g("turn+=2;refreshRecon();!recon.memory.has(b.i)"));
+});
+test("Sicht und Schussbahn · Rauch, Teaminformation und Hindernisse", () => {
+  const g = reconMatch();
+  assert.ok(g("b.y=9;refreshRecon();exposed(b)&&!plan(a,b).error"));
+  assert.ok(
+    g(
+      "clouds=[{x:10,y:12}];refreshRecon();!exposed(b)&&watchTargets(b).length===0",
+    ),
+  );
+  assert.ok(
+    g(
+      "Object.assign(people[1],{x:11,y:9,hp:3});refreshRecon();exposed(b)&&plan(a,b).error.includes('Rauch')",
+    ),
+  );
+  assert.ok(
+    g(
+      "people[1].hp=0;refreshRecon();noteNoise(b);!exposed(b)&&recon.sounds.has(b.i)&&!sameTile(recon.sounds.get(b.i),b)",
+    ),
+  );
+  assert.ok(g("clouds=[];refreshRecon();exposed(b)&&!recon.sounds.size"));
+});
+test("Sicht · getrennte Stockwerke, Rotation und abschaltbarer Testnebel", () => {
+  const g = reconMatch();
+  assert.ok(
+    g(
+      "Object.assign(a,{x:16,y:9,deck:true});Object.assign(b,{x:16,y:9});refreshRecon();!exposed(b)&&inSight(a)",
+    ),
+  );
+  assert.ok(g("viewTurn=2;groundView=true;refreshRecon();!exposed(b)"));
+  assert.ok(g("run.lab={fog:false};resetRecon();exposed(b)&&lineBlocked(a,b)"));
+});
+test("Hafen · unsichtbare Gegner verraten sich nicht durch den Laufweg", () => {
+  const g = campaignMatch(0);
+  g(`pier.foes=[]; const a=people[0], b=people[4];
+    for(const p of people)if(p!==a&&p!==b)p.hp=0;
+    props=[];roofs.clear();
+    Object.assign(a,{x:2,y:9,ap:2,pace:5});
+    Object.assign(b,{x:6,y:9,waiting:false});
+    clouds=[{x:4,y:9}];resetRecon();`);
+  assert.ok(g("!exposed(b)&&path(a,cellOf(b)).length===4"));
+  assert.ok(
+    g(
+      "command(cellOf(b)); finish(); a.x===5 && exposed(b) && b.hp>0 && !sameTile(a,b)",
+    ),
+  );
+});
+test("Wachen suchen nach Sichtverlust an der zuletzt beobachteten Stelle", () => {
+  const g = reconMatch();
+  assert.ok(g("b.y=9;b.w=3;watchTargets(b).includes(a)&&sameTile(b.trail,a)"));
+  assert.ok(
+    g(
+      "clouds=[{x:10,y:12}];a.y=16;refreshRecon();!watchTargets(b).length&&b.trail.y===15",
+    ),
+  );
+  assert.ok(g("b.ap=2;searchLastContact(b);motion.p.length>0&&!motion.target"));
+});

@@ -119,7 +119,10 @@ function kitPlan(u, v) {
     return { error: "Keine AP oder Ladungen übrig" };
   const ally = v?.i < 4,
     enemy = v?.i >= 4 && !destructible(v);
-  if (k === 6) {
+  if(enemy&&!exposed(v))return {error:"Kein Sichtkontakt"};
+  if(k===4 && recon && v){
+    if(ally)return {error:"Ein Feld oder einen Feind zum Scannen wählen"};
+  }else if (k === 6) {
     if (!v || (!high(v) && propAt(v.x, v.y) && !destructible(propAt(v.x, v.y))))
       return { error: "Wähle ein freies Feld oder ein Ziel" };
   } else if (k === 5 ? v !== u : k === 3 ? !ally : !enemy)
@@ -132,7 +135,7 @@ function kitPlan(u, v) {
             : "Gegner wählen",
     };
   const peek = k === 1 && lineBlocked(u, v) ? cornerShot(u, v) : null;
-  if (!peek && wallTrace(u, v, [2, 7].includes(k)))
+  if (!(k===4&&recon) && !peek && wallTrace(u, v, [2, 7].includes(k)))
     return { error: "Gebäude im Weg" };
   if (dist(u, v) > range)
     return { error: "Außer Reichweite · " + range + " Felder" };
@@ -168,7 +171,7 @@ function kitPlan(u, v) {
     3 + perk(u, "impact") + " Schaden · " + chance + " %",
     4 + perk(u, "impact") + " Schaden",
     "+" + min(5 + perk(u, "med"), v.maxHp - v.hp) + " LP",
-    "Deckung ignorieren · +15 %",
+    (recon?"Scan · Radius "+scanRadius(u)+" Felder":"")+(enemy?" · Markierung +15 %":""),
     5 + perk(u, "wall") + " Schaden abfangen",
     area ? 7 + perk(u, "charge") + " Schaden" + warning(area) : "",
     2 + perk(u, "impact") + " Schaden · Betäubung",
@@ -272,6 +275,7 @@ function updateKit(m, dt) {
     if (k === 1) {
       const [x, y] = pistolPose(u, { ...m, t: pistolTime }).tip,
         [a, b] = pos(v);
+      noteNoise(u,true);
       playSample(16, 3.2);
       fx.push({
         type: 1,
@@ -293,9 +297,8 @@ function updateKit(m, dt) {
           if (a !== u && dist(u, a) <= 2) a.barrier = max(5, a.barrier);
       m.report = label + " · " + u.barrier + " Schutzpunkte";
     } else if (k === 4) {
-      v.tagged = true;
-      if (perk(u, "scan"))
-        for (const a of living(false)) if (dist(v, a) <= 3) a.tagged = true;
+      const count=scout(u,v);
+      m.report=label+" · "+count+(count===1?" Kontakt":" Kontakte");
     } else if (k === 3) {
       const n = min(5 + perk(u, "med"), v.maxHp - v.hp);
       v.hp += n;

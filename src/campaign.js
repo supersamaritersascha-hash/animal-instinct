@@ -434,7 +434,7 @@ function objectiveHud() {
         ? hacked
           ? "02  /  Fluchtzone erreichen"
           : "02  /  RELAY · EG [H] · Hack 1 AP"
-        : "03  /  Mantis  " + boss.hp + "/45 LP · " + bossPhase(boss);
+        : !exposed(boss)?"03  /  Mantis aufspüren":"03  /  Mantis  " + boss.hp + "/45 LP · " + bossPhase(boss);
   $("interact").hidden = !f;
   $("interact").disabled = busy() || !u.ap;
   $("interact").textContent =
@@ -450,13 +450,13 @@ function findObjective() {
         ? exitTile
         : consoleTile
       : run.stage === 2
-        ? people[8]
-        : living(false)[0];
+        ? (exposed(people[8])?people[8]:recon?.memory.get(people[8].i))
+        : contacts()[0]||recon?.memory.values().next().value||recon?.sounds.values().next().value;
   if (goal === consoleTile) {
     groundView = true;
     $("level").classList.add("on");
   }
-  if (goal) focusAgent(goal);
+  if (goal) focusAgent(goal);else return tip("Kein Sichtkontakt · Erkunden oder Drohne einsetzen",2400);
   tip(
     run.stage === 1 && !hacked
       ? "Büro RELAY · Durch eine Tür eintreten und am Terminal X drücken."

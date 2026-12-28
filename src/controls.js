@@ -2,7 +2,7 @@ function point(x, y) {
   let a = (x - ox) / (sc * mag),
     b = (y - oy) / (sc * mag),
     u = people
-      .filter((v) => v.hp > 0 && onDisplay(v))
+      .filter((v) => v.hp > 0 && exposed(v) && onDisplay(v))
       .sort((a, b) => pos(b)[1] - pos(a)[1])
       .find((v) => {
         let [i, j] = pos(v);
@@ -35,7 +35,7 @@ function point(x, y) {
   for (const o of props)
     if (
       onDisplay(o) &&
-      destructible(o) &&
+      exposed(o) && destructible(o) &&
       abs(a - o.a) < (o.t === 3 ? 24 : 17) &&
       b >= o.b - 36 &&
       b <= o.b + 6
@@ -45,7 +45,7 @@ function point(x, y) {
   let f = { x: round(world.x), y: round(world.y) };
   if (!onDisplay(f)) return null;
   const o = propAt(f.x, f.y);
-  if (destructible(o)) return o;
+  if (destructible(o)&&exposed(o)) return o;
   return f.x >= 0 && f.x < size && f.y >= 0 && f.y < size ? f : null;
 }
 V.onpointerdown = (e) => {
@@ -80,6 +80,7 @@ onkeydown = (e) => {
   let k = e.key.toLowerCase(),
     id = {
       g: "grid",
+      v: "sight",
       m: "music",
       h: "level",
       w: "arsenal",

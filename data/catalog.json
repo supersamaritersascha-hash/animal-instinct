@@ -4,10 +4,10 @@
     "Finn",
     "Bruno",
     "Viktor",
-    "Ratte",
-    "Wiesel",
-    "Keiler",
-    "Wolf",
+    "Fliege",
+    "Wespe",
+    "Panzerbiene",
+    "Spinne",
     "Holzkiste",
     "Ölfass"
   ],
@@ -64,7 +64,7 @@
       "Drohne",
       10,
       2,
-      "Markiert einen Feind bis zur nächsten Runde. Dein Team ignoriert seine Deckung und erhält +15 auf die Trefferchance."
+      "Im Nebel ein Feld scannen (Radius 3) oder einen sichtbaren Feind markieren (+15 %, Deckung ignorieren). Wirkt bis zur nächsten Runde."
     ],
     [
       "Schild",

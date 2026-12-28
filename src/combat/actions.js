@@ -5,6 +5,7 @@ function strike(m) {
     w = u.w,
     theta = Math.atan2(b - y, a - x),
     col = w === 1 ? cyan : yellow;
+  noteNoise(u,w>=2);
   const landed = training || Math.random() * 100 < m.chance;
   playSample(
     [0, 1, 2, 3, 10, 14, 15, 13, 11, 12][w],
@@ -60,6 +61,7 @@ function strike(m) {
       tip("Rückstoß  ·  1 Feld", 920);
     } else tip("Rückstoß blockiert", 900);
   }
+  if (w >= 2 && !exposed(u))return;
   if (w >= 2) {
     const [mx, my] = gunTip(u, m);
     for (let j = 0; j < (w === 2 ? 5 : 1); j++)
@@ -121,6 +123,11 @@ function update(dt) {
     return;
   }
   if (p.length) {
+    if(recon && !m.t && u.i<4 && living(false).some(e=>sameTile(e,p[0]))){
+      m.report="Bewegung gestoppt · Feindkontakt";
+      m.target=null;
+      return resolve();
+    }
     let f = m.from,
       b = p[0],
       jump = high(f) && !high(b),
@@ -166,7 +173,7 @@ function update(dt) {
     faceToward(u, b, f);
     let [xx, yy] = pos(u),
       k = mag * sc;
-    if (!drag) {
+    if (!drag && exposed(u)) {
       let px = xx * k + ox,
         py = yy * k + oy,
         edge = min(112 * k, W * 0.2),
@@ -191,6 +198,7 @@ function update(dt) {
       m.from = p.shift();
       m.t = 0;
       ignite(u);
+      refreshRecon();noteNoise(u);
       if (!u.hp) {
         m.report = "Im Feuer ausgeschaltet";
         return resolve();

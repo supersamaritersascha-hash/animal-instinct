@@ -123,6 +123,7 @@ function reset(free = training) {
     faceView(u);
     settle(u, 1);
   }
+  resetRecon();
   fx = [];
   shake = 0;
   home();

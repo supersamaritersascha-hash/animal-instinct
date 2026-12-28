@@ -31,7 +31,87 @@ function limb(x, y, j, k, w, color, edge) {
   line(color, w, x, y, j, k);
   line(edge, 2, x - 2, y - 2, j - 2, k - 2);
 }
+// Ordinary Syndikat enemies use a dedicated sprite atlas while recruits keep
+// their original mammal species and Mantis's beetle guards keep their own rig.
+const insectFaces = [], insectBacks = [], insectSheet = new Image(), mantisSheet = new Image();
+let mantisFront, mantisBack;
+const insectSkin = ["#435f54", "#b28a38", "#b88634", "#34304c", "#257d80", "#a4562d", "#72529b"];
+// Atlas-specific shoulder and belt anchors (240 x 240 per raster cell).
+// Each small pad silhouette is repainted only where it actually exists.
+const insectRig = [
+  {front:[64,172], far:[196,160], rear:[185,173], backFar:[42,160], arm:6.4, fore:5.7, hand:6.3, thigh:10, shin:7.7,
+   pad:[[31,128],[46,118],[67,114],[85,122],[100,137],[99,156],[86,169],[69,178],[42,174],[29,164],[25,151]],
+   backPad:[[154,137],[162,124],[179,117],[193,120],[207,130],[218,143],[220,158],[213,169],[198,175],[180,175],[166,169],[155,155]]},
+  {front:[64,170], far:[195,159], rear:[185,172], backFar:[40,159], arm:6.1, fore:5.4, hand:6.0, thigh:9.5, shin:7.3,
+   pad:[[31,128],[46,117],[66,114],[83,122],[99,138],[97,155],[85,169],[68,177],[40,173],[29,162],[25,151]],
+   backPad:[[154,136],[162,124],[177,117],[191,120],[207,130],[217,143],[220,159],[212,170],[197,176],[179,175],[166,169],[154,155]]},
+  {front:[62,173], far:[197,162], rear:[185,177], backFar:[40,161], arm:8.1, fore:7.0, hand:7.6, thigh:11.5, shin:8.7,
+   pad:[[29,128],[44,117],[65,114],[84,122],[100,139],[99,157],[85,170],[65,179],[39,174],[26,161],[24,150]],
+   backPad:[[152,136],[161,123],[178,116],[193,120],[208,131],[220,145],[221,160],[213,172],[198,181],[178,179],[165,171],[152,155]]},
+  {front:[64,171], far:[194,160], rear:[185,174], backFar:[40,160], arm:6.8, fore:6.0, hand:6.6, thigh:10.4, shin:8.0,
+   pad:[[31,127],[46,117],[66,114],[85,123],[100,138],[98,156],[85,170],[65,179],[40,174],[28,162],[24,150]],
+   backPad:[[153,137],[162,124],[178,117],[192,120],[208,131],[219,144],[220,159],[213,170],[198,177],[178,176],[166,169],[154,155]]},
+  // Articulated beetle guards: individual exoskeletons and painted pauldrons.
+  {front:[74,174],far:[207,164],rear:[191,176],backFar:[47,162],arm:6.5,fore:5.8,hand:6.4,thigh:10,shin:8,
+   pad:[[40,153],[44,140],[55,131],[70,128],[87,132],[100,143],[108,157],[103,170],[90,179],[74,184],[55,183],[42,174]],
+   backPad:[[160,143],[170,131],[185,127],[200,133],[211,145],[218,158],[216,170],[204,181],[189,183],[175,178],[162,168]]},
+  {front:[71,174],far:[207,162],rear:[193,176],backFar:[43,163],arm:7.3,fore:6.3,hand:7,thigh:10.8,shin:8.3,
+   pad:[[37,153],[43,140],[55,131],[70,128],[87,132],[101,143],[108,157],[103,169],[90,179],[73,182],[53,182],[40,173]],
+   backPad:[[159,142],[170,131],[185,127],[202,133],[214,146],[221,159],[218,170],[205,182],[190,183],[175,178],[161,168]]},
+  {front:[66,173],far:[207,162],rear:[190,176],backFar:[40,164],arm:8.4,fore:7.4,hand:7.8,thigh:12.5,shin:9.3,
+   pad:[[31,152],[36,138],[48,130],[65,126],[82,132],[97,143],[105,157],[100,169],[86,180],[68,183],[49,182],[33,172]],
+   backPad:[[157,142],[169,130],[184,126],[201,132],[213,145],[217,159],[214,171],[202,182],[187,184],[172,179],[159,166]]},
+];
+function insectPoint(wide, point) {
+  return [-round(wide * .51) + wide * point[0] / 240,
+          -75 + 59 * point[1] / 240];
+}
+function insectPad(rig, wide, rear, body) {
+  const shape = rear ? rig.backPad : rig.pad;
+  c.save();
+  c.beginPath();
+  shape.forEach((v,j) => {
+    const [x,y]=insectPoint(wide,v);
+    if (!j) c.moveTo(x,y); else c.lineTo(x,y);
+  });
+  c.closePath();
+  c.clip();
+  body();
+  c.restore();
+}
+function insectArm(rig, wide, rear, far, handX, handY, gait, aim, tone) {
+  const a=insectPoint(wide,far ? (rear ? rig.backFar : rig.far) : (rear ? rig.rear : rig.front));
+  // The sleeve begins beneath the drawn pauldron; the elbow hangs lower
+  // than the joint in a relaxed stance, then bends upward as the weapon lifts.
+  const dx=handX-a[0], dy=handY-a[1];
+  const elbowX=a[0]+dx*(far ? .42 : .43)+(rear&&!far?2:0);
+  const elbowY=a[1]+dy*.43+5.0-aim*2.7+gait*.8;
+  const elbow=[elbowX,elbowY];
+  limb(a[0],a[1]-1,elbowX,elbowY,rig.arm,tone,tone);
+  // Articulated dark gauntlet, with a much narrower cuff for fly and wasp.
+  limb(elbowX,elbowY,handX,handY,rig.fore,"#303246","#626a80");
+  const vx=handX-elbowX, vy=handY-elbowY, len=max(1,hypot(vx,vy));
+  const ux=vx/len, uy=vy/len, cuffX=elbowX+vx*.31,cuffY=elbowY+vy*.31;
+  line("#a13d51",1.3,cuffX-uy*rig.fore*.32,cuffY+ux*rig.fore*.32,cuffX+uy*rig.fore*.32,cuffY-ux*rig.fore*.32);
+  return elbow;
+}
+function insectGlove(rig,x,y,elbow) {
+  const theta=Math.atan2(y-elbow[1],x-elbow[0]);
+  const h=rig.hand;
+  c.save(); c.translate(x,y); c.rotate(theta);
+  // The hand closes around the actual grip, not the barrel or shoulder.
+  rect(ink,-h*.5,-h*.5,h+1,h);
+  rect("#475568",-h*.43,-h*.41,h*.83,h*.79);
+  rect("#9aabba",-h*.36,-h*.34,h*.69,1.3);
+  rect("#222d3b",h*.17,-h*.23,1.5,h*.54);
+  c.restore();
+}
 function sprite(u) {
+  const insect = u.i >= 4 && u.kind >= 4 && u.kind < 11;
+  const tone = insect ? insectSkin[u.kind - 4] : skin[u.kind];
+  const rig = insect ? insectRig[u.kind - 4] : null;
+  const frontArt = insect ? insectFaces[u.kind - 4] : faces[u.kind];
+  const rearArt = insect ? insectBacks[u.kind - 4] : backs[u.kind];
   let { kind: i, w } = u,
     pistolPreview =
       !motion &&
@@ -115,11 +195,11 @@ function sprite(u) {
     c.translate(-u.hurt * 6, 0);
   }
   const sink = round(13 * duck + 3 * abs(wall));
-  if (i === 3 || i === 4 || i === 5) {
+  if (!insect && (i === 3 || i === 4 || i === 5)) {
     let y = -7 + round(gait * 4 + sway);
-    limb(-4, -21 + sink, -20, -9, 7, skin[i], skin[i]);
+    limb(-4, -21 + sink, -20, -9, 7, tone, tone);
     line(ink, 6, -20, -9, -30, y, -37, y - 6);
-    line(skin[i], 3, -20, -9, -30, y, -37, y - 6);
+    line(tone, 3, -20, -9, -30, y, -37, y - 6);
   }
   for (let j of [1, -1]) {
     const footBend = duck * (j === 1 ? 4 : -6);
@@ -131,8 +211,8 @@ function sprite(u) {
         3 +
         round(duck * (j === 1 ? 10 : 6) + wall * 2),
       knee = -13 + y * 0.35 + duck * (j === 1 ? 2 : 10);
-    limb(j * 7 + wall * 4, -21 + bob + sink, k, knee, 12, "#354a64", "#61718a");
-    limb(k, knee, x, y - 2, 9, "#16263d", "#425470");
+    limb(j * 7 + wall * 4, -21 + bob + sink, k, knee, rig ? rig.thigh : 12, "#354a64", "#61718a");
+    limb(k, knee, x, y - 2, rig ? rig.shin : 9, "#16263d", "#425470");
     rect(ink, x - 5, y - 4, 14, 7);
     rect("#34435b", x - 4, y - 4, 11, 3);
     rect("#92a4bc", x + 2, y - 4, 4, 1);
@@ -153,10 +233,10 @@ function sprite(u) {
   c.translate(0, 18);
   const wide = [59, 57, 62, 56, 52, 53, 60, 55, 53, 56, 61][i];
   const body = () => {
-    if (i >= 8) return beetleBody(i, pose.rear || m?.climb, step);
+    if (i >= 8 && !rig) return beetleBody(i, pose.rear || m?.climb, step);
     c.imageSmoothingEnabled = true;
     c.drawImage(
-      pose.rear || m?.climb ? backs[i] : faces[i],
+      pose.rear || m?.climb ? rearArt : frontArt,
       -round(wide * 0.51),
       -75,
       wide,
@@ -171,6 +251,17 @@ function sprite(u) {
     (m?.kit != null && (m.kit !== 4 || t < 0.42))
   ) {
     const reach = m.climb ? sin(step) : sin(PI * clamp(t / 0.34, 0, 1));
+    if (rig && m?.climb) {
+      // The wings/spider legs stay under the arm layers; both wrists reach
+      // the climbing holds, then the actual near shoulder pad is restored.
+      const hx = 19, hy = -49 - reach * 9;
+      const farElbow = insectArm(rig,wide,true,true,-16,-49+reach*9,0,1,tone);
+      body();
+      const nearElbow = insectArm(rig,wide,true,false,hx,hy,0,1,tone);
+      insectPad(rig,wide,true,body);
+      insectGlove(rig,-16,-49+reach*9,farElbow);
+      insectGlove(rig,hx,hy,nearElbow);
+    } else {
     for (const side of [-1, 1]) {
       const x = side * 20 + (m.grenade || m.kit != null ? reach * 14 : 0),
         y = -40 - side * reach * 15;
@@ -180,16 +271,17 @@ function sprite(u) {
         side * 23,
         -34 - side * reach * 6,
         8,
-        skin[i],
-        skin[i],
+        tone,
+        tone,
       );
       limb(side * 23, -34 - side * reach * 6, x, y, 7, "#263651", "#687f96");
       oval(ink, x, y, 5, 5);
       rect("#53667a", x - 3, y - 3, 6, 5);
     }
     body();
+    }
   } else {
-    if (!pose.rear) body();
+    if (!rig && !pose.rear) body();
     const X = gun ? pose.gx : 6 + round(swing * 7 + aim * 2),
       Y = gun ? pose.gy : -27 - round(aim * 6) + round(swing * 5),
       ang = gun
@@ -205,7 +297,21 @@ function sprite(u) {
       ey = Y + sin(ang) * (gun ? 15 - pump : 5) * span + cos(ang) * 3;
     const rear = pose.rear,
       shoulder = rear ? 17 : -15;
-    if (!rear) limb(14, -34, ex, ey, 7, skin[i], "#9cabb6");
+    const hxNew = rear ? X+3 : X, hyNew=Y+3;
+    let farJoint, nearJoint;
+    if (rig) {
+      const fx=gun ? ex : 18+gait*2, fy=gun ? ey : -21+gait*2;
+      if (!rear) {
+        // Far arm behind the bust, near arm in front, then the near
+        // pauldron in front of both. The weapon is drawn after these layers.
+        farJoint=insectArm(rig,wide,false,true,fx,fy,gait,aim,tone);
+        body();
+        nearJoint=insectArm(rig,wide,false,false,hxNew,hyNew,gait,aim,tone);
+        insectPad(rig,wide,false,body);
+      } else {
+        farJoint=insectArm(rig,wide,true,true,fx,fy,gait,aim,tone);
+      }
+    } else if (!rear) limb(14, -34, ex, ey, 7, tone, "#9cabb6");
     c.save();
     c.translate(X, Y);
     c.rotate(ang);
@@ -295,7 +401,7 @@ function sprite(u) {
       rect("#9eabb2", x - 2, y - 3, 5, 1);
       rect("#1c2b42", x - 2, y, 5, 3);
     };
-    if (!(rear && span < 0.72)) glove(ex, ey);
+    if (!rig && !(rear && span < 0.72)) glove(ex, ey);
     if (gun && w !== 8 && sin(ang) > 0.68 && aim > 0.7) {
       // From the front the bore is visible beyond the gloved support hand.
       const ax = X + (muzzle[w] - 1) * span * cos(ang) + sin(ang),
@@ -306,6 +412,18 @@ function sprite(u) {
       oval("#adbccd", ax, ay, 4, 3);
       oval(ink, ax, ay, 2.5, 2);
     }
+    if (rig) {
+      if (rear) {
+        body();
+        nearJoint=insectArm(rig,wide,true,false,hxNew,hyNew,gait,aim,tone);
+        insectPad(rig,wide,true,body);
+      }
+      if (!rear || span>=.72) {
+        const fx=gun ? ex : 18+gait*2, fy=gun ? ey : -21+gait*2;
+        insectGlove(rig,fx,fy,farJoint);
+      }
+      insectGlove(rig,hxNew,hyNew,nearJoint);
+    } else {
     if (rear) body();
     // A bent arm reaches the grip with two short segments. In rear views
     // the trigger hand passes behind the right shoulder and the stock.
@@ -316,7 +434,7 @@ function sprite(u) {
       dx = hx - sx,
       elbow = rear ? 23 + aim : sx + 0.365 * dx - aim,
       yy = rear ? -26 - 4 * aim : max(sy, hy) + 2.5 + round(gait * 1.4) - aim;
-    limb(sx, sy, elbow, yy, 10, skin[i], skin[i]);
+    limb(sx, sy, elbow, yy, 10, tone, tone);
     line("#08122a81", 3, sx + 2, sy + 1, elbow + 2, yy);
     line("#ffffff55", 2, sx - 3, sy, elbow - 3, yy - 2);
     if (!rear) {
@@ -344,7 +462,7 @@ function sprite(u) {
       c.imageSmoothingEnabled = true;
       if (i < 8)
         c.drawImage(
-          backs[i],
+          rearArt,
           123,
           78,
           56,
@@ -355,6 +473,7 @@ function sprite(u) {
           (59 * 43) / 180,
         );
       c.imageSmoothingEnabled = false;
+    }
     }
   }
   c.restore();

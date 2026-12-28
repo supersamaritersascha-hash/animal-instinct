@@ -14,7 +14,7 @@ function drawMission() {
     c.restore();
     poly(color, x - 6, h + 7, x + 6, h + 7, x, h + 13);
   }
-  for (const v of caches) if (onDisplay(v)) pin(v, "VORRAT", yellow);
+  for (const v of caches) if (discovered(v)&&onDisplay(v)) pin(v, "VORRAT", yellow);
   if (run.stage === 1) {
     if (!hacked && onDisplay(consoleTile)) {
       const [x, y] = pos(consoleTile);

@@ -256,10 +256,11 @@ function kitPreview(u, v) {
   const [label, range] = kitStats(u),
     description = extras[u.kit][3];
   for (const a of people)
-    if (a.hp && !kitPlan(u, a).error) tile("#41e7e766", ...pos(a), 0.88);
+    if (a.hp && exposed(a) && !kitPlan(u, a).error) tile("#41e7e766", ...pos(a), 0.88);
   if (!v) return label + " · " + description + " · " + range + " Felder";
   const q = kitPlan(u, v);
   if (q.error) return label + " · " + q.error;
+  if(recon && u.kit===4)drawScan(v,u);
   if (q.area) blastPreview(v, "charge");
   if (q.to) tile("#ffcc4877", ...pos(q.to), 0.91);
   const [x, y] = pos(u),

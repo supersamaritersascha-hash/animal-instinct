@@ -754,7 +754,7 @@ function drawStructures() {
 function masksFor(v) {
   const f = viewCoords(v),
     [a, b] = pos(v),
-    margin = v.w && v.t ? (v.w + v.d) * 29 : 34;
+    margin = v.boss ? 82 : v.w && v.t ? (v.w + v.d) * 29 : 34;
   return structures.filter(({ o, l, r, t, d, height, outline, z }) => {
     if (o.kind ? openRoom(o) : groundView && high(o)) return false;
     if (f.x >= r || f.y >= d || (f.x >= l && f.y >= t)) return false;

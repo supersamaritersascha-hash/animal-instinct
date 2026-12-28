@@ -27,7 +27,30 @@ function sliceAtlas(sheet, faces) {
     faces.push(f);
   }
 }
+function sliceInsectAtlas() {
+  const cellW = insectSheet.width / 4, cellH = insectSheet.height / 2;
+  for (let i = 0; i < 4; i++) {
+    for (let row = 0; row < 2; row++) {
+      const f = canvas(180, 180);
+      f.getContext("2d").drawImage(insectSheet, i * cellW, row * cellH,
+        cellW, cellH, 0, 0, 180, 180);
+      (row ? insectBacks : insectFaces).push(f);
+    }
+  }
+}
+function sliceMantisAtlas() {
+  const cw=mantisSheet.width/4, ch=mantisSheet.height/2;
+  for(let col=0;col<4;col++)for(let row=0;row<2;row++){
+    const f=canvas(180,180);
+    f.getContext("2d").drawImage(mantisSheet,col*cw,row*ch,cw,ch,0,0,180,180);
+    if(col<3)(row?insectBacks:insectFaces).push(f);
+    else if(row)mantisBack=f;
+    else mantisFront=f;
+  }
+}
 async function boot() {
+  mantisSheet.src = "data:image/png;base64,@@mantis";
+  insectSheet.src = "data:image/png;base64,@@insect";
   sky.src = "data:image/png;base64,@@sky";
   sheet.src = "data:image/png;base64,@@face";
   rearSheet.src = "data:image/png;base64,@@rear";
@@ -35,10 +58,14 @@ async function boot() {
     sky.decode(),
     rearSheet.decode(),
     sheet.decode(),
+    insectSheet.decode(),
+    mantisSheet.decode(),
     document.fonts.load("20px hud"),
   ]);
   sliceAtlas(sheet, faces);
   sliceAtlas(rearSheet, backs);
+  sliceInsectAtlas();
+  sliceMantisAtlas();
   $("goal").onclick = findObjective;
   $("interact").onclick = interact;
   resize();

@@ -118,7 +118,7 @@ function detectGuards(clock = false, target = null) {
         ? "Beschuss"
         : v.tagged
           ? "Markierung"
-          : living(true).some((a) => dist(a, v) <= 6)
+          : living(true).some((a) => dist(a, v) <= 6 && (!recon||sees(v,a)))
             ? "Nähe"
             : clock && turn >= v.alarm
               ? "Funkruf"
@@ -138,8 +138,8 @@ function detectGuards(clock = false, target = null) {
       }
   }
   if (!alerted.length) return;
-  const v = alerted[0];
-  const msg = "ALARM  ·  " + alerted.map((a) => names[a.i]).join(" + ");
+  const v = alerted.find(exposed)||alerted[0];
+  const msg = !exposed(v)?"ALARM · FUNKVERKEHR":"ALARM  ·  " + alerted.filter(exposed).map((a) => names[a.i]).join(" + ");
   v.alertText = msg;
   delay = 1.05;
   if (phase === "player") phase = "alert";
@@ -152,7 +152,8 @@ function detectGuards(clock = false, target = null) {
   }, 145);
 }
 function refuge(v) {
-  const threats = living(true).sort((a, b) => dist(v, a) - dist(v, b));
+  const threats = watchTargets(v).sort((a, b) => dist(v, a) - dist(v, b));
+  if(!threats.length)return null;
   let best = 0,
     pathToCover = null;
   for (const f of [{ ...cellOf(v), p: [] }, ...rangeFor(v, v.pace)]) {
@@ -205,6 +206,7 @@ function startTurn() {
     );
     u.watch = false;
   }
+  intelTurn();
   prepareLeap();
   choose(living(true)[0].i);
   tip(
@@ -221,14 +223,15 @@ function resolve() {
   let { u, target: v, total, report, resume, duty } = motion;
   motion = null;
   if (training) return cards();
-  if (report) {
+  refreshRecon();
+  if (report && exposed(u)) {
     const msg = names[u.i] + " · " + report;
     historyLog.unshift("R" + turn + "   " + msg);
     tip(msg, 1600);
-  } else if (v) {
+  } else if (v && exposed(v)) {
     let summary =
       (resume ? "Reaktionsfeuer · " : "") +
-      names[u.i] +
+      (exposed(u)?names[u.i]:"Unbekannt") +
       " → " +
       names[v.i] +
       " · " +
@@ -360,7 +363,8 @@ function enemyStep() {
   if (team && activeAI !== u) focusAgent(u);
   activeAI = u;
   if (u.boss) return bossTurn(u);
-  const targets = living(true).sort((a, b) => dist(u, a) - dist(u, b));
+  const targets = watchTargets(u).sort((a, b) => dist(u, a) - dist(u, b));
+  if(!targets.length)return searchLastContact(u);
   if (u.w >= 2 && !u.ammo) return reloadGun(u);
   const options = targets.map((v) => plan(u, v)).filter((q) => !q.error);
   function value(q) {

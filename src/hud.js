@@ -88,6 +88,12 @@ button(
     tip(groundView ? "Innenräume · H zeigt die Dächer" : "Alle Ebenen");
   },
 );
+button("zoom","sight","Sichtfeld und Schusslinien (V)","M2 12Q12 -3 22 12Q12 27 2 12M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12",()=>{
+ if(!recon)return;
+ sightGuide=!sightGuide;
+ $("sight").classList.toggle("on",sightGuide);
+ tip(sightGuide?"Sichtfeld · Türkis frei · Gelb Eckenschuss · Rot blockiert":"Teamansicht",2800);
+});
 button("zoom", "minus", "Verkleinern", "M5 12H19", () => zoom(0.8));
 const rotation = document.createElement("div");
 rotation.id = "rotation";
@@ -135,6 +141,7 @@ function popup(title, body) {
       mixAudio();
     };
   }
+  if(recon && title==="Pier 09 · Hafen sichern")dlg.querySelector("h2").insertAdjacentHTML("afterend","<p><em>Sicht (V)</em> · Türkise Punkte zeigen das Sichtfeld des Agenten. Schusslinien sind türkis bei freier Sicht, gelb an Ecken und rot bei Hindernissen. Waffenreichweite gilt zusätzlich. Dunkelblau ist unerforscht, grau bereits erkundet.</p><p><em>Aufklärung</em> · Sichtweite 8 Felder, mit Scharfschützengewehr 11, erhöht jeweils +2. Eine Silhouette mit Rundenangabe zeigt den letzten Kontakt. Orange Schallkreise zeigen nur die ungefähre Richtung. Wähle mit der Drohne (Q) ein Feld für einen Scan oder einen Feind zum zusätzlichen Markieren.</p>");
   if (run && title === "Pier 09 · Hafen sichern") {
     dlg.querySelector("h2").textContent = missions[run.stage][0];
     dlg
@@ -168,7 +175,7 @@ $("hit").onclick = () => {
   if (mode) return command(aimTile);
   if (marked) return command(marked);
   const u = people[selected],
-    target = living(false)
+    target = contacts()
       .filter((v) => !plan(u, v).error)
       .sort((a, b) =>
         u.w < 2
@@ -356,6 +363,8 @@ function refreshActions() {
   $("end").hidden = false;
   $("end").disabled = busy() || training;
   $("mode").textContent = training ? "Gefecht" : "Training";
+  $("sightHint").hidden=$("sight").hidden=!recon;
+  $("sight").classList.toggle("on",sightGuide);
   $("turn").innerHTML = training
     ? "FREIES TRAINING"
     : "RUNDE " +
@@ -369,8 +378,7 @@ function refreshActions() {
             ? "SYNDIKAT"
             : "ENDE") +
       "</strong> &nbsp; · &nbsp; " +
-      living(false).length +
-      (living(false).length === 1 ? " FEIND" : " FEINDE");
+      (recon?contacts().length+" IN SICHT":living(false).length+(living(false).length===1?" FEIND":" FEINDE"));
   $("turn").classList.toggle("enemy", phase === "enemy");
   $("location").querySelector("small").textContent = training
     ? "FREIES TRAINING"

@@ -95,7 +95,7 @@ function warning(area) {
   const allies = [],
     enemies = [];
   for (const [v, n] of area.damage)
-    (v.i < 4 ? allies : enemies).push(
+    if(exposed(v))(v.i < 4 ? allies : enemies).push(
       names[v.i] + " −" + min(max(0, n - (v.barrier || 0)), v.hp),
     );
   return (
@@ -115,6 +115,7 @@ function wound(v, n) {
     v.ap = 0;
     v.watch = false;
   }
+  if(!exposed(v)) return loss;
   const [x, y] = pos(v);
   fx.push({
     type: 4,
@@ -130,12 +131,14 @@ function wound(v, n) {
 function ignite(v) {
   if (!burning(v) || training || perk(v, "fire")) return;
   const n = wound(v, 2);
+  if(!exposed(v))return;
   historyLog.unshift(
     "R" + turn + "   Feuer · " + names[v.i] + " −" + n + " LP",
   );
   tip(names[v.i] + " · Feuer −" + n + " LP", 950);
 }
 function destroy(m, f, kind) {
+  if(kind!=="smoke")noteNoise(m.u||people[selected],true);
   if (kind === "crate") {
     props = props.filter((o) => o !== f);
     f.hp = 0;

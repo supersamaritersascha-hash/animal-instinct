@@ -165,11 +165,14 @@ function wallTrace(a, b, solid = false) {
   return false;
 }
 function travel(a, b, adj = false, limit = Infinity) {
-  if (!rooms.size) return route(a, b, adj, blocked, canStep, limit);
+  if (!rooms.size) {
+    const obstacle = recon && a.i < 4 ? (x,y) => blocked(x,y,false,true) : blocked;
+    return route(a, b, adj, obstacle, canStep, limit);
+  }
   if (b && (b.x < 0 || b.y < 0 || b.x >= size || b.y >= size)) return null;
   const q = [{ ...cellOf(a), p: [] }],
     seen = new Set([cellId(a)]);
-  const taken = new Set(people.filter((v) => v.hp).map(cellId));
+  const taken = new Set(people.filter((v) => v.hp && (a.i>=4||exposed(v))).map(cellId));
   const solid = new Set();
   for (const o of props)
     for (let i = o.x; i < o.x + o.w; i++)
@@ -237,7 +240,7 @@ function openRoom(r) {
       people.some(
         (v) =>
           v.hp &&
-          (v.i < 4 || v === activeAI || v === marked) &&
+          (v.i < 4 || (v === activeAI && exposed(v)) || v === marked) &&
           !v.deck &&
           roomAt(v) === r,
       ))
@@ -299,7 +302,7 @@ function groundPos(f) {
 function dist(a, b) {
   return hypot(a.x - b.x, a.y - b.y);
 }
-const blocked = (x, y, deck = false) =>
+const blocked = (x, y, deck = false, knownOnly = false) =>
   x < 0 ||
   y < 0 ||
   x >= size ||
@@ -313,7 +316,7 @@ const blocked = (x, y, deck = false) =>
         y >= o.y &&
         y < o.y + o.d,
     )) ||
-  people.some((u) => u.hp > 0 && u.x === x && u.y === y && !!u.deck === !!deck);
+  people.some((u) => u.hp > 0 && u.x === x && u.y === y && !!u.deck === !!deck && (!knownOnly || exposed(u)));
 function path(a, b, adj = false) {
   return travel(a, b, adj);
 }

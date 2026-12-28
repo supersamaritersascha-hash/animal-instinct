@@ -45,6 +45,7 @@ function bossMove(u, special, tiles, to = null) {
     from: cellOf(u),
     originHeight: heightAt(u),
   };
+  if (!to)noteNoise(u,true);
   if (to) {
     playSample(1, 0.54, 1.34);
     u.warning = null;
@@ -130,7 +131,7 @@ function bossAnimation(m, dt) {
       const gun = !to && !blade;
       if (gun) {
         const start = bossGun(b, cross && j === 0 ? -1 : 1, v);
-        fx.push({
+        if(exposed(b))fx.push({
           type: 1,
           x: start[0],
           y: start[1],
@@ -161,137 +162,150 @@ function bossAnimation(m, dt) {
   }
   if (t > (to ? 0.88 : 0.75)) resolve();
 }
-function bossGun(u, side, v) {
-  const [x, y] = pos(u),
-    [a, h] = pos(v);
-  const gx = x + side * 35,
-    gy = y - 72;
-  const angle = Math.atan2(h - 32 - gy, a - gx);
-  return [gx + cos(angle) * 28, gy + sin(angle) * 28, angle];
+// Mantis: a dedicated four-arm sprite rig. All coordinates here are visual
+// only; bossTurn and bossAnimation remain the original combat system.
+const mantisFig=canvas(660,540), mantisCtx=mantisFig.getContext("2d");
+const bossArt={width:92,height:105,left:-46,top:-135,
+  frontUpper:[68,171],frontFar:[197,162],rearUpper:[190,171],rearFar:[42,162],
+  frontLower:[66,209],frontLowerFar:[194,209],rearLower:[190,209],rearLowerFar:[51,207],
+  pad:[[33,145],[39,137],[53,129],[70,126],[84,130],[95,143],[98,158],[90,172],[78,182],[54,182],[36,173],[29,162]],
+  rearPad:[[158,135],[171,127],[184,126],[201,132],[211,144],[219,157],[215,170],[202,181],[183,181],[169,173],[157,159]],
+};
+function bossPoint(p) {
+  return [bossArt.left+p[0]*bossArt.width/240,bossArt.top+p[1]*bossArt.height/240];
+}
+function bossVisualPose(u,m=motion?.u===u?motion:null) {
+  const facing=u.dir||1;
+  const [dx,dy]=viewDelta(...(u.facing||[-1,0]));
+  const v=m?.tiles?.[0]||m?.to;
+  const [x,y]=pos(u);
+  const target=v?pos(v):null;
+  const rear=target?target[1]<y-17:dx+dy<-.25;
+  const t=m?.t||0,walk=m?.p?.length?sin(m.walk||0):0;
+  const air=!!(m?.to&&!m.landed), land=m?.to&&m.landed?max(0,1-(t-.64)*11):0;
+  const cut=m?.special==="Klingensturm"?sin(PI*clamp((t-.05)/.55,0,1)):0;
+  const raise=m?.special==="Kreuzfeuer"||m?.special==="Revolver"?clamp(min(t/.19,(.75-t)/.18),0,1):0;
+  return {facing,rear,near:rear?1:-1,t,walk,air,land,cut,raise,bob:round(sin(time*4)*1.5+abs(walk)*2+land*5)};
+}
+function bossArmAnchor(p,side,lower=false) {
+  const near=side===p.near;
+  return bossPoint(p.rear
+    ? lower?(near?bossArt.rearLower:bossArt.rearLowerFar):(near?bossArt.rearUpper:bossArt.rearFar)
+    : lower?(near?bossArt.frontLower:bossArt.frontLowerFar):(near?bossArt.frontUpper:bossArt.frontFar));
+}
+function bossHand(u,d,v,p) {
+  const side=d*p.facing, a=bossArmAnchor(p,side);
+  const lift=v?p.raise:0;
+  let gx=side*(34+lift*3-p.air*5),gy=a[1]+6-12*lift-p.air*9;
+  const [x,y]=pos(u);
+  const target=v?pos(v):null;
+  let angle=target?Math.atan2(target[1]-32-y-p.bob-gy,(target[0]-x)*p.facing-gx):side>0?-.63:PI+.63;
+  // The barrel and tracer share one grip transform, including recoil.
+  const recoil=v&&p.t>=.32&&p.t<.46?4*(1-(p.t-.32)/.14):0;
+  gx-=cos(angle)*recoil;gy-=sin(angle)*recoil;
+  return {side,a,gx,gy,angle,recoil};
+}
+function bossGun(u,side,v) {
+  const p=bossVisualPose(u),h=bossHand(u,side,v,p),[x,y]=pos(u);
+  return [x+p.facing*(h.gx+cos(h.angle)*28),y+p.bob+h.gy+sin(h.angle)*28,
+    Math.atan2(sin(h.angle),p.facing*cos(h.angle))];
+}
+function mantisJoint(a,b,w,col,light="#82d8a5") {
+  limb(a[0],a[1],b[0],b[1],w,col,light);
+}
+function mantisGrip(x,y,angle) {
+  c.save();c.translate(x,y);c.rotate(angle);
+  rect(ink,-6,-5,13,10);rect("#294e46",-5,-4,10,8);
+  rect("#a9e3b2",-4,-4,7,2);rect("#142e2d",3,-2,3,6);
+  c.restore();
+}
+function mantisUpper(u,p,side,v) {
+  const h=bossHand(u,side*p.facing,v,p), a=h.a;
+  const elbow=[side*(32+p.raise*2),a[1]+14+4*p.air-p.raise*6];
+  mantisJoint([a[0],a[1]-2],elbow,9,"#1b6354");
+  mantisJoint(elbow,[h.gx,h.gy],7,"#355c5b","#82b1ab");
+  return ()=>{
+    c.save();c.translate(h.gx,h.gy);c.rotate(h.angle);
+    if(cos(h.angle)<0)c.scale(1,-1);
+    // Two clearly different silhouettes: compact patterned MP (screen-left
+    // slot) or the brass-accented heavy revolver (screen-right slot).
+    const mp=side*p.facing<0;
+    rect(ink,-7,-6,36,12);rect("#415762",-5,-5,31,9);rect("#bac8ca",-4,-5,26,2);
+    rect(ink,0,3,7,10);rect("#506370",1,4,5,7);
+    if(mp){rect(ink,10,2,7,13);rect("#7c939c",11,3,5,8);rect("#54dd91",0,-7,8,2);}
+    else {oval("#bd9768",8,0,6,5);rect("#d4ac73",23,-4,5,6);}
+    rect(ink,26,-4,3,8);rect("#82aba9",24,-3,3,2);
+    if(v&&h.recoil>1){glow("#ffeb96",31,0,16);poly("#fff4b1",28,-2,34,-8,33,-3,43,0,33,3,35,7);}
+    c.restore();
+    // Grip over the firearm's handle, not over the pauldron.
+    mantisGrip(h.gx,h.gy+3,h.angle+PI/2);
+  };
+}
+function mantisLower(p,side) {
+  const a=bossArmAnchor(p,side,true);
+  const elbow=[side*(32+5*p.cut),-30+5*p.air+4*p.cut];
+  const hx=side*(39-15*p.cut-3*p.air),hy=-43+6*p.cut-7*p.air;
+  mantisJoint(a,elbow,7,"#226d56");
+  mantisJoint(elbow,[hx,hy],6.1,"#335b50","#9edba2");
+  return ()=>{
+    const angle=-.2+2.32*p.cut-(p.air ? .62 : 0);
+    c.save();c.translate(hx,hy);c.scale(side,1);c.rotate(angle);
+    // A longer, brighter blade silhouette remains distinct from the firearms.
+    rect(ink,-8,-4,15,8);rect("#40514e",-7,-3,10,5);
+    rect(ink,5,-8,5,16);rect("#cfbb57",6,-7,3,14);
+    poly(ink,10,-6,39,-6,51,-11,45,2,12,6);
+    poly("#b8e4d7",11,-4,39,-4,49,-9,43,1,12,3);
+    line("#effff5",1.3,12,-4,39,-4,48,-9);
+    if(side*p.facing>0)for(let k=15;k<38;k+=7)poly("#82aca7",k,2,k+5,1,k+3,7);
+    c.restore();
+    mantisGrip(hx,hy,Math.atan2(hy-elbow[1],hx-elbow[0]));
+  };
 }
 function drawMantis(u) {
-  const [x, y] = pos(u),
-    m = motion?.u === u ? motion : null;
-  const airborne = m?.to && !m.landed;
-  const cut =
-    m?.special === "Klingensturm"
-      ? sin(PI * clamp((m.t - 0.1) / 0.48, 0, 1))
-      : 0;
-  const jade = "#48ca7b",
-    lime = "#c5fa6c",
-    shade = "#176852";
-  function joint(x, y, a, b, w, col) {
-    line(ink, w + 4, x, y, a, b);
-    line(col, w, x, y, a, b);
-    line("#aaffbc", 2, x, y - 2, a, b - 2);
+  const [x,y]=pos(u),m=motion?.u===u?motion:null,p=bossVisualPose(u,m);
+  const world=c;
+  c=mantisCtx;c.setTransform(3,0,0,3,0,0);c.clearRect(0,0,220,180);
+  c.save();c.translate(110,150);
+  c.lineCap="round";c.lineJoin="round";
+  if(!u.hp){c.globalAlpha=max(0,1-(u.down||0));c.rotate((u.down||0)*1.45);}
+  if(u.hurt)c.translate(-u.hurt*3,0);
+  // Two articulated legs, joined underneath the sprite's belt. The far leg
+  // is painted first; the tucked jump and landing keep their hips attached.
+  for(const d of [-p.near,p.near]) {
+    const stride=p.walk*d, hip=[d*10,-34+p.bob],
+      knee=[d*(22+stride*5),-19+(p.air?-13:0)+p.land*3],
+      foot=[d*(18+stride*8),-2-(p.air?10+5*d:0)-max(0,stride)*6];
+    mantisJoint(hip,knee,11,"#28574b","#77bc91");
+    mantisJoint(knee,[foot[0],foot[1]-3],8,"#193d3a","#578c71");
+    rect(ink,knee[0]-5,knee[1]-4,10,8);rect("#4f8670",knee[0]-4,knee[1]-3,8,4);
+    poly(ink,foot[0]-6,foot[1]-7,foot[0]+5,foot[1]-7,foot[0]+10,foot[1]-1,foot[0]+8,foot[1]+2,foot[0]-8,foot[1]+2);
+    poly("#315754",foot[0]-5,foot[1]-5,foot[0]+4,foot[1]-5,foot[0]+8,foot[1]-1,foot[0]-6,foot[1]-1);
+    line("#85b7a0",1.5,foot[0]+1,foot[1]-4,foot[0]+6,foot[1]-3);
   }
-  c.save();
-  c.translate(x, y);
-  if (!u.hp) c.rotate(min(1, u.down) * 1.5);
-  for (const d of [-1, 1]) {
-    const stride = m?.p?.length ? sin(m.walk) * d : 0;
-    joint(d * 6, -34, d * 25, -49 + stride * 9, 11, shade);
-    joint(
-      d * 25,
-      -49 + stride * 9,
-      d * (17 + stride * 9),
-      airborne ? -15 : -5,
-      6,
-      jade,
-    );
-    line(ink, 6, d * 15, -4, d * 26, -2);
-  }
-  const bob = sin(time * 4) * 2;
-  c.translate(0, bob);
-  poly(ink, -20, -78, 20, -78, 13, -41, 0, -28, -14, -42);
-  poly(shade, -17, -76, 17, -76, 9, -44, 0, -37, -11, -44);
-  for (let i = 0; i < 4; i++)
-    poly(
-      i % 2 ? "#263549" : "#3c5664",
-      -15 + i * 2,
-      -70 + i * 7,
-      0,
-      -65 + i * 7,
-      15 - i * 2,
-      -70 + i * 7,
-      10 - i,
-      -64 + i * 7,
-      0,
-      -60 + i * 7,
-      -10 + i,
-      -64 + i * 7,
-    );
-  for (const d of [-1, 1]) {
-    const v =
-      m?.special === "Kreuzfeuer"
-        ? m.tiles[d === -1 ? 0 : 1]
-        : m?.special === "Revolver" && d === 1
-          ? m.tiles[0]
-          : null;
-    joint(d * 11, -70, d * 25, -58, 7, shade);
-    joint(d * 25, -58, d * 35, -72, 6, jade);
-    c.save();
-    c.translate(35 * d, -72);
-    c.rotate(v ? bossGun(u, d, v)[2] : d === 1 ? -0.65 : PI + 0.72);
-    if (d < 0) c.scale(1, -1);
-    if (v && m.t > 0.32 && m.t < 0.46) {
-      c.translate(-4, 0);
-      glow("#ffeb96", 31, 0, 19);
-    }
-    rect(ink, -6, -6, 32, 12);
-    rect("#7895a3", -4, -4, 27, 5);
-    rect("#273547", 2, 4, 6, 9);
-    if (d < 0) {
-      rect(ink, 10, 5, 6, 12);
-      rect(jade, 0, -8, 8, 3);
-    } else {
-      oval("#bc9562", 7, 1, 6, 5);
-      rect(yellow, 23, -4, 6, 5);
-    }
-    c.restore();
-    joint(d * 8, -52, d * 25, -32, 7, jade);
-    const hx = d * (35 - 19 * cut),
-      hy = -40 + cut * 14;
-    joint(d * 25, -32, hx, hy, 6, shade);
-    c.save();
-    c.translate(hx, hy);
-    c.scale(d, 1);
-    c.rotate(0.3 + cut * 1.6 + 0.06 * sin(time * 4));
-    rect(ink, -5, -4, 12, 8);
-    rect(yellow, 3, -7, 3, 14);
-    poly("#e0fff6", 6, -4, 40, -4, 49, -10, 42, 1, 6, d > 0 ? 5 : 1);
-    if (d > 0)
-      for (let k = 9; k < 35; k += 6) poly("#afd2dc", k, 2, k + 4, 2, k + 2, 7);
-    c.restore();
-  }
-  for (const d of [-1, 1]) {
-    line(ink, 4, 4 * d, -91, 12 * d, -109, 24 * d, -117);
-    line(lime, 1, 4 * d, -91, 12 * d, -109, 24 * d, -117);
-  }
-  poly(ink, -20, -93, -12, -103, 12, -103, 20, -93, 13, -76, 0, -67, -13, -76);
-  poly(
-    u.hurt ? "#ffeac4" : jade,
-    -17,
-    -93,
-    -10,
-    -100,
-    10,
-    -100,
-    17,
-    -93,
-    9,
-    -77,
-    0,
-    -71,
-    -9,
-    -77,
-  );
-  poly(shade, -7, -96, 0, -101, 7, -96, 0, -76);
-  for (const d of [-1, 1]) {
-    oval(ink, d * 12, -89, 8, 10);
-    oval(yellow, d * 12, -90, 6, 8);
-    rect("#53284b", d * 12 - 1, -95, 2, 10);
-    line(ink, 3, d * 7, -80, d * 6, -73, d * 2, -70);
-  }
-  c.restore();
+  c.translate(0,p.bob);
+  const targetFor=(side)=>{
+    const d=side*p.facing;
+    return m?.special==="Kreuzfeuer"?m.tiles[d===-1?0:1]:m?.special==="Revolver"&&d===1?m.tiles[0]:null;
+  };
+  const art=p.rear?mantisBack:mantisFront;
+  const body=()=>{
+    c.imageSmoothingEnabled=true;
+    c.drawImage(art,bossArt.left,bossArt.top,bossArt.width,bossArt.height);
+    c.imageSmoothingEnabled=false;
+  };
+  // Far-side weapons and appendages truly pass behind the torso and elytra.
+  const far=-p.near;
+  const lowerFar=mantisLower(p,far),upperFar=mantisUpper(u,p,far,targetFor(far));
+  lowerFar();upperFar();body();
+  // Near forearms and lower sockets are visible in front. Restore the exact
+  // raster shoulder pad after laying their upper arms, before grips/weapons.
+  const lowerNear=mantisLower(p,p.near),upperNear=mantisUpper(u,p,p.near,targetFor(p.near));
+  c.save();c.beginPath();
+  const mask=p.rear?bossArt.rearPad:bossArt.pad;
+  mask.forEach((v,j)=>{const a=bossPoint(v);if(j)c.lineTo(...a);else c.moveTo(...a);});
+  c.closePath();c.clip();body();c.restore();
+  lowerNear();upperNear();
+  c.restore();c=world;
+  c.save();c.translate(round(x),round(y));c.scale(p.facing,1);c.imageSmoothingEnabled=true;
+  c.drawImage(mantisFig,-110,-150,220,180);c.restore();
 }

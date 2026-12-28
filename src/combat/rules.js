@@ -4,6 +4,7 @@ const foe = (a, b) => a.i < 4 !== b.i < 4;
 const living = (side) => people.filter((v) => v.hp > 0 && v.i < 4 === side);
 const busy = () => !!motion || phase !== "player";
 function propAt(x, y) {
+  if(sightProps && x>=0 && y>=0 && x<size && y<size)return sightProps.get(x*size+y);
   return props.find(
     (o) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.d,
   );
@@ -51,7 +52,7 @@ function coverInfo(f) {
   const kinds = [...new Set(edges(f).map((e) => coverName(e.value)))];
   return kinds.length ? " · " + kinds.join(" + ") : "";
 }
-function obstruction(a, b) {
+function obstruction(a, b, terrain = false) {
   if (wallTrace(a, b)) return "Gebäude versperrt die Sicht";
   let steps = Math.ceil(dist(a, b) * 6);
   for (let i = 1; i < steps; i++) {
@@ -60,6 +61,8 @@ function obstruction(a, b) {
     const h = heightAt(a) + ((heightAt(b) - heightAt(a)) * i) / steps;
     if (clouds.some((f) => f.x === x && f.y === y && abs(heightAt(f) - h) < 48))
       return "Rauch versperrt die Sicht";
+    // The blocking surface itself is visible. The ray may not continue past it.
+    if (terrain && x === b.x && y === b.y) continue;
     const obstacle = propAt(x, y);
     if (obstacle?.t === 7 && !obstacle.wreck && h < 25)
       return "Transporter versperrt die Sicht";
@@ -100,6 +103,7 @@ function plan(u, b) {
     free = training;
   if (!u.hp || (target && (!b.hp || !foe(u, b))))
     return { error: "Kein gültiges Ziel" };
+  if(target && u.i<4 && !exposed(b))return {error:"Kein Sichtkontakt"};
   if (target && gun && !free) {
     if (!u.ammo) return { error: "Magazin leer · Nachladen mit N" };
     if (dist(u, b) > ranges[u.w] + perk(u, "long"))
@@ -366,5 +370,5 @@ function reloadGun(u) {
   motion = { u, p: [], reload: true, t: 0 };
   cards();
   playSample(4);
-  tip(names[u.i] + " lädt nach", 820);
+  if(exposed(u))tip(names[u.i] + " lädt nach", 820);
 }
