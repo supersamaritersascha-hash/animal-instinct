@@ -14,6 +14,7 @@ var status_label:Label
 var angle_label:Label
 var turn_label:Label
 var goal:Button
+var menu:Button
 var details={}
 var captions={}
 var counters=[]
@@ -113,6 +114,7 @@ func _ready()->void:
 	header.add_child(label("///",32,GOLD));header.add_child(label("ANIMAL",30));header.add_child(label("INSTINCT",30,GOLD))
 	mission_label=label("   01   /   NACHTSCHICHT",17,Color("#a1bad0"));header.add_child(mission_label)
 	spacer(header)
+	menu=button("Menü",board.menu_requested.emit,64);header.add_child(menu)
 	for pair in [["TEAM  W",board.team_requested.emit],["Raster  G",toggle_grid],["Musik  M",board.toggle_music],["Log",toggle_log],["?",board.help_requested.emit]]:
 		header.add_child(button(pair[0],pair[1],42))
 	var info=VBoxContainer.new();root.add_child(info);info.position=Vector2(22,67)
@@ -164,6 +166,7 @@ func _ready()->void:
 	action(row,"smoke","Rauchgranate","S","",func():board.toggle_mode("smoke"))
 	action(row,"breach","Aufbrechen","B","1 AP",board.breach_action)
 	action(row,"revive","Helfen","J","1 AP",board.revive_action)
+	action(row,"use","Aufnehmen","X","1 AP",board.interact_action)
 	action(row,"end","Zug beenden","E","Nächste Runde",board.end_turn)
 	status_label=centered("1–4   Agent wählen       Feld   Bewegen       Rechtsklick   Gegnerprofil       A/D   Drehen       Mausrad   Zoom",15,Color("#c1d9ee"))
 	bottom.add_child(status_label)
@@ -198,12 +201,19 @@ func refresh()->void:
 			left+=1
 			if m.exposed(i):contacts+=1
 	turn_label.text="RUNDE %d    /    %s      ·      %d IN SICHT"%[m.round_no,"DEIN ZUG" if m.phase=="player" else "SYNDIKAT" if m.phase=="enemy" else "SIEG" if m.phase=="victory" else "NIEDERLAGE",contacts]
+	menu.disabled=board.working
+	mission_label.text="   0%d   /   %s"%[m.stage+1,Battle.Roster.MISSIONS[m.stage].to_upper()]
 	goal.text="01   /   Hafen sichern   ·   %d Wachen"%left
+	if m.stage==1:goal.text="02   /   "+("Fluchtzone erreichen" if m.hacked else "RELAY hacken   ·   X")
+	if m.stage==2:
+		var hp=m.units[8].hp
+		goal.text="03   /   Mantis   ·   %d LP   ·   %s"%[hp,"Jagd" if hp>30 else "Duell" if hp>15 else "Raserei"]
 	log_label.text="EINSATZPROTOKOLL\n"+"\n".join(m.log.slice(0,6))
 	for i in 4:
 		var v=m.units[i];var b=agent_buttons[i]
 		var ammo="    %d/%d"%[v.ammo,v.clip] if v.weapon>1 else ""
 		var flags=("   +%d"%v.barrier if v.barrier else "")+("   Gift" if v.poison else "")+("   Blutung" if v.bleed else "")
+		b.icon=board.actors[i].front
 		b.text="%d   %s%s\n%s\n%d LP     %d AP%s"%[i+1,v.name.to_upper(),flags,Battle.WEAPONS[v.weapon],v.hp,v.ap,ammo]
 		b.tooltip_text=Battle.KITS[v.kit]+" · "+str(v.uses)+" Ladungen"
 		b.disabled=board.working or v.hp<=0 or v.ap<=0
@@ -225,6 +235,10 @@ func refresh()->void:
 	details.frag.text="1 AP · %d übrig"%m.frag
 	details.smoke.text="1 AP · %d übrig"%m.smoke_count
 	details.reload.text="%d/%d · 1 AP"%[u.ammo,u.clip] if u.weapon>1 else "Nahkampf"
+	var at=m.interactable(board.selected_index)
+	buttons.use.visible=at!=Battle.INVALID
+	captions.use.text="Hacken" if at==Battle.TERMINAL else "Vorrat"
+	details.use.text="0 AP" if at!=Battle.TERMINAL and m.perk(board.selected_index,"loot") else "1 AP"
 	buttons.breach.visible=false;buttons.revive.visible=false
 	var a=m.at(board.selected_index)
 	for d in Battle.DIRS.slice(0,4):
@@ -242,7 +256,7 @@ func refresh()->void:
 		buttons[k].modulate=Color(.49,.54,.62) if buttons[k].disabled else Color.WHITE
 
 func show_preview(q:Dictionary)->void:
-	if board.mode in ["frag","smoke"] or q.is_empty() or not q.has("chance"):
+	if board.mode in ["frag","smoke"] or board.marked.is_empty() or q.is_empty() or not q.has("chance"):
 		target_panel.hide();refresh();return
 	target_panel.show()
 	title_label.text=q.get("title","ZIELVORSCHAU").to_upper()
@@ -258,15 +272,22 @@ func popup(title:String,value:String)->void:
 func inspect(index:int)->void:
 	if index<4 or not board.model.exposed(index):return
 	var u=board.model.units[index]
-	var abilities=["Schwebeflug · weicht nach dem Schuss zurück","Jagdinstinkt · warnt vor Giftstachel","Chitinpanzer · erster Treffer −2 · gerader Sturmangriff","Klettert · Gift · Netzwerfer"]
-	popup("GEGNERPROFIL · "+str(u.name),"%s\n%s\n%d / %d LP\nAbklingzeit: %d Runden"%[Battle.WEAPONS[u.weapon],abilities[(u.kind-4)%4],u.hp,u.max_hp,maxi(0,u.ready-board.model.round_no)])
+	var detail="Sprung · Reflexsprung · Kreuzfeuer · Klingensturm\nDie rote Zone vor dem nächsten Zug verlassen."
+	if u.kind!=11:
+		var profile=Battle.Roster.library().profiles[u.kind-4]
+		detail="%s   /   %s\n%s\n\n%s\n%s\n\nTipp   /   %s"%[profile.role,profile.passive,profile.trait,profile.skill,profile.rule,profile.counter]
+	popup("GEGNERPROFIL · "+str(u.name),"%s   /   %d von %d LP   /   Abklingzeit %d\n\n%s"%[Battle.WEAPONS[u.weapon],u.hp,u.max_hp,maxi(0,u.ready-board.model.round_no),detail])
 func show_team()->void:
 	var lines=[]
 	for i in 4:
 		var u=board.model.units[i];lines.append("%s · %s / %s · %d LP, %d AP"%[u.name,Battle.WEAPONS[u.weapon],Battle.KITS[u.kit],u.hp,u.ap])
-	popup("TEAM · AUSRÜSTUNG", "\n".join(lines)+"\n\nRekrutierung und Perk-Auswahl folgen.")
+		if board.roster.size()==4:
+			var titles=[]
+			for id in board.roster[i].perks:titles.append(Battle.Roster.library().rules[id][0])
+			lines.append("   "+" · ".join(titles))
+	popup("TEAM · AUSRÜSTUNG", "\n".join(lines))
 func show_help()->void:
 	popup("STEUERUNG 0.8.1","Linksklick: auswählen, laufen, Ziel erfassen und bestätigen.\nLinke Maustaste ziehen: Kamera verschieben. Rechtsklick/I: Feindprofil.\nA/D: drehen · C: Übersicht · Mausrad: Zoom · H: Ebene\n1–4: Agenten · W: Team · V: Sicht · G: Raster · M: Musik\nF/S: Granaten · Q: Ausrüstung · O: Feuerschutz · U: Unterdrücken\nN: Nachladen · B: Tür · J: Wiederbeleben · E: Zug beenden · R: Reset\nLeertaste: Ziel wählen / bestätigen · Esc: abbrechen.")
 func show_result(result:String)->void:
-	if result.is_empty():return
+	if result.is_empty() or board.roster.size()==4:return
 	popup("MISSION "+("GESCHAFFT" if result=="victory" else "GESCHEITERT"),"Alle Wachen ausgeschaltet." if result=="victory" else "Die Agenten sind ausgefallen. R startet erneut.")

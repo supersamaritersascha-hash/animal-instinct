@@ -19,6 +19,15 @@ const PROP=preload("res://scenes/prop.tscn")
 const FONT=preload("res://assets/BarlowCondensed_700Bold.ttf")
 const SHOT_TIMES=[[.42],[.22,.43],[.24],[.22,.33,.44],[.36],[.2,.295,.39,.485,.58],[.19,.28],[.22],[.28],[.23]]
 var model=Battle.new()
+var stage=0
+var roster=[]
+var code=0
+var assist=false
+signal menu_requested
+func deploy(mission:int,team:Array,variant:int,easy:bool)->void:
+	stage=mission;roster=team.duplicate(true);code=variant;assist=easy
+	working=false;press_active=false;dragged=false;model.fog_enabled=true
+	reset()
 var turn=0
 var selected_index=0
 var hover=Battle.INVALID
@@ -79,7 +88,7 @@ func reset()->void:
 	if working:return
 	for node in props_root.get_children()+actors_root.get_children():
 		node.get_parent().remove_child(node);node.queue_free()
-	turn_ticket+=1;effects.clear();messages.clear();actors.clear();props.clear();model.load_terminal()
+	turn_ticket+=1;effects.clear();messages.clear();actors.clear();props.clear();model.load_terminal(stage,roster,code,assist)
 	mode="";marked={};hover=Battle.INVALID;hover_target=-1;hover_prop=-1
 	turn=0;ground_view=false;selected_index=0
 	for p in model.props:
@@ -138,7 +147,7 @@ func refresh_all()->void:
 	for i in actors.size():
 		var a=actors[i];var c=model.at(i);var u=model.units[i]
 		a.world_cell=Vector2(c.x,c.y);a.altitude=model.height(c)
-		a.selected=i==selected_index;a.update_projection()
+		a.selected=i==selected_index;a.update_projection();a.stance(model.edge_cover(c))
 		a.other_floor=not show_cell(c)
 		a.modulate.a=.27 if a.other_floor else 1.0
 		a.visible=model.exposed(i) and (u.hp>0 or u.ally)
@@ -150,6 +159,7 @@ func refresh_all()->void:
 
 func select_unit(index:int)->void:
 	if working or index<0 or index>=4 or model.units[index].hp<=0:return
+	if model.phase!="player":return
 	if model.units[index].ap<=0:
 		route_changed.emit("Keine AP mehr");return
 	cancel_aim();selected_index=index
@@ -220,7 +230,9 @@ func pick(world:Vector2)->Dictionary:
 		var a=actors[i]
 		if not a.visible or a.other_floor or model.units[i].hp<=0:continue
 		var p=world-a.position
-		var h=82 if i<4 else 73
+		var h=112 if a.kind==11 else (82 if i<4 else 73)
+		if a.cover_pose=="duck" and a.action.is_empty():h-=13
+		if p.y< -25 and a.action.is_empty():p.x-=a.facing_sign()*(-12 if a.cover_pose=="left" else 12 if a.cover_pose=="right" else 0)
 		if absf(p.x)<26 and p.y>=-h and p.y<=6 and a.position.y>depth:
 			target=i;depth=a.position.y
 	if target>=0:return {"cell":model.at(target),"target":target,"prop":-1}
@@ -298,12 +310,19 @@ func update_preview(p:Dictionary)->void:
 func cancel_aim()->void:
 	if not marked.is_empty():
 		var a=actors[selected_index]
-		a.action="";a.facing_world=aim_facing;a.update_projection()
+		a.action="";a.peek_offset=Vector2.ZERO;a.facing_world=aim_facing;a.update_projection()
 	marked={};mode="";route.clear();preview_changed.emit({});state_changed.emit();queue_redraw();overlay.queue_redraw()
 
 func aim_at(p:Dictionary)->void:
 	var a=actors[selected_index]
+	a.peek_offset=Vector2.ZERO
+	var q=plan_for(p)
+	if q.get("peek",Battle.INVALID)!=Battle.INVALID:
+		a.peek_offset=(screen_pos(q.peek)-screen_pos(model.at(selected_index)))*.79
 	a.turn_towards(Vector2(p.cell.x,p.cell.y),model.height(p.cell))
+	refresh_occlusion()
+	if mode=="kit" and model.units[selected_index].kit==1:
+		a.action="pistol";a.action_progress=.34
 	if mode not in ["frag","smoke","kit"] and model.units[selected_index].weapon>=2:
 		a.action="aim";a.action_progress=0
 	preview_changed.emit(plan_for(p))
@@ -354,7 +373,9 @@ func confirm_action()->void:
 	if q.has("error"):route_changed.emit(q.error);cancel_aim();return
 	var action_mode=mode
 	marked={};mode=""
+	preview_changed.emit({})
 	actors[selected_index].action=""
+	actors[selected_index].peek_offset=Vector2.ZERO;actors[selected_index].update_projection()
 	if action_mode in ["frag","smoke"]:
 		set_busy(true);actors[selected_index].turn_towards(Vector2(p.cell.x,p.cell.y),model.height(p.cell))
 		add_effect(screen_pos(model.at(selected_index))-Vector2(0,32),screen_pos(p.cell),Color("#ffce45"),"arc",.6)
@@ -362,24 +383,68 @@ func confirm_action()->void:
 		model.throw_grenade(selected_index,p.cell,action_mode)
 		if action_mode=="frag":sound("boom",-7)
 		add_effect(screen_pos(p.cell),screen_pos(p.cell),Color("#ff8e4d") if action_mode=="frag" else Color("#abbccc"),"blast",.5)
-		finish_action()
+		await finish_action()
 	elif action_mode=="kit":
+		set_busy(true)
+		var a=actors[selected_index]
+		var kit=model.units[selected_index].kit
+		var dest=screen_pos(p.cell)-Vector2(0,30)
+		var start=a.position-Vector2(0,38)
+		a.turn_towards(Vector2(p.cell.x,p.cell.y),model.height(p.cell))
+		if kit==1:
+			a.action="pistol";a.action_progress=0
+			create_tween().tween_property(a,"action_progress",1.0,.88)
+			await get_tree().create_timer(.36).timeout
+			sound("pistol",-10);add_effect(start+Vector2(35*a.facing_sign(),0),dest,Color("#ffe397"),"shot",.15)
+		elif kit==4:
+			var flight=.65+start.distance_to(dest)/460.0
+			sound("rotor",-12);add_effect(start,dest,Color("#5affeb"),"drone",flight)
+			await get_tree().create_timer(flight).timeout
+		else:
+			sound(["reload","pistol","blade","reload","rotor","reload","boom","blade"][kit],-12)
+			add_effect(start,dest,Color("#74ffee") if kit!=6 else Color("#ff905a"),"shot" if kit in [0,7] else "slash" if kit==2 else "blast",.42)
+			await get_tree().create_timer(.23).timeout
 		var e=model.use_kit(selected_index,p.cell,p.target)
+		await get_tree().create_timer(.52 if kit==1 else .15).timeout
+		a.action=""
 		route_changed.emit(e if not e.is_empty() else "Ausrüstung eingesetzt")
-		finish_action()
+		await finish_action()
 	elif action_mode=="suppress":
 		var e=model.suppress(selected_index,p.target)
 		route_changed.emit(e if not e.is_empty() else "Unterdrückt")
 		if e.is_empty():
-			set_busy(true);await animate_attack(selected_index,p.cell,3,false);finish_action()
+			set_busy(true);await animate_attack(selected_index,p.cell,3,false);await finish_action()
 		else:cancel_aim()
 	else:
-		set_busy(true);await execute_attack(selected_index,q);finish_action()
+		set_busy(true);await execute_attack(selected_index,q);await finish_action()
 
 func set_busy(on:bool)->void:
 	working=on;moving_changed.emit(on);state_changed.emit()
 
 func finish_action()->void:
+	working=true
+	if stage==2 and model.boss_hit:
+		model.boss_hit=false
+		var boss=model.units[8]
+		if boss.hp>0 and not boss.stun and model.dodge_round!=model.round_no and model.outcome().is_empty():
+			var cell=model.jump_cell(selected_index,true)
+			if cell!=Battle.INVALID:
+				model.dodge_round=model.round_no
+				callout(8,"Reflexsprung")
+				await boss_jump(cell,false)
+	if model.phase=="player" and model.outcome().is_empty():
+		var alerts=model.detect()
+		if alerts.size():
+			set_busy(true);sound("reload",-7);sound("bat",-14)
+			route_changed.emit("ALARM · Syndikat in Bewegung")
+			for i in alerts:
+				if model.exposed(i):add_text(actors[i].position-Vector2(0,96),"!",Color("#ff585a"))
+			await get_tree().create_timer(.52).timeout
+			for i in alerts:
+				var targets=enemy_targets(i)
+				if targets.is_empty() or model.units[i].stun:continue
+				var path=ai_route(i,targets[0],model.pace(i))
+				if path.size() and model.cover(model.at(targets[0]),path[-1])>model.cover(model.at(targets[0]),model.at(i)):await walk_unit(i,path,false)
 	working=false;moving_changed.emit(false);hover=Battle.INVALID;marked={};mode="";route.clear()
 	preview_changed.emit({});refresh_all()
 	var result=model.outcome()
@@ -412,7 +477,7 @@ func walk(path:Array)->void:
 	if cost>model.units[i].ap:return
 	model.units[i].ap-=cost;set_busy(true)
 	route=path.duplicate();await walk_unit(i,path,false)
-	finish_action()
+	await finish_action()
 
 func walk_unit(index:int,path:Array,enemy:bool)->void:
 	var actor=actors[index];actor.moving=true;actor.walk_phase=0.0
@@ -430,7 +495,8 @@ func walk_unit(index:int,path:Array,enemy:bool)->void:
 		var tween=create_tween()
 		tween.tween_method(func(t:float):
 			actor.world_cell=a.lerp(b,t)
-			actor.altitude=lerpf(h1,h2,t)+(55*t*(1-t) if h1>h2 else 0)
+			actor.altitude=lerpf(h1,h2,t*t if h1>h2 else t)+(55*t*(1-t) if h1>h2 else 0)
+			if not actor.ally and actor.kind==4:actor.altitude+=sin(t*PI)*(24 if climb else 10)
 			actor.walk_phase=(steps+t*(3 if climb else 1))*PI
 			actor.action_progress=t
 			actor.update_projection()
@@ -442,12 +508,16 @@ func walk_unit(index:int,path:Array,enemy:bool)->void:
 		if index==selected_index and not route.is_empty():route.pop_front()
 		refresh_all()
 		if enemy:await reactions(index)
+		if model.units[index].stun:break
 		if model.units[index].hp<=0:break
 		if model.units[index].ally and model.webs.has(next):break
 	actor.action="";actor.moving=false;refresh_all()
 
 func animate_attack(index:int,target:Vector3i,hits:int,apply:bool=true,plan:Dictionary={})->void:
-	var a=actors[index];a.turn_towards(Vector2(target.x,target.y),model.height(target))
+	var a=actors[index]
+	if plan.get("peek",Battle.INVALID)!=Battle.INVALID:
+		a.peek_offset=(screen_pos(plan.peek)-screen_pos(model.at(index)))*.79
+	a.turn_towards(Vector2(target.x,target.y),model.height(target))
 	a.action="attack";a.action_progress=0
 	var w:int=model.units[index].weapon
 	var duration=.8
@@ -462,26 +532,30 @@ func animate_attack(index:int,target:Vector3i,hits:int,apply:bool=true,plan:Dict
 		var target_pos=screen_pos(target)
 		if a.visible:sound(SOUND_NAMES[w],-13)
 		if w>=2:
-			add_effect(a.position+Vector2(a.facing_sign()*25,-34),target_pos-Vector2(0,28),Color("#ffce45"),"shot",.12)
+			add_effect(a.muzzle_location(),target_pos-Vector2(0,28),Color("#ffce45"),"shot",.12)
 		else:add_effect(a.position-Vector2(0,28),target_pos-Vector2(0,28),Color("#51ffeb"),"slash",.23)
 		if apply:
 			var p=plan
 			if p.target>=0 and model.units[p.target].hp<=0:break
 			if p.prop>=0 and model.props[p.prop].destroyed:break
+			p.hit_index=j
 			var result=model.apply_hit(index,p)
+			if w==7:add_effect(target_pos,target_pos,Color("#ffb54c"),"blast",.5);sound("boom",-8)
 			add_text(target_pos-Vector2(0,82),("KRIT −" if result.crit else "−")+str(result.loss) if result.hit else "Daneben",Color("#ffce45") if result.hit else Color.WHITE)
 			if result.hit and p.target>=0:
+				actors[p.target].flash=1.0
 				actors[p.target].turn_towards(Vector2(model.at(index).x,model.at(index).y),model.height(model.at(index)))
 			refresh_all()
 	await get_tree().create_timer(maxf(.01,duration-elapsed)).timeout
-	a.action="";a.action_progress=0;refresh_all()
+	a.action="";a.peek_offset=Vector2.ZERO;a.action_progress=0;refresh_all()
 
 func execute_attack(index:int,q:Dictionary,reaction:bool=false)->void:
 	var u=model.units[index]
 	if not reaction:u.ap=maxi(0,u.ap-int(q.cost))
 	if u.weapon>=2:u.ammo=maxi(0,u.ammo-1)
 	if not q.path.is_empty():await walk_unit(index,q.path,index>=4)
-	if u.hp<=0:return
+	if u.hp<=0 or u.stun:return
+	if u.weapon<2 and model.dist(model.at(index),q.cell)>1:return
 	await animate_attack(index,q.cell,int(q.hits),true,q)
 	refresh_all()
 
@@ -496,21 +570,19 @@ func reactions(mover:int)->void:
 				p.chance=maxi(12,int(p.chance)-15);u.watch=false
 				model.record("%s · Feuerschutz"%u.name)
 				await execute_attack(i,p,true)
-		elif u.weapon<2 and u.counter_round!=model.round_no and model.at(i).z==model.at(mover).z and model.dist(model.at(i),model.at(mover))==1:
+		elif u.weapon<2 and (u.counter_round!=model.round_no or u.counters<1+model.perk(i,"riposte")) and model.at(i).z==model.at(mover).z and model.dist(model.at(i),model.at(mover))==1:
 			var p=model.attack_plan(i,mover,-1,1)
 			if not p.has("error") and p.path.is_empty():
-				u.counter_round=model.round_no;p.hits=1
+				if u.counter_round!=model.round_no:u.counters=0
+				u.counter_round=model.round_no;u.counters+=1;p.hits=1;p.counter=true
 				model.record("%s · Nahkampfkonter"%u.name)
 				await execute_attack(i,p,true)
 
-func closest_agent(index:int)->int:
-	var best=-1;var score=99999.0
-	for i in 4:
-		if model.units[i].hp<=0:continue
-		var s=model.dist(model.at(index),model.at(i))
-		if model.units[index].kind==5:s+=model.units[i].hp*.65
-		if s<score:score=s;best=i
-	return best
+func target_score(i:int,j:int)->float:
+	var score=model.dist(model.at(i),model.at(j))
+	if model.units[i].kind==5:score+=model.units[j].hp*.65
+	if model.units[j].designated:score-=4
+	return score
 
 func enemy_targets(index:int)->Array:
 	var out=[]
@@ -522,9 +594,11 @@ func ai_route(index:int,target:int,limit:int,retreat:bool=false)->Array:
 	var a=model.at(index);var b=model.at(target);var u=model.units[index]
 	var best=-99999.0;var chosen:Array=[]
 	var routes=model.paths(index,limit)
+	var threats=enemy_targets(index)
+	var target_cover=model.cover(a,b)
 	for c in routes:
 		var path:Array=routes[c]
-		if path.is_empty() or model.fire.has(c):continue
+		if path.is_empty() or path.any(func(f):return model.fire.has(f)):continue
 		var distance=model.dist(c,b)
 		var clear=model.obstruction(c,b,true).is_empty()
 		var protection=model.cover(b,c)
@@ -532,6 +606,10 @@ func ai_route(index:int,target:int,limit:int,retreat:bool=false)->Array:
 		var score=-absf(distance-desired)*2.7+protection*.09+float(clear)*4+float(c.z>0)*1.5-path.size()*.23
 		if retreat:score=distance*2+protection*.12+float(not clear)*3-path.size()*.15
 		if u.weapon<2 and not retreat:score=-distance*5+protection*.025-path.size()*.3
+		if c.z>0 and u.kind in [4,7]:score+=3
+		if clear and target_cover>0 and model.cover(c,b)==0:score+=4 if u.kind in [8,4] else 2
+		for j in threats:
+			if model.units[j].watch and model.obstruction(model.at(j),c).is_empty():score-=5
 		if score>best:best=score;chosen=path
 	return chosen
 
@@ -546,13 +624,55 @@ func enemy_special(i:int,target:int)->bool:
 			if u.hp>0 and model.dist(model.at(i),c)==1:
 				model.wound(v,3,"Giftstachel");model.units[v].poison=3;u.vulnerable=true;u.ap=0;return true
 		return false
-	if u.ready>model.round_no or u.ap<=0:return false
-	if u.kind==5 and model.dist(a,b)<=4 and model.obstruction(a,b).is_empty():
+	if u.ready>model.round_no or u.ap<=0 or u.pin:return false
+	if u.kind==8 and model.dist(a,b)>2:
+		var sprint=ai_route(i,target,u.pace)
+		if sprint.size():
+			u.ready=model.round_no+3
+			callout(i,"Sprint")
+			await walk_unit(i,sprint,true)
+			return true
+	if u.kind==9 and model.dist(a,b)<=8 and not model.units[target].designated:
+		u.ap-=1;u.ready=model.round_no+3
+		model.units[target].designated=true
+		callout(i,"Zielzuweisung · "+model.units[target].name)
+		await get_tree().create_timer(.5).timeout
+		return true
+	if u.kind==10:
+		var axis=model.xy(b)-model.xy(a)
+		var d=Vector2i(signi(axis.x),0) if abs(axis.x)>abs(axis.y) else Vector2i(0,signi(axis.y))
+		if u.ap>1:
+			var routes=model.paths(i,u.pace)
+			for k in [8,4,5,6,7]:
+				if k==i or not model.units[k].hp:continue
+				var post=model.at(k)+Vector3i(d.x,d.y,0)
+				if post==a:break
+				if routes.has(post) and not model.fire.has(post):
+					u.ap-=1
+					await walk_unit(i,routes[post],true)
+					return true
+		if model.occupant(a-Vector3i(d.x,d.y,0))>=4 or u.hp*2<=u.max_hp:
+			u.screen=d;u.ready=model.round_no+2;u.ap=0
+			callout(i,"Schutzstellung")
+			await get_tree().create_timer(.4).timeout
+			return true
+	if u.kind==5 and model.dist(a,b)>1 and a.z==b.z and model.dist(a,b)<=4 and model.obstruction(a,b).is_empty():
 		u.sting=target;u.sting_due=model.round_no+1;u.ap=0
 		model.record("Wespe · Giftstachel angekündigt");add_text(screen_pos(b)-Vector2(0,52),"STACHEL !",Color("#ffce45"));return true
 	if u.kind==6 and a.z==b.z and model.dist(a,b)>=2 and model.dist(a,b)<=5 and (a.x==b.x or a.y==b.y):
-		var path=model.path_to(i,b,true,4)
-		if not path.is_empty() and path.all(func(c):return c.x==a.x if a.x==b.x else c.y==a.y):
+		var path=[]
+		var delta=Vector3i(signi(b.x-a.x),signi(b.y-a.y),0)
+		var pos=a+delta
+		while pos!=b:
+			var p=model.prop_at(pos)
+			if model.fire.has(pos) or model.occupant(pos)>=0 or not model.passage(pos-delta,pos) or not model.terrain_exists(pos) or (p>=0 and model.props[p].kind!=3):return false
+			path.append(pos);pos+=delta
+		if not path.is_empty() and model.passage(pos-delta,b):
+			callout(i,"Sturmangriff")
+			for c in path:
+				var p=model.prop_at(c)
+				if p>=0:model.destroy_prop(p);sound("bat",-13)
+			refresh_all()
 			u.ready=model.round_no+3;u.ap=0;await walk_unit(i,path,true)
 			if u.hp>0 and model.dist(model.at(i),b)==1:model.wound(target,3,"Sturmangriff");model.push_away(i,target)
 			return true
@@ -561,10 +681,96 @@ func enemy_special(i:int,target:int)->bool:
 		u.ready=model.round_no+3;u.ap-=1;model.record("Spinne · Netzwerfer");refresh_all();await get_tree().create_timer(.28).timeout;return true
 	return false
 
+func callout(i:int,msg:String)->void:
+	if model.exposed(i):
+		model.record(msg)
+		add_text(actors[i].position-Vector2(0,90),msg,Color("#ffcb53"))
+		route_changed.emit(msg)
+		sound("reload",-16)
+
+func investigate(i:int)->void:
+	var u=model.units[i]
+	var options=model.paths(i,mini(4,u.pace))
+	var goal:Vector3i=u.last_contact
+	if goal==Battle.INVALID and stage==1:goal=Battle.EXIT if model.hacked else Battle.TERMINAL
+	if goal==Battle.INVALID and stage==2:goal=model.at(8)
+	var best=-INF;var path=[]
+	for c in options:
+		if options[c].is_empty() or options[c].any(func(f):return model.fire.has(f)):continue
+		var score=model.rng.randf()+model.edge_cover(c).size()*.3
+		if goal!=Battle.INVALID:score-=model.dist(c,goal)
+		if score>best:best=score;path=options[c]
+	if goal!=Battle.INVALID and model.dist(model.at(i),goal)<2:u.last_contact=Battle.INVALID
+	u.ap=0
+	if not path.is_empty():await walk_unit(i,path,true)
+
+func boss_jump(cell:Vector3i,slam:bool):
+	var a=actors[8];var prev=a.world_cell
+	var h=a.altitude
+	a.turn_towards(Vector2(cell.x,cell.y));a.moving=true
+	var tween=create_tween()
+	tween.tween_method(func(t:float):
+		a.world_cell=prev.lerp(Vector2(cell.x,cell.y),t)
+		a.altitude=lerpf(h,model.height(cell),t)+137*sin(t*PI)
+		a.walk_phase=t*TAU;a.update_projection();refresh_occlusion();follow_step(a),0.0,1.0,.64)
+	await tween.finished
+	model.units[8].cell=model.xy(cell);model.units[8].level=cell.z
+	a.moving=false;sound("bat",-9)
+	if slam:
+		add_effect(screen_pos(cell),screen_pos(cell),Color("#fb8359"),"blast",.45)
+		for j in 4:
+			if model.at(j) in model.area_tiles(cell):model.wound(j,3+int(model.units[8].hp<=15),"Sprung")
+	refresh_all()
+
+func boss_action():
+	var u=model.units[8]
+	u.ap-=1
+	if model.warning!=Battle.INVALID:
+		var cell=model.warning;model.warning=Battle.INVALID
+		if model.walkable(cell) and model.dist(model.at(8),cell)<=8:
+			await boss_jump(cell,true)
+			return
+	var near=[];var seen=[]
+	var a=model.at(8)
+	for j in 4:
+		if not model.units[j].hp:continue
+		var b=model.at(j)
+		if model.dist(a,b)<1.6 and a.z==b.z and not model.wall_trace(a,b,true):near.append(j)
+		if model.dist(a,b)<=11 and model.obstruction(a,b).is_empty():seen.append(j)
+	if near.is_empty() and seen.is_empty():
+		var path=model.path_to(8,model.at(model.prey()),true)
+		if path.is_empty():u.ap=0
+		else:await walk_unit(8,path.slice(0,6),true)
+		return
+	seen.sort_custom(func(x,y):return model.units[x].hp<model.units[y].hp)
+	var blade=not near.is_empty() and (u.hp<=30 or seen.is_empty() or model.pattern%2==1)
+	var cross=not blade and model.pattern%2==0
+	model.pattern+=1
+	var targets=near if blade else seen.slice(0,2 if cross else 1)
+	var msg="Klingensturm" if blade else "Kreuzfeuer" if cross else "Revolver"
+	callout(8,msg)
+	var actor=actors[8];var first=model.at(targets[0])
+	actor.turn_towards(Vector2(first.x,first.y),model.height(first))
+	actor.action="slash" if blade else "attack";actor.action_progress=0
+	create_tween().tween_property(actor,"action_progress",1.0,.79)
+	await get_tree().create_timer(.32).timeout
+	sound("blade" if blade else "mp" if cross else "pistol",-8)
+	for j in targets:
+		var b=model.at(j)
+		if actor.visible:add_effect(actor.position-Vector2(0,55),screen_pos(b)-Vector2(0,32),Color("#dbff72"),"slash" if blade else "shot",.24)
+		if blade or model.rng.randi_range(1,100)<=88+model.command_bonus(8,j)-model.cover(a,b)-model.perk(j,"avoid")-30*int(u.pin>0):
+			var loss=model.wound(j,(3 if cross else 4)+int(u.hp<=15),msg)
+			actors[j].flash=1.0
+			add_text(screen_pos(b)-Vector2(0,80),"−"+str(loss),Color("#ff9966"))
+	await get_tree().create_timer(.48).timeout
+	actor.action="";refresh_all()
+
 func end_turn()->void:
 	if working or model.phase!="player":return
 	turn_ticket+=1;cancel_aim();set_busy(true);model.begin_enemy();refresh_all();route_changed.emit("Syndikat am Zug")
-	for i in range(4,model.units.size()):
+	var order=range(4,model.units.size())
+	order.sort_custom(func(x,y):return model.units[x].kind==9 and model.units[y].kind!=9)
+	for i in order:
 		var u=model.units[i]
 		if not model.outcome().is_empty():break
 		if u.hp<=0:continue
@@ -578,20 +784,43 @@ func end_turn()->void:
 		var loops=0
 		while u.ap>0 and u.hp>0 and loops<3 and model.outcome().is_empty():
 			loops+=1
-			var enemies=enemy_targets(i);var target=closest_agent(i)
-			if target<0:break
-			if not enemies.is_empty():target=enemies[0];u.last_contact=model.at(target)
+			if u.kind==11:
+				await boss_action()
+				continue
+			var enemies=enemy_targets(i)
+			if enemies.is_empty():
+				if u.sting>=0 and u.sting_due<=model.round_no:u.sting=-1;u.ready=model.round_no+3
+				await investigate(i)
+				continue
+			enemies.sort_custom(func(x,y):return target_score(i,x)<target_score(i,y))
+			var target=enemies[0];u.last_contact=model.at(target)
+			for other in order:
+				if not model.units[other].waiting and model.dist(model.at(other),model.at(i))<=8:model.units[other].last_contact=u.last_contact
 			if await enemy_special(i,target):continue
 			if u.weapon>=2 and u.ammo<=0:model.reload(i);continue
 			var best={}
 			for j in enemies:
 				var p=model.attack_plan(i,j)
 				if not p.has("error"):
-					p.score=p.damage*p.hits*p.chance/100.0
+					p.score=p.damage*p.hits*p.chance/100.0-target_score(i,j)*.3
 					if best.is_empty() or p.score>best.score:best=p
+			if u.weapon>=2 and u.ammo:
+				for prop in model.props:
+					if prop.destroyed or not (prop.kind==4 or (prop.kind in [6,7,8,9,10] and prop.damaged)):continue
+					var c=Vector3i(prop.cell.x,prop.cell.y,0)
+					if not model.sees(i,c):continue
+					var tiles=model.area_tiles(c)
+					var score=0
+					for j in enemies:
+						if model.at(j) in tiles:score+=6
+					for k in order:
+						if model.units[k].hp>0 and model.at(k) in tiles:score-=12
+					if score>best.get("score",0):
+						var shot=model.attack_plan(i,-1,prop.visual_id)
+						if not shot.has("error"):shot.score=score;best=shot
 			if not best.is_empty():
 				await execute_attack(i,best)
-				if u.kind==4 and u.ready<=model.round_no and u.hp>0:
+				if u.kind==4 and u.ready<=model.round_no and u.hp>0 and not u.pin:
 					var path=ai_route(i,target,3,true);u.ready=model.round_no+2
 					if not path.is_empty():await walk_unit(i,path,true)
 			else:
@@ -605,7 +834,7 @@ func end_turn()->void:
 		for i in 4:
 			if model.units[i].hp>0 and model.units[i].ap>0:selected_index=i;break
 		focus_selected()
-	finish_action();unit_selected.emit(selected_index)
+	await finish_action();unit_selected.emit(selected_index)
 	if model.phase=="player":route_changed.emit("Runde %d · Agenten am Zug"%model.round_no)
 
 func toggle_mode(next:String)->void:
@@ -625,7 +854,7 @@ func reload_action()->void:
 	sound("reload",-16)
 	var a=actors[selected_index];a.action="reload";a.action_progress=0;a.pose_back=false
 	var tween=create_tween();tween.tween_property(a,"action_progress",1.0,.85);await tween.finished;a.action=""
-	finish_action()
+	await finish_action()
 
 func watch_action()->void:
 	if working or model.phase!="player":return
@@ -651,7 +880,19 @@ func toggle_fog()->void:
 	model.fog_enabled=not model.fog_enabled;refresh_all()
 
 func show_goal()->void:
-	fit_map();route_changed.emit("Nachtschicht · Alle sechs Wachen ausschalten.")
+	if stage==1:
+		camera.position=screen_pos(Battle.EXIT if model.hacked else Battle.TERMINAL);clamp_camera()
+	elif stage==2 and model.exposed(8):focus_actor(8)
+	else:fit_map()
+	route_changed.emit(Battle.Roster.GOALS[stage])
+
+func interact_action()->void:
+	if working or model.phase!="player":return
+	var c=model.interactable(selected_index)
+	if c==Battle.INVALID:return
+	cancel_aim()
+	var msg=model.interact(selected_index);model.record(msg)
+	sound("reload");await finish_action();route_changed.emit(msg)
 
 func _unhandled_input(event:InputEvent)->void:
 	if event is InputEventMouseButton:
@@ -694,7 +935,7 @@ func _unhandled_input(event:InputEvent)->void:
 			KEY_B:breach_action()
 			KEY_J:revive_action()
 			KEY_Z:show_goal()
-			KEY_X:route_changed.emit("Kein interaktives Missionsziel am Terminal")
+			KEY_X:interact_action()
 			KEY_I:
 				var p=pick(get_global_mouse_position())
 				var i=p.get("target",-1)

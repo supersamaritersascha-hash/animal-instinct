@@ -1,44 +1,61 @@
-# Animal Instinct – Tactical Port 04
+# Animal Instinct – Tactical Port 09
 
-Native Godot 4.8 (GDScript, Compatibility). Paralleler Branch `godot-port`; die HTML-Version 0.8.1 bleibt im Hauptbranch. Der Windows-Export benötigt keine Godot-Installation.
+Native Godot-Fassung der Operation Green Venom auf dem Branch `godot-port`. Die HTML-Version 0.8.1 bleibt die Referenz. Die Windows-Ausgabe läuft nach dem Entpacken direkt über `Animal_Instinct.exe`.
 
-## G4 · Sichtbarkeit im Hafen
+## Spielen
 
-Die Kamera projiziert Baukörper für jede Vierteldrehung neu. Container und Gebäude verdecken nur den überlappenden Teil einer Figur. Dort bleibt eine schwach eingefärbte Silhouette sichtbar. Kleinere Gegenstände hinter Baukörpern werden an der Kante abgeschnitten. Mit H wechselst du ins Erdgeschoss. Figuren auf der anderen Ebene bleiben als Silhouette sichtbar und sind dort nicht anklickbar. Ein Agent im Gebäude hält die Innenansicht auch bei einem Wechsel zu einem anderen Agenten offen. Eine aktive Figur auf einem Gebäudedach hat Vorrang.
+Wähle die Kampagne oder einen der drei Einsätze. Fixiere bei Bedarf einzelne Agenten vor dem nächsten Wurf. Jeder Agent lernt einen von drei angebotenen Perks. Nach jedem der ersten beiden Einsätze wird das Team geheilt und steigt zweimal auf. Beim Einstieg in einen späteren Einsatz werden fehlende Stufen nach der ersten Wahl zufällig ergänzt.
 
-Für den Vergleich mit der Browserfassung im Stammverzeichnis `node godot/tests/compare_depth.cjs` ausführen. Der Test vergleicht die Projektion und die ausgewählten Masken an 1.732 Positionen in vier Ansichten. `godot --headless --path godot --script res://tests/depth.gd` prüft zusätzlich Flächen, Ansichtswechsel und Zielauswahl. Diese Tests erfassen keine Unterschiede in der endgültigen Bildausgabe.
+1. **Nachtschicht** – sechs Wachen ausschalten.
+2. **Neon Alley** – im RELAY-Büro mit X die Daten kopieren und mit einem Agenten die Fluchtzone erreichen.
+3. **The Greenhouse** – Mantis besiegen. Die Käferwachen sind bereits alarmiert. Vor dem Zugende die rote Sprungzone verlassen.
 
-## Spielbarer Stand
+Der Kartencode bei der Rekrutierung steuert die Aufstellung, Gegnerwaffen und Geländevarianten. Der Probelauf gibt jedem Agenten drei AP pro Runde und drei zusätzliche Schildpunkte zum Start. Standard ist voreingestellt.
 
-Terminal Ost / Nachtschicht: vier Agenten, sechs Gegner, echte Bewegungs- und Kampf-AP, diagonale Bewegung, Höhenebenen/Leitern, Innenräume, Sicht/Nebel, Deckung, Waffen, Nachladen, Feuerreaktionen, Granaten, Status, Spezialausrüstung, Gegnerphase und Sieg/Niederlage. Die Gegnerlogik bildet Flug, Giftstachel, Chitinpanzer/Ansturm und Netzwerfer ab. Originalgrafik und Waffenposen, mit gebackenen Original-Animationsbildern für Laufen, Zielen, Angriffe, Nachladen und Klettern. Die native Welt zeichnet alle Elemente einzeln; keine Browser-Laufzeit. Die vorhandenen Audio-Dateien stammen aus dem Originalprojekt.
+Die Kampagne speichert unter `user://green-venom.save` den Stand am Missionsbeginn sowie die Entscheidungen im Van. Ein bestätigtes neues Team ersetzt den bisherigen Kontrollpunkt. Einzelne Gefechtszüge werden nicht gespeichert.
 
-**Noch nicht vollständig auf Stand 0.8.1:** die weiteren Karten und Kampagne (inkl. Mantis und Käferwachen), freie Rekrutierung und Wahl von Bewaffnung/Ausrüstung, Perk-Entwicklung, Speicherstände sowie alle genauen Sonderregeln, Varianten und KI-Details. Diese Fassung ist ein spielbarer nativer Zwischenstand, kein vollständiger Ersatz der HTML-Version. Ein visueller Windows-Spieltest steht aus.
+## Steuerung
 
-## Steuerung (an 0.8.1 orientiert)
+| Eingabe | Wirkung |
+| --- | --- |
+| Linksklick | Agent auswählen, laufen oder Ziel markieren |
+| Erneuter Klick oder Leertaste | Markierte Aktion bestätigen |
+| Leertaste ohne Markierung | Erreichbares Ziel erfassen |
+| Links ziehen, Mausrad, A/D, C | Verschieben, zoomen, drehen, Übersicht |
+| H, G, V | Ebene, Raster, Sicht |
+| 1–4, W, Rechtsklick oder I | Auswahl, Team, Gegnerprofil |
+| F, S, Q | Splittergranate, Rauchgranate, Sekundärausrüstung |
+| N, O, U | Nachladen, Feuerschutz, Unterdrücken |
+| B, J, X, Z | Tür aufbrechen, wiederbeleben, interagieren, Missionsziel |
+| Esc, E, M, R | Auswahl abbrechen, Zug beenden, Musik, Einsatz sofort neu starten |
 
-- Linksklick: auswählen, laufen; Gegner/Ziel erfassen und durch zweiten Klick oder Leertaste bestätigen. Linkstaste ziehen: Kamera verschieben.
-- Rechtsklick oder I: Gegnerprofil. A/D: Ansicht drehen, C: Übersicht, Mausrad: Zoom, H: Ebene.
-- 1–4: Agenten, W: Team, G: Raster, V: Sicht, M: Musik.
-- F/S: Splitter-/Rauchgranate, Q: Ausrüstung, N: Nachladen, O: Feuerschutz, U: Unterdrücken, B: Tür aufbrechen, J: Hilfe.
-- E: Zug beenden, Z: Ziel, R: neu starten, Esc: abbrechen.
+## Quellprojekt und Export
 
-Beim normalen Laufen und Stehen wird die Frontpose entsprechend der horizontalen Bildschirmrichtung gespiegelt. Beim Zielen und Angriffen in die Tiefe wird die Rückansicht benutzt. Klettern verwendet die Rückseitenanimation.
-
-## Struktur, Ausprobieren und Tests
-
-- `scripts/battle_model.gd`: native Spielregeln und Zustand; `grid_model.gd`: ursprüngliche Karten- und Visualtestbasis.
-- `scripts/board.gd`: Eingabe, Kamera, Angriffsablauf und Gegnerzüge.
-- `scripts/actor.gd`, `prop.gd`, `battle_overlay.gd`, `hud.gd`: Darstellung und UI.
-- `tools/bake_visuals.cjs`: reproduziert die Originalgrafiken aus der HTML-Renderlogik beim Build, nicht zur Laufzeit. `--gameplay-only` erzeugt die neuen Angriffs-/Innenraum-Atlanten.
-- Quellprojekt: `godot/project.godot` in Godot 4.8 Standard öffnen, F5.
-- Export: Windows-EXE direkt starten. Web benötigt WebGL2 und HTTP-Server.
+Aus dem Stammverzeichnis des vollständigen Branches ausführen. Godot 4.8 Standard, Node.js und für den Export die passenden Godot-Exportvorlagen verwenden. Vor dem ersten Öffnen die zusätzlichen Kampagnendaten aus den Grafiken und dem Renderer des Browserprojekts erzeugen. Das Skript verarbeitet die Karten und dann die 16 Figuren getrennt, um den Speicherbedarf zu begrenzen. Die generierten Daten in `godot/assets/campaign/` sind im Windows-Paket enthalten. Für das Spielen ist kein JavaScript nötig.
 
 ```sh
+npm install --no-save @napi-rs/canvas@0.1.100
+node godot/tools/bake_visuals.cjs --campaign
 godot --headless --path godot --editor --import --quit
-godot --headless --path godot --script res://tests/smoke.gd
-godot --headless --path godot --script res://tests/battle_smoke.gd
-mkdir -p godot/build/web godot/build/windows
-godot --headless --path godot --export-release Web build/web/index.html
+godot --path godot
+mkdir -p godot/build/windows
 godot --headless --path godot --export-release "Windows Desktop" build/windows/Animal_Instinct.exe
 ```
-Die Tests prüfen Projektion, originale Grafikregionen, echte Aktionen, AP-Verbräuche, Zielmarkierung, Nachladen, Feuerschutz, Granate, Gegnerphase und Reset. Für Exporte sind passende Godot-Exportvorlagen nötig.
+
+Alternativ nach dem Erzeugen der Grafiken `godot/project.godot` öffnen und F5 drücken.
+
+## Prüfungen
+
+```sh
+node godot/tests/compare_depth.cjs
+node godot/tests/compare_variants.cjs
+for test in smoke depth atlas battle_smoke districts operation run_campaign; do
+  godot --headless --path godot --script "res://tests/$test.gd" || exit 1
+done
+```
+
+Die Vergleichstests prüfen Projektion und Verdeckungsmasken an 1.732 Positionen sowie 120 Varianten der drei Karten gegen die Browserfassung. Der Atlas-Test prüft Bildgrenzen und dekodiert die Seiten. Der Operationstest setzt gezielt Sieg- und Niederlagebedingungen. Der separate Kampagnentest spielt alle drei Karten über reguläre Aktionen mit einem festgelegten Team im Probelauf. Er kennt die Gegnerpositionen zur Navigation und verwendet feste Zufallswerte. Er misst keine Spielbalance.
+
+## Abgrenzung
+
+Die Windows-Ausgabe wurde über das eingebettete Spielpaket in Godot ohne Bildausgabe geprüft. Ein visueller Abgleich unter Windows, Ton, alle Kombinationen der Perks und das exakte Verhalten der KI sind noch offen. Posen werden aus diskreten Animationsbildern zusammengesetzt. Die Fassung konzentriert sich auf die Kampagne. Browser-Spielstände, Labor und freie Trainingsmodi sind nicht übernommen.

@@ -8,9 +8,17 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+// Isolate native canvas allocations so even the map process exits before the rigs start.
+if(process.argv.includes("--campaign")&&!process.env.ANIMAL_RIG&&!process.env.ANIMAL_MAPS){
+ const bake=(env)=>require("node:child_process").execFileSync(process.execPath,[__filename,"--campaign",...(env.ANIMAL_RIG?["--actors-only"]:[])],{stdio:"inherit",env:{...process.env,...env}});
+ if(!process.argv.includes("--actors-only"))bake({ANIMAL_MAPS:"1"});
+ for(let k=0;k<16;k++)bake({ANIMAL_RIG:String(k)});
+ process.exit(0);
+}
 const {createCanvas, Image, loadImage, GlobalFonts} = require("@napi-rs/canvas");
 const root = path.resolve(__dirname,"../..");
-const out = path.join(root,"godot/assets/visual");
+const supplement=process.argv.includes("--campaign");
+const out = path.join(root,supplement?"godot/assets/campaign":"godot/assets/visual");
 const temp = path.join(root,"godot/build/visual_raw");
 fs.mkdirSync(out,{recursive:true});
 fs.mkdirSync(temp,{recursive:true});
@@ -22,7 +30,7 @@ const target = createCanvas(320,300);
 const document = { getElementById: () => target, createElement: () => createCanvas(1,1) };
 const pier = JSON.parse(read("maps/terminal.json"));
 const parts = [
-  "state","movement","combat/equipment","combat/rules","render/draw",
+  "state","mantis","movement","combat/equipment","combat/rules","render/draw",
   "render/equipment","render/pier","render/architecture","render/pose",
   "render/beetles","render/actors","render/tactics"
 ];
@@ -49,10 +57,18 @@ async function loadSourceArt(){
     f.getContext("2d").drawImage(images[2],i*240,row*240,240,240,0,0,180,180);
     (row?insectBacks:insectFaces).push(f);
   }
+  for(let row=0;row<2;row++){
+    const f=canvas(180,180);f.getContext("2d").drawImage(images[3],720,row*240,240,240,0,0,180,180);
+    if(row)mantisBack=f;else mantisFront=f;
+  }
   for(let i=0;i<3;i++)for(let row=0;row<2;row++){
     const f=canvas(180,180);f.getContext("2d").drawImage(images[3],i*240,row*240,240,240,0,0,180,180);
     (row?insectBacks:insectFaces).push(f);
   }
+}
+function stage(data,n){
+ for(const k of Object.keys(pier)) delete pier[k];
+ Object.assign(pier,data);run={stage:n};rebuildRoofs();
 }
 function bakeGround(turnIndex){
  viewTurn=turnIndex; seed=59;groundView=false;people=[];
@@ -95,32 +111,42 @@ function bakeProp(index,turnIndex,interior=false){
  const width=padX*2,height=padY*2;
  const layer=canvas(width,height);
  c=layer.getContext("2d");c.translate(padX-a,padY-b);
- if(o.kind)drawBuilding(o);else prop(o);
+ if(o.kind)drawBuilding(o);else if(pier.theme==="garden"&&o.t<=2)gardenWalk(o);else prop(o);
  if(o.kind||o.t<=2){drawLadders(o);roofDecorFor(o);}
  c=ctx;
  return {layer,anchorX:padX,anchorY:padY};
 }
-function bakeActor(kind,back,isWalk,frame,action=""){
+function bakeActor(kind,back,isWalk,frame,action="",weaponOverride,angle){
  c=ctx;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,target.width,target.height);
  // Render at 2x, using exactly the original composed hands, legs, armour and weapon.
  ctx.setTransform(2,0,0,2,160,230);
- const weapon=[0,1,2,3,3,1,2,3][kind];
- const u={x:0,y:0,i:kind,kind,w:weapon,kit:0,dir:1,hp:10,duck:0,lean:0,raise:0,hurt:0,down:0,renderRear:back};
+ const weapon=weaponOverride??[0,1,2,3,3,1,2,3][kind];
+ const u={x:0,y:0,i:kind>=12?0:kind,kind:kind>=12?kind-8:kind,w:weapon,kit:0,dir:1,hp:10,duck:0,lean:0,raise:0,hurt:0,down:0,renderRear:back};
  people=[u];selected=0;marked=null;mode=null;aimTile=null;time=frame/4*Math.PI;
  // Override only the position and altitude, not the pose/rig.
  // World cell (9.5,9.5) projects to zero, and non-integer cells are at floor height.
- u.x=9.5;u.y=9.5;
+ u.x=u.y=(size-1)/2;
  viewTurn=0;
  motion=isWalk?{u,p:[{x:10,y:10}],walk:frame/12*2*Math.PI,t:0}:null;
  if(action==="climb")motion={u,p:[{x:10,y:10}],walk:frame/12*2*Math.PI,t:0,climb:true};
- if(action==="attack"||action==="aim")motion={u,p:[],target:{x:10,y:10},t:action==="aim"?.20:frame/12*.80,angle:back?-.52:.16,primed:action==="aim"};
+ if(action==="attack"||action==="aim")motion={u,p:[],target:{x:10,y:10},t:action==="aim"?.20:frame/12*.80,angle:angle??(back?-.52:.16),primed:action==="aim"};
  if(action==="reload")motion={u,p:[],t:frame/10*.85,reload:true};
 
- sprite(u);
+ if(action==="duck")u.duck=1;
+ if(action==="left")u.lean=-1;
+ if(action==="right")u.lean=1;
+ if(action==="pistol"){
+  u.kit=1;motion={u,p:[],kit:1,t:frame/12*.88,v:{x:u.x+(back?-1:3),y:u.y-2,duck:0}};
+ }
+ if(kind===11){
+    u.facing=back?[0,-1]:[1,0];
+    if(action==="attack"||action==="slash")motion={u,p:[],special:action==="slash"?"Klingensturm":"Kreuzfeuer",tiles:[{x:u.x+(back?-1:3),y:u.y-2},{x:u.x+(back?-1:3),y:u.y-2}],t:frame/12*.8};
+    drawMantis(u);
+ }else sprite(u);
  motion=null;people=[];
  return target;
 }
-return {loadSourceArt,bakeGround,bakeProp,bakeActor};
+return {stage,loadSourceArt,bakeGround,bakeProp,bakeActor};
 `;
 const api=new Function("document","Image","pier","loadImage","nodePath","root","target",code)(document,Image,pier,loadImage,path,root,target);
 function crop(canvas,ax,ay){
@@ -153,7 +179,8 @@ function pack(entries, prefix, maxWidth=1536,maxHeight=1536){
   if(usedX===0)return;
   const trimmed=createCanvas(usedX+2,usedY+2);
   trimmed.getContext("2d").drawImage(sheet,0,0);
-  fs.writeFileSync(path.join(temp,prefix+"_"+page+".png"),trimmed.toBuffer("image/png"));
+  if(supplement)fs.writeFileSync(path.join(out,prefix+"_"+page+".webp.bin"),trimmed.toBuffer("image/webp",100));
+  else fs.writeFileSync(path.join(temp,prefix+"_"+page+".png"),trimmed.toBuffer("image/png"));
   page++;sheet=createCanvas(maxWidth,maxHeight);x=2;y=2;row=0;usedX=0;usedY=0;
  }
  for(const item of sorted){
@@ -171,6 +198,67 @@ function pack(entries, prefix, maxWidth=1536,maxHeight=1536){
 }
 (async()=>{
  await api.loadSourceArt();
+ if(supplement){
+  const rules=new Function(read("src/perks.js")+";return Array.from({length:182},(_,id)=>skill(id));")();
+  const messages=new Function(read("src/comms.js").split("function incomingCall")[0]+";return dispatches")();
+  const write=(name,obj)=>fs.writeFileSync(path.join(out,name+".json"),JSON.stringify(obj));
+  const profiles=new Function(read("src/combat/syndicate.js").split("const insectAI")[0]+";return doctrines")();
+  write("rules",{rules,messages,profiles});
+  fs.copyFileSync(path.join(root,"assets/characters/pibbles.webp"),path.join(out,"pibbles.webp.bin"));
+  if(!process.argv.includes("--actors-only"))for(const [n,map] of [[1,"neon"],[2,"glass"]]){
+   const data=JSON.parse(read("maps/"+map+".json"));
+   api.stage(data,n);
+   const count=data.cargo.length+data.lights.length+data.buildings.length;
+   const manifest={ground:[],props:[],interiors:[],data};
+   for(let dir=0;dir<4;dir++){
+    const g=api.bakeGround(dir),file=map+"_floor_"+dir+".webp";
+    fs.writeFileSync(path.join(out,file+".bin"),g.toBuffer("image/webp",97));
+    manifest.ground.push({file,dx:-g.width/2,dy:10-g.height/2,w:g.width,h:g.height});
+    for(const inside of [false,true]){
+     const row=[];
+     for(let i=0;i<count;i++){
+      const p=api.bakeProp(i,dir,inside);
+      row.push(p?crop(p.layer,p.anchorX,p.anchorY):null);
+     }
+     (inside?manifest.interiors:manifest.props).push(row);
+    }
+   }
+   pack(manifest.props.flat().concat(manifest.interiors.flat()),map,2048,2048);
+   write(map,manifest);console.log("Prepared",map);
+  }
+  api.stage(JSON.parse(read("maps/terminal.json")),0);
+  api.bakeGround(0);
+  const arms=[[0,1,2,3,4,5,6,7,8,9],[0,1,2,3,4,5,6,7,8,9],[0,1,2,3,4,5,6,7,8,9],[0,1,2,3,4,5,6,7,8,9],[3,6,8],[1,6],[2,5,0],[3,8,4],[6,2,3],[3,5,4],[2,3,5],[6]];
+  arms.push(...arms.slice(0,4));
+  if(process.env.ANIMAL_MAPS)return;
+  for(const k of [Number(process.env.ANIMAL_RIG)]){
+   const rows={};
+   for(const w of arms[k]){
+    const all=[],rig=[];
+    for(const back of [0,1]){
+     const row={};
+     const counts={idle:3,walk:10,aim:1,attack:12,climb:10,reload:8,duck:2,left:2,right:2};
+     if(k<4||k>=12)counts.pistol=12;
+     if(k===11)counts.slash=12;
+     if(w>=2&&k!==11){counts.steep=12;counts.high=12;}
+     for(const [a,count] of Object.entries(counts)){
+      if((!back&&a==="climb")||(back&&["duck","left","right"].includes(a))||(w<2&&a==="reload")||(a==="steep"&&back)||(a==="high"&&!back))continue;
+      row[a]=[];
+      for(let j=0;j<count;j++){
+       const angle=a==="high"?-1.30:a==="steep"?1.25:undefined;
+       const sample=api.bakeActor(k,!!back,a==="walk",j*(a==="walk"||a==="climb"?12/count:a==="reload"?10/count:1),angle===undefined?a:"attack",w,angle);
+       const f=crop(sample,160,230);if(!f)throw Error([k,w,a,j].join("/"));
+       all.push(f);row[a].push(f);
+      }
+     }
+     rig.push(row);
+    }
+    pack(all,"rig_"+k+"_"+w,2048,2048);rows[w]=rig;
+   }
+   write("rig_"+k,rows);console.log("Prepared rig",k);
+  }
+  return;
+ }
  const extraOnly=process.argv.includes("--gameplay-only");
  let manifest=extraOnly?JSON.parse(fs.readFileSync(path.join(out,"manifest.json"),"utf8")):{source:"HTML 0.8.1",ground:[],props:[],actors:[],actorScale:2};
  const allProps=[],inside=[];

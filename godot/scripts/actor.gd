@@ -11,6 +11,11 @@ const WEAPONS = ["Schläger","Katana","Schrotflinte","Sturmgewehr","Sturmgewehr"
 const MAX_HP = [13,10,15,11,7,8,12,10]
 const SCALE = 2.0
 var other_floor=false
+var rig:Array
+var cover_pose=""
+var aim_angle=0.0
+var peek_offset=Vector2.ZERO
+var flash=0.0
 var world_cell: Vector2
 var altitude=0.0
 var action=""
@@ -43,10 +48,11 @@ func configure(data: Dictionary, size: int) -> void:
 	ally = data.ally
 	unit_name = data.name
 	map_size = size
-	var base = "mammal_%d" % kind if ally else "insect_%d" % (kind-4)
+	var base = "mammal_%d" % kind if ally else ("insect_%d" % (kind-4) if kind<8 else "beetle_%d" % (kind-8))
 	front = load("res://assets/actors/%s_front.png" % base)
 	rear = load("res://assets/actors/%s_rear.png" % base)
-	weapon_name = WEAPONS[kind]
+	rig=Art.rig(kind,ally,data.weapon)
+	weapon_name = preload("res://scripts/battle_model.gd").WEAPONS[data.weapon]
 	accent = Color("#51ffeb") if ally else Color("#ff5164")
 	if not ally:
 		facing_world = Vector2.LEFT
@@ -54,8 +60,8 @@ func configure(data: Dictionary, size: int) -> void:
 
 func update_projection() -> void:
 	var base=Iso.project(world_cell,map_size,view_turn)
-	position=base-Vector2(0,altitude)
-	z_index=clampi(roundi(base.y+altitude)+1600,1050,2399)
+	position=base-Vector2(0,altitude)+peek_offset
+	z_index=clampi(roundi(base.y+altitude)+1700,1050,2499)
 	var v=view_facing()
 	if not is_zero_approx(v.x-v.y):last_dir=signf(v.x-v.y)
 	queue_redraw()
@@ -71,19 +77,45 @@ func turn_towards(target:Vector2, elevation:float=0.0) -> void:
 	if direction.length()>0.001:facing_world=direction
 	update_projection()
 	var aim=Iso.project(target,map_size,view_turn)-Vector2(0,elevation)-position
-	pose_back=atan2(aim.y,absf(aim.x))<-.18
+	aim_angle=atan2(aim.y,absf(aim.x))
+	pose_back=aim_angle<-.18
+
+func stance(edges:Array)->void:
+	cover_pose=""
+	if edges.is_empty() or kind==11:return
+	var edge=edges[0]
+	var d=Iso.direction(Vector2(edge.dir),view_turn)
+	cover_pose="duck" if edge.value==22 else "left" if (d.x-d.y)*last_dir<0 else "right"
 
 func current_frame() -> Dictionary:
-	# Original faceView mirrors the last horizontal direction; ordinary
-	# walking and standing use the front pose, even when moving 'away'.
-	if not action.is_empty():
-		var count=12 if action in ["attack","climb"] else 10 if action=="reload" else 1
-		return Art.action_frame(kind,pose_back or action=="climb",action,mini(count-1,floori(action_progress*count)))
-	var index=floori(fposmod(walk_phase,TAU)/TAU*12) if moving else floori(idle_phase*4)
-	return Art.actor_frame(kind,false,moving,index)
+	var key=action
+	var back=pose_back
+	var progress=action_progress
+	if action.is_empty():
+		key="walk" if moving else "idle" if cover_pose.is_empty() else cover_pose
+		back=kind==11 and view_facing().dot(Vector2.ONE)<0
+		progress=fposmod(walk_phase/TAU,1.0) if moving else fposmod(idle_phase,1.0)
+	elif action=="climb":back=true
+	elif action in ["aim","attack"] and data.weapon>=2 and kind!=11 and absf(aim_angle)>.95:
+		key="high" if back else "steep"
+		if action=="aim":progress=.26
+	var row=rig[1 if back else 0]
+	var poses=row.get(key,row.idle)
+	return poses[clampi(floori(progress*poses.size()),0,poses.size()-1)]
+
+func muzzle_location()->Vector2:
+	var barrel=[0,0,31,31,44,37,23,30,31,35][data.weapon]
+	var k=[1.11,1,1.14,1,.86,.92,1.06,1,.9,.98,1.07,1][kind]
+	var pitch=clampf(aim_angle,-1.30,1.25) if absf(aim_angle)>.95 else -.52 if pose_back else .16
+	var depth=absf(sin(pitch))
+	var grip=Vector2(17+depth*5,-38-depth*6) if pose_back else Vector2(10-depth*6,-35+depth)
+	var tip=grip+Vector2.from_angle(pitch)*barrel/Vector2(cos(pitch),1.91*sin(pitch)).length()
+	return position+tip*Vector2(last_dir*1.12,1.1)*k
 
 func _process(delta: float) -> void:
 	idle_phase += delta*0.50
+	flash=maxf(0,flash-delta*5)
+	self_modulate=Color.WHITE.lerp(Color("#ff8974"),flash)
 	queue_redraw()
 
 func hit_test(p: Vector2) -> bool:
@@ -128,7 +160,12 @@ func _draw() -> void:
 		ghost.a=.32
 		Depth.draw(self,Art.texture(frame.page),Art.region(frame),box,facing_sign(),masks,Color.WHITE,ghost)
 	if other_floor:return
-	# Same full-HP presentation, not yet a playable combat system.
+	if not cover_pose.is_empty() and not moving and action.is_empty():
+		var color=Color("#73e5f5") if ally else Color("#ff8b76")
+		var points=PackedVector2Array([Vector2(26,-80),Vector2(42,-80),Vector2(42,-70),Vector2(34,-63),Vector2(26,-70)])
+		draw_colored_polygon(points,color)
+		if cover_pose=="duck":draw_colored_polygon(PackedVector2Array([points[0],Vector2(34,-80),points[3],points[4]]),INK)
+		points.append(points[0]);draw_polyline(points,color,1.6)
 	var y = minf(-81.0,box.position.y-5)
 	draw_rect(Rect2(-24,y,48,6),INK)
 	draw_rect(Rect2(-22,y+1,44*float(hp)/max_hp,4),accent)
