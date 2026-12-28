@@ -1,5 +1,7 @@
 # Animal Instinct
 
+**Godot-Port:** siehe [Technikprototyp 01](godot/README.md) (separate Entwicklung auf diesem Branch; Browser-Version 0.8.1 unverändert).
+
 Isometrisches Taktikspiel im Browser. „Kampagne starten“ beginnt Operation Green Venom. Das Terminal Ost und der klassische Pier bleiben einzeln spielbar. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
 
 ## Version 0.8.1 · Gegner des Syndikats
