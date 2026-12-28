@@ -13,11 +13,15 @@ var buttons:Dictionary={}
 var status_label:Label
 var angle_label:Label
 var turn_label:Label
-var actor_text:Label
-var weapon_text:Label
-var stats:Label
-var inventory:Label
-var portrait:TextureRect
+var goal:Button
+var details={}
+var captions={}
+var counters=[]
+var icon_nodes={}
+var status_panels=[]
+var mission_label:Label
+var help_panel:PanelContainer
+var log_panel:PanelContainer
 var target_panel:PanelContainer
 var title_label:Label
 var target_detail:Label
@@ -44,34 +48,85 @@ func button(title:String,fn:Callable,width:float=80)->Button:
 func panel()->PanelContainer:
 	var p=PanelContainer.new();p.add_theme_stylebox_override("panel",style(Color(.035,.069,.12,.95)));return p
 func spacer(h:HBoxContainer)->void:
-	var g=Control.new();g.size_flags_horizontal=Control.SIZE_EXPAND_FILL;h.add_child(g)
+	var g=Control.new();g.mouse_filter=Control.MOUSE_FILTER_IGNORE;g.size_flags_horizontal=Control.SIZE_EXPAND_FILL;h.add_child(g)
 
-func action(h:HBoxContainer,key:String,title:String,fn:Callable,w:float=75)->void:
-	var b=button(title,fn,w);h.add_child(b);buttons[key]=b
+const ICONS={
+ "move":"M4 20L9 15L13 19L20 12M14 12H20V18M4 4H11V11H4Z",
+ "hit":"M12 4A8 8 0 1 0 12.01 4M12 1V7M12 17V23M1 12H7M17 12H23M12 12H12.1",
+ "kit":"M4 6H20V21H4ZM9 6V3H15V6M8 13H16M12 9V17",
+ "reload":"M4 10A8 8 0 1 1 5 17M4 4V10H10",
+ "watch":"M2 12Q12 -3 22 12Q12 27 2 12ZM8 12A4 4 0 1 0 16 12A4 4 0 1 0 8 12",
+ "frag":"M9 6V3H15L20 9M9 6H15V8A7 7 0 1 1 9 8ZM6 13H18M6 17H18M12 9V21",
+ "smoke":"M4 18H20M8 14Q1 12 6 8Q6 2 12 5Q17 2 18 8Q24 12 16 14ZM7 21H17",
+ "suppress":"M3 5L8 10L13 5M3 12L8 17L13 12M16 5H22M16 12H22M16 19H22",
+ "breach":"M5 22V2H19V22M2 12H15M10 7L15 12L10 17",
+ "revive":"M9 2H15V9H22V15H15V22H9V15H2V9H9Z",
+ "end":"M3 12H19M13 6L19 12L13 18M22 4V20",
+ "use":"M4 6H20V20H4ZM4 10H20M9 10V14H15V10",
+ "shield":"M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6Z"
+}
+func vector_icon(key:String)->Texture2D:
+	var im=Image.new()
+	var svg='<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24"><path stroke="white" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="'+ICONS[key]+'"/></svg>'
+	im.load_svg_from_string(svg)
+	return ImageTexture.create_from_image(im)
+
+func centered(value:String,sz:int,color:Color)->Label:
+	var t=label(value,sz,color)
+	t.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	t.clip_text=true
+	t.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	return t
+
+func action(h:HBoxContainer,key:String,title:String,shortcut:String,detail:String,fn:Callable)->void:
+	var b=button("",fn,0)
+	b.custom_minimum_size=Vector2(82,82)
+	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	b.tooltip_text=title+"  ["+shortcut+"]"
+	h.add_child(b);buttons[key]=b
+	var box=VBoxContainer.new()
+	box.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	b.add_child(box);box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT,Control.PRESET_MODE_MINSIZE,4)
+	box.add_theme_constant_override("separation",0)
+	box.alignment=BoxContainer.ALIGNMENT_CENTER
+	var icon=TextureRect.new();icon.texture=vector_icon(key)
+	icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size.y=30;icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	box.add_child(icon);icon_nodes[key]=icon
+	var name_label=centered(title,16,TEXT)
+	box.add_child(name_label);captions[key]=name_label
+	var note=centered(detail,13,Color("#91acc9"))
+	box.add_child(note);details[key]=note
+	var badge=centered(shortcut,13,Color("#bed5ee"))
+	b.add_child(badge);badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	badge.offset_left=-31;badge.offset_right=-4;badge.offset_top=3;badge.offset_bottom=21
 
 func _ready()->void:
 	board=get_parent().get_node("Board")
 	root=Control.new();add_child(root);root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);root.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	var header=panel();root.add_child(header);header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE);header.offset_left=14;header.offset_right=-14;header.offset_top=10;header.offset_bottom=76
-	var h=HBoxContainer.new();h.add_theme_constant_override("separation",7);header.add_child(h)
-	var brand=VBoxContainer.new();h.add_child(brand);brand.add_child(label("ANIMAL INSTINCT",28,ACCENT));brand.add_child(label("GODOT · NACHTSCHICHT",14,Color("#91aec4")))
-	spacer(h);turn_label=label("RUNDE 1 · AGENTEN",21,GOLD);h.add_child(turn_label);spacer(h)
-	angle_label=label("0°",19,ACCENT);h.add_child(angle_label)
-	h.add_child(button("A −90°",func():board.rotate_view(-1),75));h.add_child(button("D +90°",func():board.rotate_view(1),75))
-	h.add_child(button("C Übersicht",board.fit_map,94));h.add_child(button("H Ebene",board.set_level,80))
-	h.add_child(button("M Musik",board.toggle_music,76))
-	h.add_child(button("?",board.help_requested.emit,40))
-
-	var info=panel();root.add_child(info);info.position=Vector2(14,86);info.custom_minimum_size=Vector2(220,0)
-	var stack=VBoxContainer.new();info.add_child(stack)
-	var id_row=HBoxContainer.new();stack.add_child(id_row)
-	portrait=TextureRect.new();portrait.custom_minimum_size=Vector2(75,75);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;id_row.add_child(portrait)
-	var text_rows=VBoxContainer.new();id_row.add_child(text_rows)
-	actor_text=label("ROCCO",22,ACCENT);text_rows.add_child(actor_text);weapon_text=label("Schläger",18,GOLD);text_rows.add_child(weapon_text);stats=label("13 LP · 2 AP",17);text_rows.add_child(stats)
-	inventory=label("",15,Color("#a1bad0"));stack.add_child(inventory)
-	var goal=label("ZIEL · ALLE WACHEN AUSSCHALTEN",15,GOLD);stack.add_child(goal)
-	var log_panel=panel();root.add_child(log_panel);log_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT);log_panel.offset_left=-290;log_panel.offset_right=-14;log_panel.offset_top=86;log_panel.offset_bottom=167
-	log_label=label("Einsatzprotokoll",13,Color("#acc0d2"));log_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;log_label.custom_minimum_size=Vector2(252,60);log_panel.add_child(log_label)
+	var header=HBoxContainer.new();root.add_child(header)
+	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	header.offset_left=22;header.offset_right=-22;header.offset_top=12;header.offset_bottom=55
+	header.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	header.add_theme_constant_override("separation",7)
+	header.add_child(label("///",32,GOLD));header.add_child(label("ANIMAL",30));header.add_child(label("INSTINCT",30,GOLD))
+	mission_label=label("   01   /   NACHTSCHICHT",17,Color("#a1bad0"));header.add_child(mission_label)
+	spacer(header)
+	for pair in [["TEAM  W",board.team_requested.emit],["Raster  G",toggle_grid],["Musik  M",board.toggle_music],["Log",toggle_log],["?",board.help_requested.emit]]:
+		header.add_child(button(pair[0],pair[1],42))
+	var info=VBoxContainer.new();root.add_child(info);info.position=Vector2(22,67)
+	info.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	turn_label=label("",19,ACCENT);info.add_child(turn_label)
+	goal=button("Nachtschicht",board.show_goal,245);info.add_child(goal)
+	var tools=VBoxContainer.new();root.add_child(tools)
+	tools.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT);tools.offset_left=-94;tools.offset_right=-16;tools.offset_top=-190;tools.offset_bottom=165
+	for item in [["+",func():board.zoom_at(1.22,root.size*.5)],["Mitte C",board.fit_map],["Ebene H",board.set_level],["Sicht V",toggle_sight],["−",func():board.zoom_at(1/1.22,root.size*.5)],["−90° A",func():board.rotate_view(-1)],["+90° D",func():board.rotate_view(1)]]:
+		tools.add_child(button(item[0],item[1],70))
+	angle_label=centered("0°",16,GOLD);tools.add_child(angle_label)
+	log_panel=panel();root.add_child(log_panel);log_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT);log_panel.offset_left=-420;log_panel.offset_right=-112;log_panel.offset_top=72;log_panel.offset_bottom=220
+	log_label=label("",16,Color("#acc0d2"));log_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;log_label.custom_minimum_size=Vector2(268,130);log_panel.add_child(log_label)
+	log_panel.hide()
 
 	target_panel=panel();root.add_child(target_panel);target_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP);target_panel.offset_left=-180;target_panel.offset_right=180;target_panel.offset_top=89;target_panel.offset_bottom=190
 	var t=VBoxContainer.new();target_panel.add_child(t)
@@ -80,27 +135,38 @@ func _ready()->void:
 	target_chance=label("— %",28,ACCENT);trow.add_child(target_chance);spacer(trow);target_ap=label("— AP",27,GOLD);trow.add_child(target_ap)
 	target_detail=label("",15);target_detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;t.add_child(target_detail)
 	# Overlay doesn't intercept world clicks.
-	target_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	target_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE;trow.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	for n in [t,trow,title_label,target_chance,target_ap,target_detail]:n.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	target_panel.hide()
-	var bottom=panel();root.add_child(bottom);bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE);bottom.offset_left=14;bottom.offset_right=-14;bottom.offset_top=-166;bottom.offset_bottom=-12
-	var rows=VBoxContainer.new();bottom.add_child(rows)
-	var team=HBoxContainer.new();team.add_theme_constant_override("separation",6);rows.add_child(team)
+	var bottom=VBoxContainer.new();root.add_child(bottom)
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_left=22;bottom.offset_right=-22;bottom.offset_top=-202;bottom.offset_bottom=-6
+	bottom.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	bottom.add_theme_constant_override("separation",6)
+	var team=HBoxContainer.new();team.mouse_filter=Control.MOUSE_FILTER_IGNORE;team.alignment=BoxContainer.ALIGNMENT_CENTER
+	team.add_theme_constant_override("separation",8);bottom.add_child(team)
 	for i in 4:
-		var j=i;var b=button(str(i+1),func():board.select_unit(j),145);b.icon=board.actors[i].front;b.expand_icon=true;b.add_theme_constant_override("icon_max_width",42);team.add_child(b);agent_buttons.append(b)
-	spacer(team);team.add_child(button("W Team",board.team_requested.emit,84));team.add_child(button("V Sicht",func():board.sight_guide=not board.sight_guide,76));team.add_child(button("G Raster",func():board.grid=not board.grid,76));team.add_child(button("Nebel",board.toggle_fog,70))
-	var action_row=HBoxContainer.new();action_row.add_theme_constant_override("separation",5);rows.add_child(action_row)
-	action(action_row,"hit","▶ Angriff [␣]",board.confirm_action,106)
-	action(action_row,"kit","◇ Ausrüstung [Q]",func():board.toggle_mode("kit"),123)
-	action(action_row,"reload","↻ Laden [N]",board.reload_action,89)
-	action(action_row,"watch","◎ Feuerschutz [O]",board.watch_action,119)
-	action(action_row,"frag","✹ Splitter [F]",func():board.toggle_mode("frag"),99)
-	action(action_row,"smoke","☁ Rauch [S]",func():board.toggle_mode("smoke"),91)
-	action(action_row,"suppress","U Druck",func():board.toggle_mode("suppress"),80)
-	action(action_row,"breach","B Tür",board.breach_action,62)
-	action(action_row,"revive","J Hilfe",board.revive_action,62)
-	spacer(action_row);action(action_row,"end","ZUG BEENDEN [E]",board.end_turn,142)
-	status_label=label("Wähle ein freies Feld.",17,ACCENT);rows.add_child(status_label)
+		var j=i
+		var b=button("",func():board.select_unit(j),213)
+		b.custom_minimum_size.y=75
+		b.icon=board.actors[i].front;b.expand_icon=true;b.add_theme_constant_override("icon_max_width",58)
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size",15)
+		team.add_child(b);agent_buttons.append(b)
+	var row=HBoxContainer.new();row.add_theme_constant_override("separation",5);bottom.add_child(row)
+	action(row,"move","Bewegen","Esc","Feld wählen",board.cancel_aim)
+	action(row,"hit","ZIELEN","Space","Ziel wählen",board.target_or_confirm)
+	action(row,"kit","Ausrüstung","Q","",func():board.toggle_mode("kit"))
+	action(row,"reload","Nachladen","N","1 AP",board.reload_action)
+	action(row,"suppress","Unterdrücken","U","1 AP · 1 Mun.",func():board.toggle_mode("suppress"))
+	action(row,"watch","Feuerschutz","O","Zug endet",board.watch_action)
+	action(row,"frag","Splittergranate","F","",func():board.toggle_mode("frag"))
+	action(row,"smoke","Rauchgranate","S","",func():board.toggle_mode("smoke"))
+	action(row,"breach","Aufbrechen","B","1 AP",board.breach_action)
+	action(row,"revive","Helfen","J","1 AP",board.revive_action)
+	action(row,"end","Zug beenden","E","Nächste Runde",board.end_turn)
+	status_label=centered("1–4   Agent wählen       Feld   Bewegen       Rechtsklick   Gegnerprofil       A/D   Drehen       Mausrad   Zoom",15,Color("#c1d9ee"))
+	bottom.add_child(status_label)
 
 	dossier=AcceptDialog.new();dossier.title="Syndikat";dossier.min_size=Vector2i(430,220);add_child(dossier)
 	board.unit_selected.connect(show_unit);board.state_changed.connect(refresh);board.view_changed.connect(func(angle):angle_label.text="%d°"%angle)
@@ -115,38 +181,68 @@ func _ready()->void:
 func show_unit(_index:int)->void:
 	refresh()
 
+func toggle_sight():
+	board.sight_guide=not board.sight_guide
+func toggle_grid():
+	board.grid=not board.grid
+func toggle_log():
+	log_panel.visible=not log_panel.visible
+
 func refresh()->void:
-	if not is_instance_valid(stats):return
+	if not is_instance_valid(turn_label) or board.model.units.is_empty():return
 	var m=board.model;var u=m.units[board.selected_index]
-	turn_label.text="RUNDE %d · %s"%[m.round_no,"AGENTEN" if m.phase=="player" else "SYNDIKAT" if m.phase=="enemy" else "SIEG" if m.phase=="victory" else "NIEDERLAGE"]
-	portrait.texture=board.actors[board.selected_index].front;actor_text.text=str(u.name).to_upper();weapon_text.text=Battle.WEAPONS[u.weapon]
-	stats.text="%d/%d LP   ·   %d AP"%[u.hp,u.max_hp,u.ap]
-	inventory.text=("%s · %d Ladungen"%[Battle.KITS[u.kit],u.uses]) if u.kit>=0 else ""
-	if u.weapon>=2:inventory.text+="\nMagazin %d/%d"%[u.ammo,u.clip]
-	if u.barrier:inventory.text+="\nSchild %d"%u.barrier
-	if u.poison:inventory.text+=" · Gift"
-	if u.bleed:inventory.text+=" · Blutung"
-	log_label.text="EINSATZPROTOKOLL\n"+"\n".join(m.log.slice(0,3))
+	var contacts=0
+	var left=0
+	for i in range(4,m.units.size()):
+		if m.units[i].hp>0:
+			left+=1
+			if m.exposed(i):contacts+=1
+	turn_label.text="RUNDE %d    /    %s      ·      %d IN SICHT"%[m.round_no,"DEIN ZUG" if m.phase=="player" else "SYNDIKAT" if m.phase=="enemy" else "SIEG" if m.phase=="victory" else "NIEDERLAGE",contacts]
+	goal.text="01   /   Hafen sichern   ·   %d Wachen"%left
+	log_label.text="EINSATZPROTOKOLL\n"+"\n".join(m.log.slice(0,6))
 	for i in 4:
-		var v=m.units[i];var b=agent_buttons[i];b.text="%d %s\n%d LP · %d AP"%[i+1,v.name,v.hp,v.ap]
+		var v=m.units[i];var b=agent_buttons[i]
+		var ammo="    %d/%d"%[v.ammo,v.clip] if v.weapon>1 else ""
+		var flags=("   +%d"%v.barrier if v.barrier else "")+("   Gift" if v.poison else "")+("   Blutung" if v.bleed else "")
+		b.text="%d   %s%s\n%s\n%d LP     %d AP%s"%[i+1,v.name.to_upper(),flags,Battle.WEAPONS[v.weapon],v.hp,v.ap,ammo]
+		b.tooltip_text=Battle.KITS[v.kit]+" · "+str(v.uses)+" Ladungen"
 		b.disabled=board.working or v.hp<=0 or v.ap<=0
-		b.add_theme_stylebox_override("normal",style(Color("#17463f") if i==board.selected_index else BG,ACCENT if i==board.selected_index else EDGE,2 if i==board.selected_index else 1))
+		b.add_theme_stylebox_override("normal",style(Color("#353124") if i==board.selected_index else BG,GOLD if i==board.selected_index else EDGE,2 if i==board.selected_index else 1))
 	var off=board.working or m.phase!="player" or u.hp<=0 or u.ap<=0
 	for key in buttons:buttons[key].disabled=off
 	buttons.end.disabled=board.working or m.phase!="player"
 	buttons.reload.disabled=off or u.weapon<2 or u.ammo>=u.clip
 	buttons.watch.disabled=off or u.weapon<2 or u.ammo<=0 or u.weapon in [7,9]
 	buttons.suppress.disabled=off or not m.automatic(board.selected_index) or u.ammo<=0
-	buttons.frag.disabled=off or m.frag<=0;buttons.frag.text="✹ Splitter [F] %d"%m.frag
-	buttons.smoke.disabled=off or m.smoke_count<=0;buttons.smoke.text="☁ Rauch [S] %d"%m.smoke_count
+	buttons.frag.disabled=off or m.frag<=0
+	buttons.smoke.disabled=off or m.smoke_count<=0
 	buttons.kit.disabled=off or (Battle.KIT_USES[u.kit]>0 and u.uses<=0)
-	buttons.hit.disabled=off or board.marked.is_empty()
-	for k in ["frag","smoke","kit","suppress"]:
-		buttons[k].add_theme_stylebox_override("normal",style(Color("#655230") if board.mode==k else BG,GOLD if board.mode==k else EDGE))
-	if board.marked.is_empty():buttons.hit.disabled=true
+	buttons.hit.disabled=off or (not board.mode.is_empty() and board.marked.is_empty())
+	captions.hit.text="ZIELEN" if board.marked.is_empty() else "AUSFÜHREN"
+	details.hit.text="Ziel wählen" if board.marked.is_empty() else "Bestätigen"
+	captions.kit.text=Battle.KITS[u.kit]
+	details.kit.text="1 AP · "+(str(u.uses)+" übrig" if Battle.KIT_USES[u.kit]>0 else "frei")
+	details.frag.text="1 AP · %d übrig"%m.frag
+	details.smoke.text="1 AP · %d übrig"%m.smoke_count
+	details.reload.text="%d/%d · 1 AP"%[u.ammo,u.clip] if u.weapon>1 else "Nahkampf"
+	buttons.breach.visible=false;buttons.revive.visible=false
+	var a=m.at(board.selected_index)
+	for d in Battle.DIRS.slice(0,4):
+		var adj=a+Vector3i(d.x,d.y,0)
+		var door=m.wall_between(a,adj)
+		if a.z==0 and door.get("door",false) and not door.open and not door.broken:buttons.breach.visible=true
+		var who=m.occupant(adj,true)
+		if who>=0 and who<4 and not m.units[who].revived:buttons.revive.visible=true
+	for k in buttons:
+		var active=k==board.mode or (k=="hit" and not board.marked.is_empty())
+		var tint=GOLD if active or k=="hit" else Color("#ff9d88") if k=="frag" else ACCENT
+		var bg=Color("#554225") if active or k=="hit" else Color("#125153") if k=="end" else BG
+		buttons[k].add_theme_stylebox_override("normal",style(bg,tint if active or k in ["end","hit"] else EDGE))
+		icon_nodes[k].modulate=tint
+		buttons[k].modulate=Color(.49,.54,.62) if buttons[k].disabled else Color.WHITE
 
 func show_preview(q:Dictionary)->void:
-	if q.is_empty() or not q.has("chance"):
+	if board.mode in ["frag","smoke"] or q.is_empty() or not q.has("chance"):
 		target_panel.hide();refresh();return
 	target_panel.show()
 	title_label.text=q.get("title","ZIELVORSCHAU").to_upper()
@@ -170,7 +266,7 @@ func show_team()->void:
 		var u=board.model.units[i];lines.append("%s · %s / %s · %d LP, %d AP"%[u.name,Battle.WEAPONS[u.weapon],Battle.KITS[u.kit],u.hp,u.ap])
 	popup("TEAM · AUSRÜSTUNG", "\n".join(lines)+"\n\nRekrutierung und Perk-Auswahl folgen.")
 func show_help()->void:
-	popup("STEUERUNG 0.8.1","Linksklick: auswählen, laufen, Ziel erfassen und bestätigen.\nLinke Maustaste ziehen: Kamera verschieben. Rechtsklick/I: Feindprofil.\nA/D: drehen · C: Übersicht · Mausrad: Zoom · H: Ebene\n1–4: Agenten · W: Team · V: Sicht · G: Raster · M: Musik\nF/S: Granaten · Q: Ausrüstung · O: Feuerschutz · U: Unterdrücken\nN: Nachladen · B: Tür · J: Wiederbeleben · E: Zug beenden · R: Reset\nLeertaste: bestätigen · Esc: abbrechen.")
+	popup("STEUERUNG 0.8.1","Linksklick: auswählen, laufen, Ziel erfassen und bestätigen.\nLinke Maustaste ziehen: Kamera verschieben. Rechtsklick/I: Feindprofil.\nA/D: drehen · C: Übersicht · Mausrad: Zoom · H: Ebene\n1–4: Agenten · W: Team · V: Sicht · G: Raster · M: Musik\nF/S: Granaten · Q: Ausrüstung · O: Feuerschutz · U: Unterdrücken\nN: Nachladen · B: Tür · J: Wiederbeleben · E: Zug beenden · R: Reset\nLeertaste: Ziel wählen / bestätigen · Esc: abbrechen.")
 func show_result(result:String)->void:
 	if result.is_empty():return
 	popup("MISSION "+("GESCHAFFT" if result=="victory" else "GESCHEITERT"),"Alle Wachen ausgeschaltet." if result=="victory" else "Die Agenten sind ausgefallen. R startet erneut.")

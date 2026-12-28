@@ -79,7 +79,7 @@ func reset()->void:
 	if working:return
 	for node in props_root.get_children()+actors_root.get_children():
 		node.get_parent().remove_child(node);node.queue_free()
-	actors.clear();props.clear();model.load_terminal()
+	turn_ticket+=1;effects.clear();messages.clear();actors.clear();props.clear();model.load_terminal()
 	mode="";marked={};hover=Battle.INVALID;hover_target=-1;hover_prop=-1
 	turn=0;ground_view=false;selected_index=0
 	for p in model.props:
@@ -157,22 +157,50 @@ func select_unit(index:int)->void:
 	refresh_all();unit_selected.emit(index);focus_selected()
 	route_changed.emit("%s · %s"%[model.units[index].name,Battle.WEAPONS[model.units[index].weapon]])
 
+func ui_scale()->float:
+	var v=get_viewport_rect().size
+	return minf(v.x/1250.0,v.y/755.0)
+
+func clamp_camera()->void:
+	var limit=Vector2(56,24)*model.size
+	camera.position=camera.position.clamp(-limit,limit)
+	camera.offset=Vector2(0,-get_viewport_rect().size.y*.015/camera.zoom.y)
+	camera.force_update_scroll()
+
 func fit_map()->void:
 	var v=get_viewport_rect().size
-	var k=clampf(minf((v.x-48)/(model.size*112.0),(v.y-215)/(model.size*48.0+110)),.24,1.3)
-	camera.zoom=Vector2.ONE*k;camera.position=Vector2(0,-45)
+	var k=minf((v.x-40)/(model.size*112.0),maxf(.32*ui_scale(),(v.y-208)/(model.size*48.0+65)))
+	camera.zoom=Vector2.ONE*k
+	camera.position=Vector2.ZERO
+	clamp_camera()
+
+func focus_actor(index:int)->void:
+	if index<0 or index>=actors.size() or not model.exposed(index):return
+	var v=get_viewport_rect().size
+	camera.zoom=Vector2.ONE*maxf(ui_scale()*clampf(v.y/v.x,1.12,1.8),camera.zoom.x)
+	camera.position=actors[index].position
+	clamp_camera()
 
 func focus_selected()->void:
-	camera.zoom=Vector2.ONE*maxf(.95,camera.zoom.x)
-	camera.position=actors[selected_index].position-Vector2(0,45)
+	focus_actor(selected_index)
+
+func follow_step(actor)->void:
+	if not actor.visible or dragged:return
+	var v=get_viewport_rect().size
+	var p=get_canvas_transform()*actor.position
+	var margin=minf(112*camera.zoom.x,v.x*.2)
+	var safe=p.clamp(Vector2(margin,minf(v.y*.41,55+100*camera.zoom.x)),Vector2(v.x-margin,maxf(v.y*.57,v.y-156)))
+	camera.position+=(p-safe)/camera.zoom
+	clamp_camera()
 
 func rotate_view(step:int)->void:
-	if working or dragged:return
+	if working or press_active or model.phase!="player":return
 	var anchor=Iso.unproject(camera.position,model.size,turn)
 	turn=posmod(turn+step,4)
 	for p in props:p.view_turn=turn;p.update_projection()
 	for a in actors:a.view_turn=turn;a.update_projection()
 	camera.position=Iso.project(anchor,model.size,turn)
+	effects.clear();messages.clear();clamp_camera()
 	hover=Battle.INVALID;route.clear()
 	refresh_all();view_changed.emit(turn*90)
 	if not marked.is_empty():aim_at(marked)
@@ -180,10 +208,10 @@ func rotate_view(step:int)->void:
 
 func zoom_at(factor:float,point:Vector2)->void:
 	var before=get_canvas_transform().affine_inverse()*point
-	var z=clampf(camera.zoom.x*factor,.24,2.4)
-	camera.zoom=Vector2.ONE*z;camera.force_update_scroll()
+	var z=clampf(camera.zoom.x*factor,.32*ui_scale(),3.8*ui_scale())
+	camera.zoom=Vector2.ONE*z;clamp_camera()
 	var after=get_canvas_transform().affine_inverse()*point
-	camera.position+=before-after
+	camera.position+=before-after;clamp_camera()
 
 func pick(world:Vector2)->Dictionary:
 	# Character hit region matches the original rather than the weapon's entire rectangle.
@@ -254,6 +282,7 @@ func plan_for(p:Dictionary)->Dictionary:
 
 func update_preview(p:Dictionary)->void:
 	if working:return
+	if not marked.is_empty():return
 	if p.is_empty():
 		hover=Battle.INVALID;route.clear();preview_changed.emit({});queue_redraw();overlay.queue_redraw();return
 	hover=p.cell;hover_target=p.target;hover_prop=p.prop
@@ -290,12 +319,34 @@ func command(p:Dictionary)->void:
 		route_changed.emit(q.error);return
 	if q.has("chance") or not mode.is_empty():
 		if marked==p:confirm_action();return
-		aim_facing=actors[selected_index].facing_world
+		if marked.is_empty():aim_facing=actors[selected_index].facing_world
 		marked=p.duplicate(true);aim_at(p);route=q.get("path",[])
 		route_changed.emit("Ziel erfasst · erneut klicken / Leertaste")
 		queue_redraw();overlay.queue_redraw();return
 	if q.has("path"):
 		walk(q.path)
+
+func target_or_confirm()->void:
+	if working or model.phase!="player":return
+	if not marked.is_empty():
+		confirm_action()
+		return
+	if not mode.is_empty():return
+	var nearest=-1
+	var score=INF
+	var u=model.units[selected_index]
+	for i in range(4,model.units.size()):
+		if not model.exposed(i) or not show_cell(model.at(i)):continue
+		var q=model.attack_plan(selected_index,i)
+		if q.has("error"):continue
+		var distance=model.dist(model.at(selected_index),model.at(i)) if u.weapon>=2 else q.path.size()
+		if distance<score:
+			score=distance
+			nearest=i
+	if nearest>=0:
+		command({"cell":model.at(nearest),"target":nearest,"prop":-1})
+	else:
+		route_changed.emit("Magazin leer · N zum Nachladen" if u.weapon>=2 and not u.ammo else "Kein Ziel erreichbar")
 
 func confirm_action()->void:
 	if working or marked.is_empty() or model.phase!="player":return
@@ -333,7 +384,27 @@ func finish_action()->void:
 	preview_changed.emit({});refresh_all()
 	var result=model.outcome()
 	if not result.is_empty():model.phase=result;result_changed.emit(result);state_changed.emit()
-	else:route_changed.emit("Aktion abgeschlossen")
+	else:
+		route_changed.emit("Aktion abgeschlossen")
+		advance_selection()
+
+var turn_ticket=0
+func advance_selection()->void:
+	if working or model.phase!="player":return
+	var u=model.units[selected_index]
+	if u.hp>0 and u.ap>0:return
+	for i in 4:
+		if model.units[i].hp<=0 or model.units[i].ap<=0:continue
+		selected_index=i
+		if model.at(i).z>0:ground_view=false
+		refresh_all();unit_selected.emit(i)
+		follow_step(actors[i])
+		return
+	turn_ticket+=1
+	var ticket=turn_ticket
+	await get_tree().create_timer(.85).timeout
+	if ticket==turn_ticket and not working and model.phase=="player" and not model.units.any(func(v):return v.ally and v.hp>0 and v.ap>0):
+		end_turn()
 
 func walk(path:Array)->void:
 	if working or path.is_empty():return
@@ -363,7 +434,7 @@ func walk_unit(index:int,path:Array,enemy:bool)->void:
 			actor.walk_phase=(steps+t*(3 if climb else 1))*PI
 			actor.action_progress=t
 			actor.update_projection()
-			refresh_occlusion(),0.0,1.0,duration)
+			refresh_occlusion();follow_step(actor),0.0,1.0,duration)
 		await tween.finished
 		if not model.step(index,next):break
 		steps+=1
@@ -492,11 +563,12 @@ func enemy_special(i:int,target:int)->bool:
 
 func end_turn()->void:
 	if working or model.phase!="player":return
-	cancel_aim();set_busy(true);model.begin_enemy();refresh_all();route_changed.emit("Syndikat am Zug")
+	turn_ticket+=1;cancel_aim();set_busy(true);model.begin_enemy();refresh_all();route_changed.emit("Syndikat am Zug")
 	for i in range(4,model.units.size()):
 		var u=model.units[i]
 		if not model.outcome().is_empty():break
 		if u.hp<=0:continue
+		if not u.waiting:focus_actor(i)
 		if u.waiting and not u.stun:
 			var patrol_points=[[Vector2i(13,13),Vector2i(15,13),Vector2i(15,14),Vector2i(13,14)],[Vector2i(11,4),Vector2i(11,6),Vector2i(10,6),Vector2i(10,5)],[Vector2i(16,3),Vector2i(18,3),Vector2i(18,2),Vector2i(16,2)],[Vector2i(16,7),Vector2i(14,7),Vector2i(14,6),Vector2i(16,6)]]
 			var points=patrol_points[(i-6)%4];u.patrol=(u.patrol+1)%points.size()
@@ -527,7 +599,7 @@ func end_turn()->void:
 				if path.is_empty():u.ap=0;break
 				u.ap-=1;await walk_unit(i,path,true)
 			refresh_all()
-		if u.hp>0 and model.exposed(i):camera.position=actors[i].position-Vector2(0,35)
+		if u.hp>0 and model.exposed(i):clamp_camera()
 	if model.outcome().is_empty():
 		model.begin_player();selected_index=0
 		for i in 4:
@@ -556,16 +628,19 @@ func reload_action()->void:
 	finish_action()
 
 func watch_action()->void:
-	if working:return
+	if working or model.phase!="player":return
 	var e=model.watch(selected_index);cancel_aim();refresh_all();route_changed.emit(e if not e.is_empty() else "Feuerschutz aktiv")
+	if e.is_empty():advance_selection()
 
 func breach_action()->void:
 	if working:return
 	var e=model.breach(selected_index);refresh_all();route_changed.emit(e if not e.is_empty() else "Tür aufgebrochen")
+	if e.is_empty():advance_selection()
 
 func revive_action()->void:
 	if working:return
 	var e=model.revive(selected_index);refresh_all();route_changed.emit(e if not e.is_empty() else "Agent wiederbelebt")
+	if e.is_empty():advance_selection()
 
 func set_level()->void:
 	if working:return
@@ -596,10 +671,11 @@ func _unhandled_input(event:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 	if event is InputEventMouseMotion:
 		if press_active and (dragged or event.position.distance_to(drag_start)>5):
-			dragged=true;camera.position=drag_camera-(event.position-drag_start)/camera.zoom
+			dragged=true;camera.position=drag_camera-(event.position-drag_start)/camera.zoom;clamp_camera()
 		else:update_preview(pick(get_global_mouse_position()))
 	if event is InputEventKey and event.pressed and not event.echo and not event.ctrl_pressed and not event.alt_pressed:
-		match event.physical_keycode:
+		var key=event.keycode if event.keycode else event.physical_keycode
+		match key:
 			KEY_A:rotate_view(-1)
 			KEY_D:rotate_view(1)
 			KEY_C:fit_map()
@@ -625,13 +701,13 @@ func _unhandled_input(event:InputEvent)->void:
 				if i>=4:dossier_requested.emit(i)
 				elif marked.get("target",-1)>=4:dossier_requested.emit(marked.target)
 				else:route_changed.emit("Kein sichtbarer Gegner ausgewählt")
-			KEY_SPACE:confirm_action()
+			KEY_SPACE:target_or_confirm()
 			KEY_ESCAPE:cancel_aim()
 			KEY_R:reset()
-			KEY_1,KEY_2,KEY_3,KEY_4:select_unit(event.physical_keycode-KEY_1)
-			KEY_EQUAL,KEY_KP_ADD:zoom_at(1.22,get_viewport_rect().size/2)
+			KEY_1,KEY_2,KEY_3,KEY_4:select_unit(key-KEY_1)
+			KEY_PLUS,KEY_EQUAL,KEY_KP_ADD:zoom_at(1.22,get_viewport_rect().size/2)
 			KEY_MINUS,KEY_KP_SUBTRACT:zoom_at(1.0/1.22,get_viewport_rect().size/2)
-			KEY_SLASH:help_requested.emit()
+			KEY_QUESTION,KEY_SLASH:help_requested.emit()
 		get_viewport().set_input_as_handled()
 
 func refresh_occlusion()->void:
