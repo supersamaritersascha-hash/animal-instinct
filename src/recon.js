@@ -150,11 +150,16 @@ function refreshRecon() {
   if (marked && !exposed(marked)) marked = null;
 }
 function noteNoise(u, loud = false) {
-  if (!recon) return;
+  if (!recon && !team) return;
   if (u.i < 4) {
     if (loud)
       for (const e of living(false))
-        if (!e.waiting && dist(e, u) <= 11) e.trail = { ...cellOf(u), turn };
+        if (!e.waiting && dist(e, u) <= 11)
+          e.trail = {
+            x: min(size - 1, Math.floor(u.x / 3) * 3 + 1),
+            y: min(size - 1, Math.floor(u.y / 3) * 3 + 1),
+            turn,
+          };
     return;
   }
   if (exposed(u) || !living(true).some((a) => dist(a, u) <= (loud ? 14 : 8)))
@@ -170,7 +175,7 @@ function intelTurn() {
   refreshRecon();
 }
 function watchTargets(u) {
-  if (!recon) return living(true);
+  if (!recon && !insectAI(u)) return living(true);
   const targets = living(true).filter(
     (a) => sees(u, a) || (dist(u, a) <= sightRange(u) && cornerShot(u, a)),
   );

@@ -157,7 +157,7 @@ function popup(title, body) {
       .querySelector("h2")
       .insertAdjacentHTML(
         "afterend",
-        "<p><em>Feuer &amp; Konter</em> · Kritische Treffer verursachen 2 Zusatzschaden. Höhe, Markierung und Flanken verbessern die Chance. Mit Sturmgewehr, MG oder MP unterdrückst du ein sichtbares Ziel (U, 1 AP und 1 Munition). Es verliert 1 AP und 30 Prozentpunkte Präzision im Gegnerzug. Schläger und Katana kontern einmal pro Runde automatisch, wenn ein Gegner neben dich zieht.</p><p><em>Verletzungen</em> · Katana und Messer verursachen Blutung (2 Runden), Armbrust und Spinnen Gift (3 Runden). Je 1 Schaden zu Zugbeginn. Sanitätssets heilen beides. Kritische Schlägertreffer deiner Agenten und der Schocker betäuben. Stelle dich direkt neben ein rotes Kreuz und drücke J für 1 AP. Jeder Agent kann einmal pro Einsatz mit 4 LP zurückkehren und handelt ab der nächsten Runde.</p><p><em>Umgebung</em> · B bricht die Tür vor dir für 1 AP auf und betäubt einen Gegner direkt dahinter. Einfaches Hindurchgehen öffnet sie weiterhin. Explosionen zerstören Möbel, Pflanzkübel, Fenster und Türen. Fahrzeuge explodieren beim zweiten Beschuss oder Explosionstreffer. Achtung vor Kettenreaktionen.</p>",
+        "<p><em>Gegnerprofil</em> · Rechtsklick, langes Antippen oder I über einem sichtbaren Gegner zeigt Fähigkeiten, Abklingzeiten und Gegenmaßnahmen. Ein gelber Ring warnt vor dem Giftstachel. Bewege den Agenten aus der Reichweite von 4 Feldern oder unterbrich die Sicht. Feuer zerstört violette Netze.</p><p><em>Feuer &amp; Konter</em> · Kritische Treffer verursachen 2 Zusatzschaden. Höhe, Markierung und Flanken verbessern die Chance. Mit Sturmgewehr, MG oder MP unterdrückst du ein sichtbares Ziel (U, 1 AP und 1 Munition). Es verliert 1 AP und 30 Prozentpunkte Präzision im Gegnerzug. Schläger und Katana kontern einmal pro Runde automatisch, wenn ein Gegner neben dich zieht.</p><p><em>Verletzungen</em> · Katana und Messer verursachen Blutung (2 Runden), Armbrust und Spinnen Gift (3 Runden). Je 1 Schaden zu Zugbeginn. Sanitätssets heilen beides. Kritische Schlägertreffer deiner Agenten und der Schocker betäuben. Stelle dich direkt neben ein rotes Kreuz und drücke J für 1 AP. Jeder Agent kann einmal pro Einsatz mit 4 LP zurückkehren und handelt ab der nächsten Runde.</p><p><em>Umgebung</em> · B bricht die Tür vor dir für 1 AP auf und betäubt einen Gegner direkt dahinter. Einfaches Hindurchgehen öffnet sie weiterhin. Explosionen zerstören Möbel, Pflanzkübel, Fenster und Türen. Fahrzeuge explodieren beim zweiten Beschuss oder Explosionstreffer. Achtung vor Kettenreaktionen.</p>",
       );
   if (recon && title === "Pier 09 · Hafen sichern")
     dlg
@@ -430,6 +430,7 @@ function refreshActions() {
   $("end").hidden = false;
   $("end").disabled = busy() || training;
   $("mode").textContent = training ? "Gefecht" : "Training";
+  $("infoHint").hidden=!fieldCombat();
   $("sightHint").hidden = $("sight").hidden = !recon;
   $("sight").classList.toggle("on", sightGuide);
   $("turn").innerHTML = training
@@ -462,7 +463,7 @@ function cards() {
   reach =
     training || busy() || !people[selected].ap
       ? []
-      : rangeFor(people[selected], people[selected].ap * people[selected].pace);
+      : rangeFor(people[selected], people[selected].ap * movePace(people[selected]));
   refreshActions();
   let panel = $("squad");
   panel.replaceChildren();

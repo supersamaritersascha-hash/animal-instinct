@@ -6,6 +6,15 @@ function endTurn() {
   activeAI = null;
   delay = 0.75;
   tip("Syndikat am Zug", 800);
+  for (const g of living(false)) {
+    g.screen = null;
+    g.vulnerable = false;
+    g.lastOrigin = null;
+    if (g.stunned && g.sting) {
+      delete g.sting;
+      g.readyAt = turn + 3;
+    }
+  }
   if (tickEffects(false)) return;
   detectGuards(true);
   for (const v of people)
@@ -122,7 +131,10 @@ function detectGuards(clock = false, target = null) {
         ? "Beschuss"
         : v.tagged
           ? "Markierung"
-          : living(true).some((a) => dist(a, v) <= 6 && (!recon || sees(v, a)))
+          : living(true).some(
+                (a) =>
+                  dist(a, v) <= 6 && ((!recon && !insectAI(v)) || sees(v, a)),
+              )
             ? "Nähe"
             : clock && turn >= v.alarm
               ? "Funkruf"
@@ -195,9 +207,11 @@ function scatterStep() {
 }
 function startTurn() {
   turn++;
+  webs = webs.filter((w) => w.expires > turn && !burning(w));
   phase = "player";
   activeAI = null;
   for (const v of people) {
+    v.designated = false;
     v.pinned = 0;
     v.tagged = false;
     v.barrier = 0;
@@ -222,13 +236,17 @@ function startTurn() {
   intelTurn();
   prepareLeap();
   choose(living(true)[0].i);
+  const warned = living(true)
+    .filter(incomingSting)
+    .map((a) => names[a.i]);
   tip(
     "Runde " +
       turn +
       (run?.stage === 2 && people[8].warning
         ? " · Mantis springt in die rote Zone!"
-        : " · Dein Zug"),
-    2000,
+        : " · Dein Zug") +
+      (warned.length ? " · Giftstachel auf " + warned.join(", ") + "!" : ""),
+    warned.length ? 3200 : 2000,
   );
 }
 function resolve() {
@@ -286,10 +304,11 @@ function resolve() {
   }
   detectGuards(false, v);
   if (phase === "enemy") {
+    if (tryEvade(prior)) return;
     if (resume && v.hp && !v.stunned) {
       if (interrupt(resume)) return;
       if (
-        (resume.p.length || resume.target) &&
+        (resume.p.length || resume.target || resume.tech) &&
         !(resume.duty === "patrol" && v.scatter)
       ) {
         motion = resume;
@@ -365,7 +384,8 @@ function advance(dt) {
 }
 // Each enemy compares legal attacks with positions reachable for one AP.
 function enemyStep() {
-  const u = living(false).find((u) => u.ap);
+  const active = living(false).filter((a) => a.ap);
+  const u = active.find((g) => traitIs(g, 9) && !readyIn(g)) || active[0];
   if (!u) {
     const guard = living(false).find(
       (v) => v.waiting && v.walkedOn !== turn && !v.stunned,
@@ -378,6 +398,7 @@ function enemyStep() {
   activeAI = u;
   if (u.boss) return bossTurn(u);
   const targets = watchTargets(u).sort((a, b) => dist(u, a) - dist(u, b));
+  if (insectAI(u)) return decideGuard(u, targets);
   if (!targets.length) return searchLastContact(u);
   if (u.w >= 2 && !u.ammo) return reloadGun(u);
   const options = targets.map((v) => plan(u, v)).filter((q) => !q.error);

@@ -1512,3 +1512,19 @@ dialog:has(#lab){width:min(1150px,97vw);max-width:97vw;max-height:96dvh;padding:
 #career small{display:block;color:#abc4d9;font:15px hud}
 #career b{display:block;color:var(--acid);font:20px slash}
 @media(max-width:700px){#career canvas{display:none}#career table{font-size:11px;border-spacing:2px}#career th,#career td,#career small{font-size:12px;padding:3px;overflow-wrap:anywhere}#career th:first-child{width:12%}#career b{font-size:15px}.briefTop:has(+.briefLine+#career) .briefMap{display:none}}
+dialog:has(#dossier){padding:0;width:min(410px,94vw);max-height:91dvh;background:#091628;color:#f0f7ff;border:1px solid #536e88;border-top:3px solid #ff876e;border-radius:6px;box-shadow:0 12px 40px #000b}
+#dossier{font:15px/1.35 Arial;text-align:left}
+#dossier .intelHeader,#dossier .intelStats{display:flex;align-items:center;justify-content:space-between;font:16px hud;padding:8px 18px;letter-spacing:1px;color:#ffad98}
+#dossier button{width:auto;margin:0;padding:4px 8px;font-size:16px}
+#dossier .identity{display:flex;align-items:center;gap:12px;padding:4px 16px 0;background:repeating-linear-gradient(0deg,#172e4300 0 4px,#00192955 4px 5px),linear-gradient(125deg,#573346,#192c41 58%)}
+#dossier canvas{width:30%;image-rendering:pixelated}
+#dossier h2{color:white;font:clamp(23px,6vw,34px)/1 slash;margin:5px 0;text-align:left}
+#dossier .intelStats{background:#193149;color:var(--cyan);letter-spacing:0}
+#dossier section{display:block;max-height:none;overflow:visible;margin:0;padding:13px 18px;border-bottom:1px solid #3b5167;font:14px/1.35 Arial;color:#c5d7e6}
+#dossier h3{margin:3px 0;font:22px slash;color:#fff}
+#dossier small,#dossier strong,#dossier b{font:15px hud;color:var(--cyan)}
+#dossier section small:last-child{display:block;margin-top:6px;color:#9eb9cf}
+#dossier b{float:right;color:#fee272}
+#dossier footer,#dossier .intelWarning{position:static;display:block;width:auto;transform:none;padding:13px 18px;background:#102338;font:14px/1.4 Arial}
+#dossier .intelWarning{background:#58401c;color:#ffe8a6}
+#dossier footer strong{margin-right:5px;color:var(--acid)}

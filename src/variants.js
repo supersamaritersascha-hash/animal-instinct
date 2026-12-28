@@ -41,9 +41,25 @@ function variant(stage, code, custom = null) {
     else for (let j = 4; j < count; j++) kinds[j] = 4 + draw(4);
     shuffle(kinds);
   }
-  const foes = kinds.map(
-    (kind, i) => custom?.[i] || { kind, w: enemyArms[kind - 4] },
-  );
+  // Separate stream keeps the map and its props stable for an existing code.
+  const arsenal = [
+    [3, 6, 3, 8],
+    [1, 1, 6, 1],
+    [2, 5, 2, 0],
+    [3, 8, 4, 8],
+    [6, 2, 6, 3],
+    [3, 5, 3, 4],
+    [2, 3, 2, 5],
+  ];
+  const foes = kinds.map((kind, i) => {
+    const roll = Math.imul(code + stage * 397 + i * 101, 0x9e3779b1) >>> 30;
+    return (
+      custom?.[i] || {
+        kind,
+        w: code ? arsenal[kind - 4][roll] : enemyArms[kind - 4],
+      }
+    );
+  });
   const fixed = () => ({ ...base, foes });
   if (!code) return fixed();
   const n = base.size,

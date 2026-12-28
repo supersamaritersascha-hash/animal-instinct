@@ -27,6 +27,11 @@ function inflict(v, type, strength = 1) {
 }
 function statusText(v) {
   return [
+    v.designated && "Ziel",
+    incomingSting(v) && "STACHEL !",
+    v.vulnerable && "Offen",
+    v.screen && !v.stunned && "Schutz",
+    v.i < 4 && webAt(v) && "Netz",
     v.bleed && "Blutung " + v.bleed,
     v.poison && "Gift " + v.poison,
     v.pinned && "Druck −" + v.pinned + " AP",

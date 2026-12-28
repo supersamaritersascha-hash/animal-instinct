@@ -44,6 +44,7 @@ function protects(e, a, b) {
   return (x || y) && x * e.dx + y * e.dy >= max(abs(x), abs(y)) * 0.55;
 }
 function cover(a, b) {
+  if (protectedByGuard(a, b)) return 40;
   return edges(b).find((e) => protects(e, a, b))?.value || 0;
 }
 function coverName(value) {
@@ -103,7 +104,7 @@ function plan(u, b) {
   const target = b.i != null,
     gun = u.w >= 2,
     free = training;
-  if (!u.hp || (target && (!b.hp || !foe(u, b))))
+  if (!u.hp || (target && (!b.hp || (!foe(u, b) && !destructible(b)))))
     return { error: "Kein gültiges Ziel" };
   if (target && u.i < 4 && !exposed(b)) return { error: "Kein Sichtkontakt" };
   if (target && gun && !free) {
@@ -121,7 +122,7 @@ function plan(u, b) {
   if (!p || (!target && !p.length)) return { error: "Weg versperrt" };
   if (target && !gun && u.i < 4 && wallTrace(p.at(-1) || u, b, true))
     return { error: "Tür versperrt den Angriff · mit B aufbrechen" };
-  let cost = Math.ceil(p.length / u.pace) + (target ? 1 : 0);
+  let cost = Math.ceil(p.length / movePace(u)) + (target ? 1 : 0);
   if (!free && cost > u.ap)
     return { error: cost + " AP nötig · noch " + u.ap + " AP" };
   let q = { u, p, cost, peek, target: target ? b : null };
@@ -191,6 +192,10 @@ function plan(u, b) {
       : clamp(
           (u.i < 4 ? [0, 0, 96, 96, 98, 81, 90, 100, 94][u.w] : 86) +
             bonus +
+            (b.vulnerable ? 20 : 0) +
+            (b.designated ? 15 : 0) +
+            commandBonus(u) +
+            (traitIs(u, 8) && !armor && edges(b).length ? 10 : 0) +
             perk(u, "aim") -
             perk(b, "avoid") -
             (u.pinned ? 30 : 0) -
@@ -208,11 +213,15 @@ function plan(u, b) {
   if (!gun && instinct) damage++;
   if (u.i >= 4) {
     damage = [4, 2, d <= 3 ? 5 : 4, 2, 6, 1, 1, 5, 5, 5][u.w];
+    damage += huntBonus(u, b);
     if (u.kind >= 8 && (u.w === 2 || u.w === 3)) damage--;
   }
   let hits = times[u.w].length;
   let f = p.at(-1) || u,
-    push = u.w === 0 ? layerCell(b.x * 2 - f.x, b.y * 2 - f.y, b) : null;
+    push =
+      u.w === 0 && !traitIs(b, 10)
+        ? layerCell(b.x * 2 - f.x, b.y * 2 - f.y, b)
+        : null;
   if (
     push &&
     (blocked(push.x, push.y, push.deck) ||
@@ -248,6 +257,7 @@ function describe(q) {
       " · " +
       q.cost +
       " AP" +
+      (q.p.some(webAt) ? " · Spinnennetz" : "") +
       (q.p.some(burning) ? " · ACHTUNG! Feuer −2 LP pro Feld" : "")
     );
   let { u, target: v, chance, damage, hits, armor } = q;
@@ -303,6 +313,10 @@ function describe(q) {
         : " · Instinkt +10 %"
       : "") +
     (v.boss && u.w > 1 ? " · Ausweichen −15 %" : "") +
+    (v.vulnerable ? " · Ungeschützt +20 %" : "") +
+    (traitIs(v, 6) && v.chitinTurn !== turn
+      ? " · Chitin −2 beim ersten Treffer"
+      : "") +
     (q.bonus ? " · Höhe +15 %" : "") +
     (q.penalty
       ? " · " +
@@ -337,7 +351,7 @@ function rangeFor(u, limit) {
   // One bounded flood fills the range, using the same rules as a single move.
   return travel(u, null, false, limit)
     .sort((a, b) => a.x - b.x || a.y - b.y)
-    .map((f) => ({ ...f, cost: Math.ceil(f.p.length / u.pace) }));
+    .map((f) => ({ ...f, cost: Math.ceil(f.p.length / movePace(u)) }));
 }
 function command(b) {
   if (busy() || !b) return;

@@ -47,7 +47,7 @@ with sync_playwright() as pw:
             let track=s===1&&(!targets.length||u.i===0)&&!high(u)?path(u,dest,!hacked):null;
             if(!track?.length)track=targets.map(b=>path(u,b,true)).filter(p=>p?.length).sort((a,b)=>a.length-b.length)[0];
             if(!track){if(canWatch(u.w)&&u.ammo)overwatch();else endTurn()}
-            else if(u.w>=2&&u.ap===1&&canWatch(u.w)&&targets.length&&dist(u,targets[0])<10)overwatch();else perform(plan(u,track[min(track.length,u.pace)-1]));
+            else if(u.w>=2&&u.ap===1&&canWatch(u.w)&&targets.length&&dist(u,targets[0])<10)overwatch();else perform(plan(u,track[min(track.length,movePace(u))-1]));
           }
         }
       }

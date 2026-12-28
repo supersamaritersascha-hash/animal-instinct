@@ -149,12 +149,7 @@ function wallTrace(a, b, solid = false) {
           (!wall.broken && !wall.door && (!wall.glass || solid || h > 64)))
       )
         return true;
-      if (
-        h <= 90 &&
-        wall?.door &&
-        !wall.open && !wall.broken
-      )
-        return true;
+      if (h <= 90 && wall?.door && !wall.open && !wall.broken) return true;
     }
     if (r && r !== ra && r !== rb && h < 90) return true;
     if (r && ((r === ra && a.deck) || (r === rb && b.deck)) && h < 90)
@@ -164,14 +159,29 @@ function wallTrace(a, b, solid = false) {
   return false;
 }
 function travel(a, b, adj = false, limit = Infinity) {
-  if (!rooms.size) {
-    const obstacle = recon && a.i < 4 ? (x,y) => blocked(x,y,false,true) : blocked;
+  if (!rooms.size && !climber(a) && !webs.length && !insectAI(a)) {
+    const obstacle =
+      recon && a.i < 4 ? (x, y) => blocked(x, y, false, true) : blocked;
     return route(a, b, adj, obstacle, canStep, limit);
   }
   if (b && (b.x < 0 || b.y < 0 || b.x >= size || b.y >= size)) return null;
   const q = [{ ...cellOf(a), p: [] }],
     seen = new Set([cellId(a)]);
-  const taken = new Set(people.filter((v) => v.hp && (a.i>=4||exposed(v))).map(cellId));
+  const taken = new Set(
+    people
+      .filter(
+        (v) =>
+          v.hp &&
+          (a.i >= 4
+            ? v.i >= 4 ||
+              !insectAI(a) ||
+              sees(a, v) ||
+              (dist(a, v) <= sightRange(a) && cornerShot(a, v))
+            : exposed(v)),
+      )
+      .map(cellId),
+  );
+  const stopAtNet = a.i < 4 && webs.length && !webAt(a);
   const solid = new Set();
   for (const o of props)
     for (let i = o.x; i < o.x + o.w; i++)
@@ -186,10 +196,10 @@ function travel(a, b, adj = false, limit = Infinity) {
         : cellId(f) === cellId(b))
     )
       return f.p;
-    if (f.p.length >= limit) continue;
-    function add(to) {
+    if (f.p.length >= limit || (stopAtNet && webAt(f))) continue;
+    function add(to, scale = false) {
       const key = cellId(to);
-      if (seen.has(key) || occupied(to) || !canStep(f, to)) return;
+      if (seen.has(key) || occupied(to) || (!scale && !canStep(f, to))) return;
       seen.add(key);
       q.push({ ...to, p: f.p.concat(to) });
     }
@@ -207,6 +217,10 @@ function travel(a, b, adj = false, limit = Infinity) {
         y = f.y + dy;
       if (x < 0 || y < 0 || x >= size || y >= size) continue;
       const to = layerCell(x, y, f);
+      if (climber(a) && !(dx && dy) && !high(f) && !roomAt(f)) {
+        const top = roofs.get(x * size + y);
+        if (top) add(top, true);
+      }
       if (seen.has(cellId(to))) continue;
       if (dx && dy) {
         const u = layerCell(x, f.y, f),
@@ -315,7 +329,14 @@ const blocked = (x, y, deck = false, knownOnly = false) =>
         y >= o.y &&
         y < o.y + o.d,
     )) ||
-  people.some((u) => u.hp > 0 && u.x === x && u.y === y && !!u.deck === !!deck && (!knownOnly || exposed(u)));
+  people.some(
+    (u) =>
+      u.hp > 0 &&
+      u.x === x &&
+      u.y === y &&
+      !!u.deck === !!deck &&
+      (!knownOnly || exposed(u)),
+  );
 function path(a, b, adj = false) {
   return travel(a, b, adj);
 }

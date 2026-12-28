@@ -64,7 +64,7 @@ function reset(free = training) {
   );
   stock = { frag: 1, smoke: 1 };
   clouds = [];
-  fires = [];
+  fires = [];webs=[];
   cancelAim();
   forceRoof = false;
   groundView = false;

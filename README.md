@@ -2,6 +2,24 @@
 
 Isometrisches Taktikspiel im Browser. „Kampagne starten“ beginnt Operation Green Venom. Das Terminal Ost und der klassische Pier bleiben einzeln spielbar. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
 
+## Version 0.8.1 · Gegner des Syndikats
+
+Öffne im eigenen Zug das Profil eines sichtbaren Gegners mit Rechtsklick, langem Antippen oder **I**. Es zeigt Waffe, Fähigkeiten, Abklingzeit und eine Gegenmaßnahme. Esc schließt es. Die Zielauswahl bleibt erhalten.
+
+| Gegner | Verhalten und Spezialaktion | Gegenmaßnahme |
+| --- | --- | --- |
+| Fliege | Erreicht erhöhte Positionen ohne Leiter und weicht nach dem Schuss bis zu drei Felder aus. | Rückwege mit Feuerschutz sichern. |
+| Wespe | Jagd auf Verletzte. Ein gelber Ring kündigt den Giftstachel für die nächste Gegnerphase an. | Mehr als vier Felder Abstand gewinnen, Rauch legen oder die Wespe betäuben. |
+| Panzerbiene | Fängt beim ersten Treffer der Runde zwei Schaden ab und stößt Agenten im geraden Ansturm zurück. Holzkisten zerbrechen dabei. | Versetzt stehen und zuerst mit einer schwächeren Waffe treffen. |
+| Spinne | Klettert, vergiftet und legt ein Netz auf bis zu neun Feldern aus. Es stoppt Agenten beim Eintritt und halbiert das Tempo, wenn sie im Netz starten. | Abstand halten oder Netzfelder abbrennen. |
+| Laufkäfer | Sprintet ohne AP-Verbrauch und schießt präziser in die Flanke. | Seitliche Wege sichern. |
+| Hirschkäfer | Verbessert die Präzision seiner Nachbarn und weist dem Trupp ein Ziel für die laufende Gegnerphase zu. | Sicht der Schützen unterbrechen oder den Kommandanten betäuben. |
+| Panzerkäfer | Stellt sich vor Verbündete. Seine Schutzstellung gibt ihm und der Figur direkt hinter ihm nach vorn Volldeckung. | Die Stellung umgehen oder mit Sprengstoff angreifen. |
+
+Die Wachen wägen Deckung, Waffenreichweite, Flanken, Missionsziele, Feuer, sichtbaren Feuerschutz und den Explosionsradius von Fässern und beschädigten Fahrzeugen ab. Nach einem Sichtverlust suchen sie am letzten Kontakt oder im ungefähren Geräuschsektor. Der Kartencode bestimmt auch die Bewaffnung aus einer Auswahl je Art. Manuelle Vorgaben im Testmodus haben Vorrang. Die Kampfphasen von Mantis bleiben erhalten.
+
+Mit `npm test` lassen sich die Regeln der sieben Arten prüfen. `python tests/syndicate.py` prüft die Gegnerprofile im Browser. `python tests/campaign.py` spielt zwei Kampagnen im Probelauf.
+
 ## Version 0.8.0 · Erweiterter Kampf und Entwicklung
 
 Jeder Agent hat drei Entwicklungszweige. Seine Spezies, Primärwaffe und Sekundärausrüstung bestimmen, welche Perks zur Wahl stehen. Pro Stufe ziehst du ein Angebot aus jedem Zweig und lernst genau einen der drei Perks. Du kannst einen Zweig konsequent ausbauen oder die drei kombinieren.

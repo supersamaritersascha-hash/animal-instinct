@@ -51,9 +51,26 @@ function point(x, y) {
   if (tank) return tank;
   return f.x >= 0 && f.x < size && f.y >= 0 && f.y < size ? f : null;
 }
+let holdTimer;
+V.oncontextmenu = (e) => {
+  e.preventDefault();
+  inspectGuard(point(e.clientX, e.clientY));
+};
 V.onpointerdown = (e) => {
+  if (e.button !== 0 || !e.isPrimary) return;
+  clearTimeout(holdTimer);
+  if (e.pointerType === "touch") {
+    const v = point(e.clientX, e.clientY);
+    if (v?.hp && v.i >= 4 && !destructible(v) && fieldCombat() && !busy())
+      holdTimer = setTimeout(() => {
+        if (!drag || drag.done) return;
+        drag = null;
+        mouse = null;
+        inspectGuard(v);
+      }, 500);
+  }
   drag = { x: e.clientX, y: e.clientY, a: panX, b: panY };
-  V.setPointerCapture(e.pointerId);
+  if (e.isTrusted) V.setPointerCapture(e.pointerId);
 };
 V.onpointermove = (e) => {
   mouse = [e.clientX, e.clientY];
@@ -61,6 +78,7 @@ V.onpointermove = (e) => {
   let x = e.clientX - drag.x,
     y = e.clientY - drag.y;
   if (hypot(x, y) > 5 || drag.done) {
+    clearTimeout(holdTimer);
     drag.done = true;
     panX = drag.a + x;
     panY = drag.b + y;
@@ -68,11 +86,16 @@ V.onpointermove = (e) => {
   }
 };
 V.onpointerup = (e) => {
+  if (e.button !== 0 || !e.isPrimary) return;
+  clearTimeout(holdTimer);
   if (drag && !drag.done) command(point(e.clientX, e.clientY));
   drag = null;
   if (e.pointerType === "touch") mouse = null;
 };
-V.onpointercancel = () => (drag = null);
+V.onpointercancel = () => {
+  clearTimeout(holdTimer);
+  drag = null;
+};
 V.onpointerleave = () => (mouse = null);
 V.onwheel = (e) => {
   e.preventDefault();
@@ -107,6 +130,12 @@ onkeydown = (e) => {
       "-": "minus",
       "?": "help",
     }[k];
+  if (k === "i" && !busy() && fieldCombat()) {
+    const v = [hot, marked, ...contacts()].find(
+      (v) => v?.hp && v.i >= 4 && !destructible(v) && onDisplay(v),
+    );
+    return v ? inspectGuard(v) : tip("Kein sichtbarer Gegner");
+  }
   if (k === "n" && !busy()) {
     const u = people[selected];
     if (training) return tip("Training · Unbegrenzte Munition");

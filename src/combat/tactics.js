@@ -235,6 +235,7 @@ function destroy(m, f, kind) {
         col: [yellow, "#ff6337", "#ffecbd", ink][j % 4],
       });
   }
+  webs = webs.filter((w) => !burning(w));
   if (!area.centers.length) return;
   shake = 10;
   playSample(9, 3.8);

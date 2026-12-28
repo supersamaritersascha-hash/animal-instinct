@@ -229,7 +229,7 @@ function frame(now) {
       if (f.cost === 1) oval("#53e6dc93", x, y, 3, 1.5);
       else rect("#ffd45d90", x - 2, y - 1, 4, 2);
     }
-  drawIntel();
+  drawIntel();drawGuardSignals();
   const focus = aimTile || marked || hot;
   let targetHUDShown = false;
   if (mode === "suppress") {
@@ -402,7 +402,7 @@ function frame(now) {
     }
     c.restore();
   }
-  effects();
+  effects();techniqueEffects();
   if (fieldCombat())
     for (const fallen of people.slice(0, 4)) {
       if (fallen.hp || fallen.revived || !onDisplay(fallen)) continue;
@@ -438,13 +438,13 @@ function frame(now) {
     y -= v.boss ? 137 : [97, 92, 99, 94, 77, 82, 96, 92, 101, 114, 118][v.kind];
     y += round(v.duck * 13 + abs(v.lean) * 3);
     const side = moving(v) ? [] : edges(v);
-    if (side.length) {
+    if (side.length||protectedByGuard(u,v)) {
       const vs = !training && v.i >= 4 && u.w >= 2 && focus === v && !busy();
       const effective = vs
         ? v.tagged || perk(u, "pierce") || [7, 8, 9].includes(u.w)
           ? 0
           : cover(u, v)
-        : side[0].value;
+        : protectedByGuard(u,v)?40:side[0].value;
       const blockedShot = vs && u.w !== 7 && lineBlocked(u, v);
       shield(x + 36, y, blockedShot ? 40 : effective);
     }
@@ -475,7 +475,7 @@ function frame(now) {
         const len = c.measureText(flag).width + 10,
           yy = y - (v.waiting || v.tagged || v.stunned || v.barrier ? 48 : 30);
         rect(ink, x - len / 2, yy, len, 18);
-        c.fillStyle = v.poison ? "#baff62" : v.bleed ? "#ff8b89" : yellow;
+        c.fillStyle = incomingSting(v)?yellow:v.poison ? "#baff62" : v.bleed ? "#ff8b89" : yellow;
         c.fillText(flag, x, yy + 14);
         c.restore();
       }

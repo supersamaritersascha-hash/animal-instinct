@@ -85,6 +85,11 @@ function cone(u, b) {
   return { centers, damage, tiles: affected, cone: tiles, objects, exploding };
 }
 function absorb(v, n) {
+  if (n > 0 && traitIs(v, 6) && v.chitinTurn !== turn) {
+    v.chitinTurn = turn;
+    n = max(0, n - 2);
+    skillSignal(v, "Chitinpanzer");
+  }
   if (n > 0 && perk(v, "soak") && v.soaked !== turn) {
     v.soaked = turn;
     n = max(0, n - perk(v, "soak"));
@@ -106,6 +111,7 @@ function absorb(v, n) {
   return n - saved;
 }
 function pullDestination(u, v) {
+  if (traitIs(v, 10)) return null;
   const dx = v.x - u.x,
     dy = v.y - u.y;
   const to =
@@ -172,6 +178,8 @@ function kitPlan(u, v) {
     ((k === 4 && v.tagged) || (k === 5 && u.barrier) || (k === 7 && v.stunned))
   )
     return { error: "Bereits aktiv" };
+  if (k === 0 && traitIs(v, 10))
+    return { error: "Standfest · nicht heranziehbar" };
   const to = k === 0 ? pullDestination(u, v) : null;
   if (k === 0 && !to)
     return { error: "Zugbahn blockiert oder Ziel schon neben dir" };
@@ -181,6 +189,7 @@ function kitPlan(u, v) {
     ? 100
     : clamp(
         85 +
+          (v.vulnerable ? 20 : 0) +
           perk(u, "laser") -
           (v.boss ? 15 : 0) +
           (v.tagged ? 15 : -cover(peek || u, v)) +

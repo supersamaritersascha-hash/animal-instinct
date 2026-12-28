@@ -45,6 +45,7 @@ function match() {
     "movement",
     "combat/equipment",
     "combat/advanced",
+    "combat/syndicate",
     "combat/rules",
     "combat/tactics",
     "combat/turns",
@@ -994,4 +995,127 @@ test("Explosionen entfernen Möbel und damit ihre Deckung", () => {
   assert.ok(
     g("destroy({u:people[0]},chair,'frag');!propAt(2,2)&&!blocked(2,2)"),
   );
+});
+
+function insectMatch(kind, w, y = 11) {
+  const g = reconMatch();
+  g(`props=[]; rooms.clear(); boundaries.clear(); roofs.clear(); roofEdges.clear();
+  Object.assign(a,{hp:30,maxHp:30,barrier:0,pace:6});
+  Object.assign(b,{kind:${kind}, w:${w},ammo:capacity[${w}],hp:20,maxHp:20,ap:2,x:10,y:${y},pace:5});
+  phase='enemy';refreshRecon();`);
+  return g;
+}
+
+test("Syndikat · Fliege und Spinne erreichen hohe Kanten ohne Leiter", () => {
+  const g = campaignMatch(0);
+  g("const b=people[4], ledge={x:5,y:10}; Object.assign(b,{kind:4,x:4,y:10})");
+  assert.ok(g("!canStep(b,ledge)&&path(b,ledge)?.length===1"));
+  assert.ok(g("b.kind=7;path(b,ledge)?.length===1"));
+  assert.ok(g("b.kind=6;path(b,ledge)?.length!==1"));
+});
+test("Syndikat · Fliege weicht nach dem Schuss aus und hat Abklingzeit", () => {
+  const g = insectMatch(4, 3);
+  assert.ok(
+    g(
+      "perform(plan(b,a));finish();dist(b,a)>4&&dist(b,a)<=4+3*Math.SQRT2&&readyIn(b)===2",
+    ),
+  );
+  assert.ok(g("!tryEvade({u:b,target:a})"));
+});
+test("Syndikat · Wespe kündigt das Ziel an und ist nach dem Giftstachel verwundbar", () => {
+  const g = insectMatch(5, 1);
+  assert.ok(
+    g("decideGuard(b,[a]);finish();incomingSting(a)&&a.hp===30&&b.ap===0"),
+  );
+  assert.ok(
+    g(
+      "turn++;b.ap=2;decideGuard(b,[a]);finish();!incomingSting(a)&&b.vulnerable&&a.poison===3&&a.hp===27&&dist(a,b)===1",
+    ),
+  );
+  assert.equal(g("a.hp=14;huntBonus(b,a)"), 2);
+});
+test("Syndikat · Rauch unterbricht einen angekündigten Stachel auch ohne Testnebel", () => {
+  const g = insectMatch(5, 1);
+  g(
+    "specialMove(b,'warn',a);finish();turn++;b.ap=2;clouds=[{x:10,y:13}];recon=null",
+  );
+  assert.equal(g("watchTargets(b).length"), 0);
+  assert.ok(
+    g(
+      "decideGuard(b,watchTargets(b));!b.sting&&!motion&&a.hp===30&&readyIn(b)===3",
+    ),
+  );
+});
+test("Syndikat · Chitin hält einmal pro Runde, Ansturm zerbricht eine Kiste", () => {
+  const g = insectMatch(6, 2);
+  assert.ok(g("wound(b,3)===1&&wound(b,3)===3"));
+  assert.equal(g("turn++;wound(b,3)"), 1);
+  assert.ok(
+    g(
+      "props=[{x:10,y:13,w:1,d:1,t:3,hp:1,i:8}];decideGuard(b,[a]);finish();!props.length&&b.y===14&&a.y===16&&a.hp===27",
+    ),
+  );
+});
+test("Syndikat · Spinnennetze stoppen beim Eintritt, bremsen einen Zug und brennen", () => {
+  const g = insectMatch(7, 3);
+  assert.ok(
+    g(
+      "decideGuard(b,[a]);finish();webs.length===9&&movePace(a)===3&&plan(a,{x:10,y:19}).cost===2",
+    ),
+  );
+  assert.ok(g("a.y=17;!rangeFor(a,2).some(f=>sameTile(f,{x:10,y:15}))"));
+  assert.ok(g("fires=[{x:10,y:16,expires:turn+2}];!webAt({x:10,y:16})"));
+  assert.ok(g("startTurn();webs.length===8"));
+  assert.equal(g("startTurn();webs.length"), 0);
+});
+test("Syndikat · Laufkäfer sprintet ohne AP-Verbrauch, nur einmal", () => {
+  const g = insectMatch(8, 6, 8);
+  assert.ok(
+    g("decideGuard(b,[a]);finish();readyIn(b)===3&&b.ap===2&&dist(b,a)<7"),
+  );
+  assert.ok(g("decideGuard(b,[a]);finish();b.ap<2"));
+});
+test("Syndikat · Hirschkäfer koordiniert Feuer und verliert die Markierung im Spielerzug", () => {
+  const g = insectMatch(9, 3);
+  assert.ok(
+    g(
+      "const ally=people[5];Object.assign(ally,{x:11,y:11,kind:8,waiting:false,hp:10,ap:2,w:3,ammo:2});commandBonus(ally)===5",
+    ),
+  );
+  assert.ok(
+    g(
+      "const baseChance=plan(ally,a).chance;decideGuard(b,[a]);finish();a.designated&&plan(ally,a).chance>baseChance",
+    ),
+  );
+  assert.ok(g("startTurn();!a.designated"));
+});
+test("Syndikat · Schutzstellung gilt nur frontal, Betäubung hebt sie auf", () => {
+  const g = insectMatch(10, 2);
+  g(
+    "const ally=people[5];Object.assign(ally,{x:10,y:10,hp:10});decideGuard(b,[a]);finish()",
+  );
+  assert.ok(g("cover(a,b)===40&&cover(a,ally)===40&&!pullDestination(a,b)"));
+  assert.equal(g("cover({x:5,y:11},b)"), 0);
+  assert.equal(g("inflict(b,'stun');cover(a,ally)"), 0);
+});
+test("Syndikat · Wachen wägen den Schaden eines Ölfasses gegen Eigenbeschuss ab", () => {
+  const g = insectMatch(4, 3);
+  assert.ok(
+    g(
+      "const barrel={x:11,y:15,w:1,d:1,t:4,i:9,hp:1};props=[barrel];let action;explosiveShot(b,[a],(n,f)=>action=f);!!action",
+    ),
+  );
+  assert.ok(
+    g(
+      "Object.assign(people[5],{x:12,y:15,hp:10});action=null;explosiveShot(b,[a],(n,f)=>action=f);!action",
+    ),
+  );
+});
+test("Syndikat · ein Leibwächter läuft zwischen Schützen und angeschlagenen Verbündeten", () => {
+  const g = insectMatch(10, 2);
+  g(
+    "b.x=12;const ally=people[5];Object.assign(ally,{x:10,y:10,hp:3,maxHp:12,waiting:false});decideGuard(b,[a]);finish()",
+  );
+  assert.ok(g("b.x===10&&b.y===11&&b.ap===1"));
+  assert.ok(g("decideGuard(b,[a]);finish();cover(a,ally)===40"));
 });
