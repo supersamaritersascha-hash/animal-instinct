@@ -158,16 +158,7 @@ function prop(name){
   for(let z of [3,14,25,36,47])box(0,0,z,3,2,3,night)
   box(0,0,50,3,2,4,wood);
   for(let i=-7;i<=7;i++)line("#815246",1,pt(i*.19,-1,55),pt(i*.19,1,55))
-  if([0,3].includes(turn)){
-   for(let x of [-1.22,-.78])rod(gold,2,[x,1.02,0],[x,1.02,58])
-   for(let z=7;z<54;z+=9)rod(gold,2,[-1.22,1.02,z],[-.78,1.02,z])
-  }
-  for(let y of [-.98,.98]){
-   let x1=pt(-.45,y,54),x2=pt(.45,y,54);
-   poly(dark,[x1,x2,pt(.45,y,74),pt(-.45,y,74)],ink);
-   for(let x=-.4;x<=.41;x+=.2)line(steel,1,pt(x,y,55),pt(x,y,73))
-   line("#ffe58b",2,pt(-.45,y,74),pt(.45,y,74))
-  }break;
+  break; // Actual ladders and rails are drawn by the terrain pass.
  }
 }
 const colors={pave:"#646475",grass:"#275954",path:"#9c8262",rubber:"#b45652",concrete:"#374658",lane:"#4c5860",sidewalk:"#3a475e",club:"#294361",violet:"#573269",cafe:"#885052",garage:"#3f5060"};

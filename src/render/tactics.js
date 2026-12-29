@@ -25,24 +25,10 @@ function drawTerrain() {
         y,
       );
     }
-  if (!groundView)
-    for (const [x, y, dx, dy] of pier.rails || []) {
-      if (!onDisplay(roofs.get(x * size + y))) continue;
-      const [a, b] = pos(roofs.get(x * size + y)),
-        [u, v] = viewDelta(dx, dy);
-      const h = u - v,
-        k = u + v;
-      c.save();
-      c.translate(a + h * 27, b + k * 12);
-      c.transform(h, (-k * 3) / 7, 0, 1, 0, 0);
-      rect(ink, -24, -21, 48, 22);
-      rect("#45617a", -22, -19, 44, 17);
-      rect("#182e45", -19, -15, 38, 10);
-      for (let i = -16; i <= 16; i += 8) rect("#364d63", i, -14, 3, 8);
-      rect("#91acba", -23, -20, 46, 3);
-      for (let i = -20; i < 20; i += 12) rect(yellow, i, -20, 6, 3);
-      c.restore();
-    }
+  if(!groundView)for(const r of pier.rails||[]){
+    const [x,y,dx,dy]=r,[a,b]=viewDelta(dx,dy);
+    if(a+b<0 && roofs.has(x*size+y))drawRail(...r);
+  }
   for (const f of fires) {
     if (!onDisplay(f)) continue;
     const [x, y] = pos(f);
@@ -186,4 +172,49 @@ function drawLadders(o) {
       );
       line(yellow, 3, a - 8, b + 2, a, b - 4, a + 8, b + 2);
     }
+}
+
+// Front rail segments enter the same depth order as feet and cover.
+function frontRails(){
+  if(groundView)return [];
+  const result=[];
+  for(const rail of pier.rails||[]){
+    const [x,y,dx,dy]=rail,[a,b]=viewDelta(dx,dy);
+    const f=roofs.get(x*size+y);
+    if(f&&a+b>0&&onDisplay(f))result.push({rail,z:groundPos(f)[1]+heightAt(f)+12})
+  }
+  return result
+}
+function drawRail(x,y,dx,dy){
+      if (!onDisplay(roofs.get(x * size + y))) return;
+      const [a, b] = pos(roofs.get(x * size + y)),
+        [u, v] = viewDelta(dx, dy);
+      const h = u - v,
+        k = u + v;
+      c.save();
+      c.translate(a + h * 27, b + k * 12);
+      c.transform(h, (-k * 3) / 7, 0, 1, 0, 0);
+      rect(ink, -24, -21, 48, 22);
+      rect("#45617a", -22, -19, 44, 17);
+      rect("#182e45", -19, -15, 38, 10);
+      for (let i = -16; i <= 16; i += 8) rect("#364d63", i, -14, 3, 8);
+      rect("#91acba", -23, -20, 46, 3);
+      for (let i = -20; i < 20; i += 12) rect(yellow, i, -20, 6, 3);
+      c.restore();
+    }
+
+function smokePlume(f){
+  const [x,y]=pos(f);
+  c.save();
+  clipSolids(masksFor(f));
+  for(let i=0;i<13;i++){
+    const phase=i*2.39+f.x*1.1+f.y*4.3;
+    const t=(time*.36+i/13+f.x*.14+f.y*.23)%1;
+    const dx=sin(phase+time*.75)*(23+t*13)+12*t;
+    const r=15+16*t+5*cos(phase);
+    c.globalAlpha=.48*Math.sin(t*PI)**.6;
+    oval(["#8393b2","#596d8d","#adbed5","#6a7d97"][i%4],x+dx,y-7-78*t,r,r*.75);
+    oval("#d4e5f65e",x+dx-3,y-10-78*t-r*.25,r*.78,r*.48)
+  }
+  c.restore();
 }

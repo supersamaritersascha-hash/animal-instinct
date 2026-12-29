@@ -1,6 +1,16 @@
 function drawMission() {
   const pulse = 0.6 + 0.32 * sin(time * 4);
+  function groundMark(f,draw) {
+    if(!onDisplay(f))return;
+    c.save();
+    clipSolids(masksFor(f));
+    draw(...pos(f));
+    c.restore();
+  }
   function pin(f, title, color) {
+    if(!onDisplay(f))return;
+    c.save();
+    clipSolids(masksFor(f));
     const [x, y] = pos(f);
     tile(color + "55", x, y);
     glow(color + "61", x, y, 58, 25);
@@ -13,6 +23,7 @@ function drawMission() {
     c.fillText(title, x, h + 1);
     c.restore();
     poly(color, x - 6, h + 7, x + 6, h + 7, x, h + 13);
+    c.restore();
   }
   for (const v of caches) if (discovered(v)&&onDisplay(v)) pin(v, "VORRAT", yellow);
   if (run.stage === 1) {
@@ -24,8 +35,8 @@ function drawMission() {
     }
     for (let i = -1; i <= 1; i++)
       for (let j = -1; j <= 1; j++) {
-        const [x, y] = pos({ x: exitTile.x + i, y: exitTile.y + j });
-        tile(hacked ? "#4cffe58c" : "#4cffe52a", x, y, 0.94);
+        groundMark({ x: exitTile.x + i, y: exitTile.y + j },(x,y)=>
+          tile(hacked ? "#4cffe58c" : "#4cffe52a",x,y,.94));
       }
     pin(exitTile, "EXIT", cyan);
   }
@@ -43,7 +54,8 @@ function drawMission() {
             a.y >= size
           )
             continue;
-          tile("#ff343877", ...pos(a), 0.92);
+          if(!high(a)&&propAt(a.x,a.y))continue;
+          groundMark(a,(x,y)=>tile("#ff343877",x,y,.92));
         }
       pin(f, "SPRUNG", "#ff8860");
     }

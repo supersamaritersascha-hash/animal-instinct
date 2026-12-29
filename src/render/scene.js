@@ -1,7 +1,7 @@
 function moving(v) {
   return (
     motion &&
-    ((motion.u === v && motion.p.length) ||
+    ((motion.u === v && (motion.p.length||motion.power&&motion.landing)) ||
       (motion.target === v && motion.push && motion.push.t < 0.2))
   );
 }
@@ -185,7 +185,7 @@ function frame(now) {
       ? "#410d4b88"
       : run?.stage === 2
         ? "#001d19ed"
-        : "#020d2250",
+        : pier.area==="hall"?"#081323e8":pier.area==="park"?"#092933a0":"#020d2250",
     0,
     0,
     W,
@@ -243,7 +243,7 @@ function frame(now) {
       else {
         const [x, y] = pos(q.peek || u),
           [a, b] = pos(focus);
-        line(yellow, 3, x, y - 34, a, b - 34);
+        line("#ffce4580", 2, x, y - 32, a, b - 32);
         note =
           names[focus.i] +
           " · −" +
@@ -290,7 +290,7 @@ function frame(now) {
       }
       if (!q.error && !q.target) drawEdges(focus, "#ebffff");
       if (q.target && u.w >= 2 && !q.area) {
-        const [a, b] = pos(u);
+        const [a, b] = pos(q.peek||u);
         c.setLineDash([6, 5]);
         const direction = Math.sign(x - a) || u.dir;
         const [mx, my] =
@@ -298,14 +298,14 @@ function frame(now) {
             ? gunTip(
                 { ...u, dir: direction },
                 {
-                  target: focus,
+                  target: focus,peek:q.peek,primed:true,
                   p: [],
                   t: 0.17,
                   angle: Math.atan2(y - b, abs(x - a)),
                 },
               )
             : [a, b - 34];
-        line("#ffce4599", 2, mx, my, x, y - 34 + focus.duck * 12);
+        line("#ffce457a", 1.7, mx, my, x, y - 32 + (focus.duck||0) * 12);
         c.setLineDash([]);
       }
       if (!training) {
@@ -367,8 +367,11 @@ function frame(now) {
         .filter((v) => exposed(v) && (v.hp || v.down < 1))
         .map((v) => ({ v, z: groundPos(v)[1] + heightAt(v) })),
     )
+    .concat(frontRails(),clouds.filter(onDisplay).map(f=>({cloud:f,z:groundPos(f)[1]+heightAt(f)+11})))
     .sort((a, b) => a.z - b.z);
   for (const o of items) {
+    if(o.rail){drawRail(...o.rail);continue}
+    if(o.cloud){smokePlume(o.cloud);continue}
     if (o.v) {
       actorWithCover(o.v);
       continue;
@@ -447,7 +450,7 @@ function frame(now) {
           ? 0
           : cover(u, v)
         : protectedByGuard(u,v)?40:side[0].value;
-      const blockedShot = vs && u.w !== 7 && lineBlocked(u, v);
+      const blockedShot = vs && u.w !== 7 && lineBlocked(u, v) && !cornerShot(u,v);
       shield(x + 36, y, blockedShot ? 40 : effective);
     }
     let col = sel ? yellow : v.i < 4 ? cyan : red;

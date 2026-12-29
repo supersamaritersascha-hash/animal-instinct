@@ -42,7 +42,7 @@ function togglePower(){
 function powerPlan(u,f){
   const k=u.kind,range=[3,4,0,2,4,5,4,0][k];
   if(!u.ap||!u.hp||u.spent||!perk(u,"active"))return {error:"Fähigkeit nicht bereit"};
-  if(!f||destructible(f)||f.car)return {error:"Gültiges Ziel wählen"};
+  if(!f||destructible(f)||f.car||f.x<0||f.x>=size||f.y<0||f.y>=size)return {error:"Gültiges Ziel wählen"};
   if(!range&&f!==u)return {error:"Eigenen Agenten wählen"};
   if(dist(u,f)>range)return {error:"Außer Reichweite · "+range+" Felder"};
   if([1,3].includes(k)&&!(f.i>=4&&f.hp&&exposed(f)))return {error:"Sichtbaren Feind wählen"};
@@ -111,7 +111,7 @@ function updatePower(m,dt){
         if(k===1||k===3)inflict(v,k===1?"bleed":"stun");
         if(k===0){
           const p=layerCell(2*v.x-u.x,2*v.y-u.y,v);
-          if(!blocked(p.x,p.y,p.deck)&&high(p)===high(v)&&!wallTrace(v,p,true)){
+          if(!blocked(p.x,p.y,p.deck)&&high(p)===high(v)&&!wallTrace(v,p,true)&&!obstruction(v,p)){
             Object.assign(v,p);ignite(v);
           }
         }

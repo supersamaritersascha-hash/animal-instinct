@@ -49,7 +49,8 @@ function strike(m) {
     if (!training) {
       const loss = actual;
       m.total += loss;
-      v.hp -= loss; if(loss)hurtVoice(v,loss);
+      v.hp -= loss;
+      if(loss)hurtVoice(v,loss);
       if (loss && v.hp) {
         if (w === 1) inflict(v, "bleed");
         if (w === 8 || (u.i >= 4 && u.kind === 7))
@@ -74,7 +75,7 @@ function strike(m) {
       col: landed ? (v.i < 4 ? red : yellow) : "#eef3ff",
       text: landed ? (critical ? "KRIT −" : "−") + actual : "Daneben",
     });
-  if (!m.object) shake = w === 4 ? 6 : w === 0 ? 5 : w === 2 ? 4 : 1.6;
+  if (!m.object) shake = w === 4 ? 6 : w === 0 ? 8 : w === 1 ? 4.5 : w === 2 ? 4 : 1.6;
   if (w === 0 && !m.object && !m.counter) {
     let dx = v.x - u.x,
       dy = v.y - u.y;
@@ -111,6 +112,7 @@ function strike(m) {
       y: y - 30,
       theta,
       reverse: m.hits === 1,
+      weight:w===0,
       t: 0,
       life: 0.2,
       col,

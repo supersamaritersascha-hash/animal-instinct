@@ -2,6 +2,15 @@
 
 Isometrisches Taktikspiel im Browser. „Kampagne starten“ beginnt Operation Green Venom. Das Terminal Ost und der klassische Pier bleiben einzeln spielbar. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
 
+## Version 0.9.0 · Modulare Einsatzgebiete und Spezieskräfte
+
+- Die erste Mission spielt im Hafen, in einer Lagerhalle oder im Park. Wähle das Gebiet bei der Rekrutierung oder lass es auslosen. Die zweite Mission kombiniert Fassaden, Innenräume, Fahrzeuge und Plätze entlang der Neon Alley. Mantis bleibt das dritte Ziel.
+- Gebiet und Kartencode (1–999999) bestimmen die Anordnung. Ein leeres Feld erzeugt einen neuen Code. Im Testmodus lädt Code 0 die klassische Karte. Frühere HTML-Kontrollpunkte bleiben auf ihrem alten Kartensystem. Die Zufallsfolge ist unabhängig vom Godot-Port.
+- Ein Klick auf einen der drei Perks am Porträt wählt den Startperk. Zeige mit der Maus auf ein Feld oder nutze Tab für die Beschreibung. Die ersten beiden Agenten erhalten garantiert eine aktive Spezieskraft zur Wahl. Spätere Angebote bleiben zufällig.
+- **T** aktiviert die erlernte Spezieskraft. Bestätige mit einem erneuten Klick oder der Leertaste. Bollwerk und Rudelruf zielen direkt auf die eigene Figur. Jede Kraft kostet 1 AP und steht einmal pro Einsatz bereit.
+- Die dynamischen Browserfiguren erhalten neue Haltungen und Effekte. Die Tonspur nutzt die neuen Trefferlaute sowie eigene Klänge für Maschinenpistole und Revolver. Musik startet nach der ersten Eingabe.
+- `npm test` prüft unter anderem die acht Kräfte und 200 Karten. `python tests/districts.py` prüft die eigenständige Datei mit Playwright in Chromium und legt Bilder im Ordner `review` ab.
+
 ## Version 0.8.1 · Gegner des Syndikats
 
 Öffne im eigenen Zug das Profil eines sichtbaren Gegners mit Rechtsklick, langem Antippen oder **I**. Es zeigt Waffe, Fähigkeiten, Abklingzeit und eine Gegenmaßnahme. Esc schließt es. Die Zielauswahl bleibt erhalten.

@@ -162,7 +162,12 @@ function sprite(u) {
     bob = walking ? round(abs(sin(step)) * 3) : sway;
   const pose = pistol || gunPose(u, m),
     duck = u.duck,
-    wall = u.lean * facing;
+    wall = .54 * u.lean * facing;
+  if(!m?.target&&!pistol&&!m?.climb&&u.facing){
+    const [dx,dy]=viewDelta(...u.facing);
+    pose.rear=dx+dy<0;
+  }
+  const jump=m?.power&&m.landing?sin(PI*clamp((t-.09)/.47,0,1)):0;
   let swing = 0,
     aim = pose.lift,
     recoil = pose.kick,
@@ -174,8 +179,9 @@ function sprite(u) {
         ? clamp((t - 0.12) * 8, 0, 1) - clamp((t - 0.32) * 8, 0, 1)
         : clamp((t - 0.28) * 6, 0, 1);
     aim = clamp(min(t * 6, (0.79 - t) * 4), 0, 1);
-    swing = a * aim;
-    lean = round(8 * swing - 3 * aim);
+    const windup=sin(PI*clamp(t/(w===1?.18:.32),0,1));
+    swing=(a*a*(3-2*a)*1.13-.19*windup)*aim;
+    lean=round(11*swing-5*windup);
     tilt = (m.angle || 0) * aim;
   }
   c = fc;
@@ -183,6 +189,7 @@ function sprite(u) {
   c.clearRect(0, 0, 160, 134);
   c.save();
   c.translate(75, 111);
+  if(jump)c.rotate(.24*jump);
   c.lineCap = "round";
   c.lineJoin = "round";
   if (u.down) {
@@ -204,7 +211,7 @@ function sprite(u) {
   for (let j of [1, -1]) {
     const footBend = duck * (j === 1 ? 4 : -6);
     let x = j * 10 + round(gait * 7 * j + swing * 4 * j + footBend),
-      y = -1 - (walking ? round(max(0, j * sin(step)) * 8) : 0),
+      y = -1 - round((j===1?10:17)*jump) - (walking ? round(max(0, j * sin(step)) * 8) : 0),
       k =
         j * 7 +
         round(gait * 5 * j) +

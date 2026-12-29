@@ -246,7 +246,7 @@ function confirmReset(free) {
   if (!free) {
     $("yes").insertAdjacentHTML(
       "afterend",
-      '<button id="newTeam">Rekrutierung · Terminal Ost</button>',
+      '<button id="newTeam">Rekrutierung · Green Venom</button>',
     );
     $("newTeam").onclick = () => openDraft();
     if (run?.lab) {

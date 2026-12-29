@@ -9,6 +9,7 @@ function openLab(source) {
   dlg.innerHTML = `<div id="lab">
  <div class="labHead"><div><small>GREEN VENOM &nbsp; / &nbsp; EINZELTEST</small><h2>Testmodus</h2></div>
  <label>Mission<select id="labStage"></select></label>
+ <label id="labRegion">Gebiet<select id="labArea"><option value="random">Zufall</option><option value="dock">Hafen</option><option value="hall">Lagerhalle</option><option value="park">Park</option></select></label>
  <label title="0 = ursprüngliche Karte">Kartencode<input type="number" id="labCode" min="0" max="999999" step="1" value="${config.code}"></label>
  <button id="labShuffle">⟳ Neue Variante</button></div>
  <div class="labColumns"><div><div class="labTitle">01 &nbsp; Einsatzteam <small>Agent auswählen</small></div>
@@ -88,15 +89,16 @@ function openLab(source) {
     $("labCount").textContent =
       a.perks.length + " / 5 · " + (a.hp + (bonuses(a).hp || 0)) + " LP";
     $("labPerks").replaceChildren();
-    for (let j = 0; j < 7; j++)
+    for (let j = 0; j < 8; j++)
       poolFor(a).forEach((pool, branch) => {
-        const id = branchIds(pool)[j],
+        if(j===7&&branch!==0)return;
+        const id = j===7?182+pool:branchIds(pool)[j],
           [name, desc] = skill(id),
           chosen = a.perks.includes(id),
           btn = document.createElement("button");
         btn.setAttribute("aria-pressed", chosen);
         btn.disabled = !chosen && a.perks.length >= 5;
-        btn.innerHTML = `<small>${j >= 5 ? "★ " : ""}${[a.animal, weapons[a.w], extras[a.kit][0]][branch]}</small><b>${chosen ? "✓ " : ""}${name}</b><small>${desc}</small>`;
+        btn.innerHTML = `<small>${j===7 ? "✦ T · " : j >= 5 ? "★ " : ""}${[a.animal, weapons[a.w], extras[a.kit][0]][branch]}</small><b>${chosen ? "✓ " : ""}${name}</b><small>${desc}</small>`;
         btn.onclick = () => {
           a.perks = chosen
             ? a.perks.filter((k) => k !== id)
@@ -106,9 +108,20 @@ function openLab(source) {
         $("labPerks").append(btn);
       });
   }
+  function region(){
+    if(!config.code)return null;
+    return config.area==="random"?["dock","hall","park"][config.code%3]:config.area;
+  }
+  config.area??="random";
+  $("labArea").value=config.area;
+  $("labArea").onchange=()=>{
+    config.area=$("labArea").value;
+    opposition(false);
+  };
   function opposition(randomize = false) {
+    $("labRegion").hidden=config.stage!==0||!config.code;
     const stage = config.stage,
-      map = variant(stage, config.code, randomize ? null : config.foes);
+      map = variant(stage, config.code, randomize ? null : config.foes,region());
     config.foes = map.foes;
     const host = $("labFoes");
     host.replaceChildren();
@@ -140,7 +153,7 @@ function openLab(source) {
       );
     });
     $("labName").textContent =
-      missions[stage][0] + " · " + map.size + " × " + map.size;
+      (areaNames[map.area]||missions[stage][0]) + " · " + map.size + " × " + map.size;
     $("labGoal").textContent = missions[stage][1];
     const g = $("labMap").getContext("2d"),
       n = 216 / map.size;
@@ -216,6 +229,7 @@ function openLab(source) {
     }));
     run = {
       lab: config,
+      area:region(),
       squad,
       stage: config.stage,
       code: config.code,

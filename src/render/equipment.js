@@ -128,9 +128,12 @@ function drawExtra(k) {
   const steel = "#97b1ca",
     gray = "#415473";
   if (k === 0) {
-    line(steel, 3, -17, 0, 11, 0, 6, -5);
-    line(steel, 3, 11, 0, 6, 5);
-    line(cyan, 2, -6, -10, -1, -10, 4, 0, -1, 10, -6, 10);
+    line(steel, 3, -16, 0, 15, 0);
+    for(const s of [-1,1]){
+      line(cyan,3,14,0,8,9*s,2,9*s,-1,5*s);
+      line("#fff",1.5,14,0,8,8*s,3,8*s);
+    }
+    rect(yellow,9,-3,4,6);
     rect(gray, -16, -4, 10, 9);
     rect(yellow, -14, -2, 3, 5);
   } else if (k === 1) {
@@ -185,8 +188,7 @@ function equipmentEffects(m) {
         i = x + (a - x) * f,
         j = y + (b - y) * f - 290 * f * (1 - f);
       glow("#ffce4588", i, j, 20);
-      oval(ink, i, j, 6, 6);
-      oval(yellow, i, j, 4, 4);
+      drawGrenade(i,j,t,true);
     }
     if (u.w === 9 && t < 0.78) {
       for (const tile of m.area.cone) {
@@ -196,7 +198,13 @@ function equipmentEffects(m) {
           if (f < 0 || f > min(1, (t - 0.23) * 5)) continue;
           const i = x + (ex - x) * f,
             l = y + (ey - y - 12) * f - 12 * sin(f * PI + j) * f;
-          oval(j % 2 ? "#ff521877" : "#ffba288e", i, l, 6 + f * 10, 5 + f * 7);
+          const a0=j*12.7+tile.x*3+tile.y*7+t*23;
+          const px=i+sin(a0)*12*f,py=l-23*f*f+cos(a0*1.3)*8*f;
+          const r=7+f*10+sin(a0*3)*3;
+          oval("#ff41155e",px,py,r*1.35,r*1.25);
+          oval("#ff8b21ae",px,py-2,r,r*.84);
+          oval("#fff9a3bb",px,py+1,r*.55,r*.54);
+          if(f>.45)rect("#ffcf42",px+sin(a0)*18,py-f*36,3,4);
         }
       }
     }
@@ -299,6 +307,15 @@ function drawScout({ u, v, t }) {
     poly("#4afde82c", i, j, a - 33, scan, a + 33, scan);
     line(cyan, 2, a - 26, scan, a + 26, scan);
     glow("#47fff366", a, scan, 35, 9);
+    const reach=scanRadius(u)*q;
+    c.save();
+    c.globalAlpha*=1-q*.75;
+    for(let n=0;n<3;n++){
+      const radius=reach*(1-n*.18);
+      c.beginPath();c.ellipse(a,b,radius*79,radius*34,0,0,2*PI);
+      c.strokeStyle=["#8efffd","#5df8ff8a","#00faff55"][n];c.lineWidth=2;c.stroke();
+    }
+    c.restore();
   }
   c.translate(i, j);
   c.rotate(Math.sign(a - dx) * sin(f * 2 * PI) * 0.16);

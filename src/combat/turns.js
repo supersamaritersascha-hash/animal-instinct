@@ -238,6 +238,7 @@ function startTurn() {
   intelTurn();
   prepareLeap();
   choose(living(true)[0].i);
+  if(recon){detectGuards();if(phase==='alert'){cards();return}}
   const warned = living(true)
     .filter(incomingSting)
     .map((a) => names[a.i]);

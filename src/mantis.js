@@ -119,13 +119,16 @@ function bossAnimation(m, dt) {
       }
     }
   }
-  if (!m.fired && t >= (to ? 0.64 : 0.32)) {
+  if ((!m.fired || m.secondGun) && t >= (to ? 0.64 : m.secondGun ? 0.46 : 0.32)) {
     m.fired = true;
     const blade = key === "Klingensturm",
       cross = key === "Kreuzfeuer";
     if(blade)playSample(1,1.7,.8);
-    const hits = [];
+    const hits = m.hitLog??=[];
+    const second=!!m.secondGun;
+    m.secondGun=cross&&!second&&m.tiles.length>1;
     m.tiles.forEach((v, j) => {
+      if(cross&&((j>0)!==second))return;
       const [x, y] = pos(b),
         [a, h] = pos(v);
       const gun = !to && !blade;
@@ -203,7 +206,8 @@ function bossHand(u,d,v,p) {
   const target=v?pos(v):null;
   let angle=target?Math.atan2(target[1]-32-y-p.bob-gy,(target[0]-x)*p.facing-gx):side>0?-.63:PI+.63;
   // The barrel and tracer share one grip transform, including recoil.
-  const recoil=v&&p.t>=.32&&p.t<.46?4*(1-(p.t-.32)/.14):0;
+  const start=p.raise&&d===1&&motion?.special==="Kreuzfeuer"&&motion.tiles.length>1 ? .46 : .32;
+  const recoil=v&&p.t>=start&&p.t<start+.14?4*(1-(p.t-start)/.14):0;
   gx-=cos(angle)*recoil;gy-=sin(angle)*recoil;
   return {side,a,gx,gy,angle,recoil};
 }

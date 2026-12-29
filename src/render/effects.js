@@ -6,9 +6,7 @@ function effects() {
       motion.to,
       clamp((motion.t - 0.18) / 0.56, 0, 1),
     );
-    glow("#ffda6299", x, y, 17);
-    oval(ink, x, y, 6, 6);
-    rect(motion.grenade === "frag" ? yellow : cyan, x - 3, y - 3, 6, 6);
+    drawGrenade(x,y,motion.t,motion.grenade==="frag");
   }
   for (let f of fx) {
     let { type, x, y, t, col } = f,
@@ -17,7 +15,14 @@ function effects() {
     c.globalAlpha = 1 - r;
     if (type === 5) {
       const n = 1 - (1 - r) ** 4;
-      glow("#ff671a", x, y - 20, n * 157);
+      if(r<.28)glow("#fff4d0",x,y-15,1+116*(1-r/.28));
+      for(let j=0;j<21;j++){
+        const a=j*2.4,L=44+(j%8)*15;
+        const px=x+cos(a)*n*L,py=y+sin(a)*n*L*.44-75*sin(r*PI)*(j%4)/3;
+        line(j%3?"#ffb04e":"#fff",2,px,py,px+cos(a)*12*(1-r),py+sin(a)*8);
+        if(r>.32)oval("#4137487d",px,py-r*48,9+14*r,8+14*r);
+      }
+      glow("#ff671a", x, y - 20, 1+n * 157);
       c.beginPath();
       c.ellipse(x, y, 105 * n, 49 * n, 0, 0, PI * 2);
       c.strokeStyle = "#ffe19c";
@@ -60,7 +65,7 @@ function effects() {
       if (f.reverse) c.scale(1, -1);
       for (let i = 0; i < 18; i++) {
         c.beginPath();
-        c.arc(0, 0, 52 + i * 0.62, -1.47 + r, 1.05 + r * 0.42);
+        c.arc(0, 0, (f.weight?55:48) + i * (f.weight?.96:.61), -1.72 + r*1.5, 1.15 + r * 0.54);
         c.strokeStyle = i > 13 ? "#fff" : col;
         c.globalAlpha = ((1 - r) * i) / 18;
         c.lineWidth = 2;
@@ -70,4 +75,18 @@ function effects() {
     if (type === 3) rect(col, x + t * f.vx, y + t * f.vy + t * t * 260, 4, 3);
     c.restore();
   }
+}
+function drawGrenade(x,y,t,frag){
+  const color=frag?yellow:cyan;
+  glow(frag?"#ffce455e":"#66ffff54",x,y,18);
+  c.save();c.translate(x,y);c.rotate(t*13);
+  oval(ink,0,1,8,10);
+  oval(frag?"#698353":"#4e7289",0,1,6.6,8.5);
+  for(const h of [-4,0,4])rect("#243540", -6,h,12,1.5);
+  for(const w of [-3,2])rect("#243540",w,-6,1,14);
+  rect("#b3c9d4",-4,-11,8,4);
+  rect(color,-6,1,12,2);
+  line("#e6ffff",2,-4,-10,5,-10,8,-2);
+  c.beginPath();c.arc(-6,-11,3,0,2*PI);c.strokeStyle="#f1de92";c.lineWidth=1.5;c.stroke();
+  c.restore();
 }

@@ -148,6 +148,13 @@ function refreshRecon() {
   }
   for (const [id, p] of r.sounds) if (turn > p.turn + 1) r.sounds.delete(id);
   if (marked && !exposed(marked)) marked = null;
+  // Face only confirmed contacts or their last known world position.
+  for(const u of alive){
+    const visible=living(false).filter(exposed);
+    const candidates=visible.length?visible:[...r.memory.values()];
+    const nearest=candidates.sort((a,b)=>dist(a,u)-dist(b,u))[0];
+    if(nearest)faceToward(u,nearest);
+  }
 }
 function noteNoise(u, loud = false) {
   if (!recon && !team) return;

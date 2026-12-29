@@ -134,7 +134,8 @@ function wound(v, n) {
   const loss = min(v.hp, absorb(v, n));
   v.hurt = 1;
   if (training) return 0;
-  v.hp -= loss; if(loss)hurtVoice(v,loss);
+  v.hp -= loss;
+  if(loss)hurtVoice(v,loss);
   if (v.boss && loss && phase === "player") v.recoilPending = true;
   if (!v.hp) {
     v.down = 0.001;
@@ -173,7 +174,7 @@ function destroy(m, f, kind) {
   }
   const area = m.area ?? blast(f, kind);
   if (kind === "smoke") {
-    clouds = area.tiles;
+    clouds.push(...area.tiles.filter(f=>!clouds.some(p=>sameTile(p,f))));
     m.report = "Rauch schützt bis zur nächsten Runde";
     sfx(75, 0.75, 0.14, 1);
     return;

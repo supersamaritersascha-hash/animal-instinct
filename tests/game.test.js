@@ -36,3 +36,43 @@ test("Offlineversion enthält alle sechs Bilder, beide Schriften und gültiges J
   assert.ok(!html.includes("@@"));
   new Function(html.split("<script>")[1].split("</script>")[0]);
 });
+
+test("Vier modulare Gebiete sind reproduzierbar, frei zugänglich und variieren",()=>{
+  const read=p=>readFileSync(p,"utf8");
+  const steps=[[1,0],[0,1],[-1,0],[0,-1]];
+  const generate=Function("terminal","neonMap","cardinal",read("src/blocks.js")+";return modularMap")(
+    JSON.parse(read("maps/terminal.json")),JSON.parse(read("maps/neon.json")),steps);
+  for(const area of ["dock","neon","park","hall"]){
+    const layouts=new Set();
+    for(let i=1;i<=50;i++){
+      const m=generate(area,i);
+      if(i===1)assert.deepEqual(m,generate(area,i));
+      layouts.add(JSON.stringify(m.cargo));
+      const n=m.size,solid=new Set(m.lights.map(String)),doors=new Set(),rooms=new Map();
+      for(const [x,y,t,w,d] of m.cargo)
+        for(let a=x;a<x+w;a++)for(let b=y;b<y+d;b++){
+          assert.ok(!solid.has(String([a,b])));
+          solid.add(String([a,b]));
+        }
+      for(const r of m.buildings){
+        for(let x=r.x;x<r.x+r.w;x++)for(let y=r.y;y<r.y+r.d;y++)rooms.set(String([x,y]),r);
+        for(const [x,y,a,b] of r.doors){
+          doors.add(String([x,y,x+a,y+b]));doors.add(String([x+a,y+b,x,y]));
+        }
+      }
+      const queue=[m.units[0]],seen=new Set(queue.map(String));
+      for(const [x,y] of queue)for(const [dx,dy] of steps){
+        const a=x+dx,b=y+dy,id=String([a,b]);
+        if(a<0||b<0||a>=n||b>=n||seen.has(id)||solid.has(id))continue;
+        if(rooms.get(String([x,y]))!==rooms.get(id)&&!doors.has(String([x,y,a,b])))continue;
+        seen.add(id);queue.push([a,b]);
+      }
+      assert.equal(seen.size+solid.size,n*n);
+      const required=[...m.units,...m.supplies,...m.ladders.map(l=>l.slice(2))];
+      if(area==="neon")required.push([16,9],[19,16]);
+      assert.equal(new Set(required.map(String)).size,required.length);
+      assert.ok(required.every(p=>seen.has(String(p))));
+    }
+    assert.equal(layouts.size,50);
+  }
+});

@@ -30,7 +30,7 @@ with sync_playwright() as pw:
         item.click()
     for i in [0,3,6,9,12]:
         p.locator("#labPerks button").nth(i).click()
-    assert p.locator("#labPerks button:disabled").count()==16
+    assert p.locator("#labPerks button:disabled").count()==17
     p.locator("#labFoes select").nth(0).select_option("9")
     p.locator("#labFoes select").nth(1).select_option("8")
     p.click("#labStart")

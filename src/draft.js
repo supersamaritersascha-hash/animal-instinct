@@ -266,7 +266,8 @@ function openDraft(initial = false, inspect = false) {
     $("openLab").onclick = () =>
       openLab({
         stage: +stage.value,
-        code: newCode(),
+        area:$("area").value,
+        code:$("mapCode").validity.valid&&+$("mapCode").value||newCode(),
         assist: $("assist").checked,
         squad: roster.map((a) => ({
           ...a,
@@ -274,7 +275,8 @@ function openDraft(initial = false, inspect = false) {
         })),
       });
     storageControls($("brief"));
-    $("campaign").onclick = () =>
+    $("campaign").onclick = () => {
+      if(!$("mapCode").reportValidity())return;
       beginRun(
         roster,
         $("assist").checked,
@@ -283,6 +285,7 @@ function openDraft(initial = false, inspect = false) {
         $("area").value,
         $("mapCode").validity.valid && +$("mapCode").value || newCode(),
       );
+    };
     if (readSave())
       $("saveNote").textContent =
         "Eine neue Kampagne ersetzt den gespeicherten Kontrollpunkt.";

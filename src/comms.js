@@ -67,6 +67,7 @@ function incomingCall(stage) {
     dlg.oncancel = null;
     dlg.close();
     tip(missions[stage][1], 4200);
+    if(recon){detectGuards();cards()}
   };
   dlg.oncancel = (e) => {
     e.preventDefault();

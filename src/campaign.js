@@ -476,10 +476,10 @@ function objectiveHud() {
         ? "  /  PROBELAUF"
         : "  /  GREEN VENOM");
   $("location").querySelector("small").textContent =
-    missions[s][0].toUpperCase();
+    (areaNames[pier.area]||missions[s][0]).toUpperCase();
   $("goal").textContent =
     s === 0
-      ? "01  /  Hafen sichern · " + living(false).length + " Wachen"
+      ? "01  /  " + (areaNames[pier.area]||"Hafen") + " sichern · " + living(false).length + (living(false).length===1?" Wache":" Wachen")
       : s === 1
         ? hacked
           ? "02  /  Fluchtzone erreichen"

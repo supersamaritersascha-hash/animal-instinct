@@ -1121,3 +1121,35 @@ test("Syndikat · ein Leibwächter läuft zwischen Schützen und angeschlagenen 
   assert.ok(g("b.x===10&&b.y===11&&b.ap===1"));
   assert.ok(g("decideGuard(b,[a]);finish();cover(a,ally)===40"));
 });
+
+test("Spezieskräfte kosten genau 1 AP, treffen passende Ziele und sind je Einsatz einmalig",()=>{
+  for(let k=0;k<8;k++){
+    const run=match();
+    run(`
+      team=[];props=[];roofs.clear();rooms.clear();boundaries.clear();
+      people.forEach((v,i)=>Object.assign(v,{x:10,y:i,hp:10,maxHp:10,waiting:false}));
+      const a=people[0], b=people[4];
+      Object.assign(a,{kind:${k},x:2,y:2,mods:bonuses({perks:[182+${k}]})});
+      Object.assign(people[1],{x:2,y:3});
+      Object.assign(b,{kind:4,x:4,y:2});
+      const box={x:3,y:3,t:3,w:1,d:1,hp:1};props.push(box);
+      const f=[2,7].includes(a.kind)?a:[1,3].includes(a.kind)?b:{x:3,y:2};
+      const valid=powerPlan(a,f);
+      mode='power';usePower(f);
+    `);
+    assert.equal(run("valid.error"),undefined);
+    assert.equal(run("a.ap"),2);
+    run("usePower(f);finish()");
+    assert.equal(run("a.ap===1&&a.spent&&!!powerPlan(a,f).error"),true);
+    assert.equal(run([
+      "a.x===3&&b.hp===7&&b.x===5",
+      "a.x===3&&b.hp===6&&b.bleed===2",
+      "a.barrier===4&&people[1].barrier===4&&!people[2].barrier",
+      "b.hp===6&&b.stunned",
+      "a.x===3&&clouds.some(p=>p.x===2&&p.y===2)",
+      "b.pinned===1&&b.hp===10",
+      "b.hp===7&&!props.includes(box)",
+      "b.tagged&&!people[5].tagged"
+    ][k]),true,"Kraft "+k);
+  }
+});
