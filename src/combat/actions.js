@@ -9,9 +9,9 @@ function strike(m) {
   const landed = training || Math.random() * 100 < m.chance;
   playSample(
     [0, 1, 2, 3, 10, 14, 15, 13, 11, 12][w],
-    [1, 1, 1, 1, 4, 2.55, 3.8, 3.8, 3.7, 2.1][w],
+    [1, 1, 1, 1, 4, 2.55, 0.88, 3.8, 3.7, 2.1][w],
   );
-  if (w === 6) playSample(3, 0.45, 1.3);
+
   if (m.area) {
     m.origin = gunTip(u, m);
     if (m.crit && Math.random() * 100 < m.crit) {
@@ -49,7 +49,7 @@ function strike(m) {
     if (!training) {
       const loss = actual;
       m.total += loss;
-      v.hp -= loss;
+      v.hp -= loss; if(loss)hurtVoice(v,loss);
       if (loss && v.hp) {
         if (w === 1) inflict(v, "bleed");
         if (w === 8 || (u.i >= 4 && u.kind === 7))
@@ -139,6 +139,7 @@ function update(dt) {
   let m = motion;
   if (!m) return;
   let { u, p, target: v } = m;
+  if(m.power)return updatePower(m,dt);
   if (m.special) return bossAnimation(m, dt);
   if (m.tech && !p.length) return updateTechnique(m, dt);
   if (m.kit != null) return updateKit(m, dt);

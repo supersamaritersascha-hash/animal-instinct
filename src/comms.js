@@ -16,11 +16,19 @@ const dispatches = [
   ],
 ];
 function incomingCall(stage) {
-  const lines = dispatches[stage];
+  const lines = dispatches[stage].slice();
+  if(!stage&&pier.area==="park"){
+    lines[1]="Im Park ist eine Lieferung für Mantis versteckt. Sechs Wachen für ein Paket, das in eine Jackentasche passt.";
+    lines[2]="Schaltet die Wachen aus. Ich kümmere mich um das Paket.";
+  }else if(!stage&&pier.area==="hall"){
+    lines[1]="Die Nachtschicht ist vor drei Stunden gegangen. Trotzdem läuft in der Lagerhalle noch ein Förderband.";
+    lines[2]="Sechs Wachen sichern die letzte Lieferung. Räumt die Halle. Ich übernehme die Fracht.";
+  }
+  if(stage===1 && ["hall","park"].includes(run.area))lines[0]="In der Lieferung lag nur ein Telefon. Es klingelte, als ich es herausnahm.";
   dlg.innerHTML = `<section id="comms">
   <div class="channel"><span>● &nbsp; VERSCHLÜSSELTER KANAL</span>GREEN VENOM &nbsp; / &nbsp; 0${stage + 1}</div>
   <div class="connection"><div class="caller"><img src="data:image/webp;base64,@@pibbles" alt="Mr. Pibbles, ein Koala mit getönter Brille"><b>Mr. Pibbles</b></div>
-  <div class="transcript"><h2>${missions[stage][0]}</h2><div id="chat" aria-live="polite"></div></div></div>
+  <div class="transcript"><h2>${areaNames[pier.area]||missions[stage][0]}</h2><div id="chat" aria-live="polite"></div></div></div>
   <div class="assignment"><small>DEIN AUFTRAG</small>${missions[stage][1]}</div>
   <div class="comActions"><button id="fast">Alles anzeigen</button><button id="accept">Einsatz starten →</button></div></section>`;
   const chat = $("chat"),

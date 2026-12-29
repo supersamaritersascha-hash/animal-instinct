@@ -17,7 +17,7 @@ const cardinal = [
   [-1, 0],
   [0, -1],
 ];
-function variant(stage, code, custom = null) {
+function variant(stage, code, custom = null, area = null) {
   const base = baseMap(stage);
   let state = (code + 7919 * stage) >>> 0;
   const draw = (n) => {
@@ -60,6 +60,7 @@ function variant(stage, code, custom = null) {
       }
     );
   });
+  if(area && stage<2)return modularMap(stage===1?"neon":area,code,foes);
   const fixed = () => ({ ...base, foes });
   if (!code) return fixed();
   const n = base.size,

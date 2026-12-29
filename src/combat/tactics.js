@@ -134,7 +134,7 @@ function wound(v, n) {
   const loss = min(v.hp, absorb(v, n));
   v.hurt = 1;
   if (training) return 0;
-  v.hp -= loss;
+  v.hp -= loss; if(loss)hurtVoice(v,loss);
   if (v.boss && loss && phase === "player") v.recoilPending = true;
   if (!v.hp) {
     v.down = 0.001;

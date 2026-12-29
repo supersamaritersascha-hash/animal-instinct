@@ -111,6 +111,7 @@ onkeydown = (e) => {
       h: "level",
       w: "arsenal",
       q: "kit",
+      t: "power",
       x: "interact",
       z: "goal",
       o: "watch",

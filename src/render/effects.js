@@ -1,5 +1,5 @@
 function effects() {
-  if (motion) equipmentEffects(motion);
+  if (motion && !motion.power) equipmentEffects(motion);
   if (motion?.grenade && motion.t < 0.74) {
     const [x, y] = arcPoint(
       motion.u,

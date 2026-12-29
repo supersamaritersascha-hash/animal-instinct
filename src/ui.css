@@ -1528,3 +1528,43 @@ dialog:has(#dossier){padding:0;width:min(410px,94vw);max-height:91dvh;background
 #dossier footer,#dossier .intelWarning{position:static;display:block;width:auto;transform:none;padding:13px 18px;background:#102338;font:14px/1.4 Arial}
 #dossier .intelWarning{background:#58401c;color:#ffe8a6}
 #dossier footer strong{margin-right:5px;color:var(--acid)}
+
+/* Recruitment. The three buttons share a description region below the portrait. */
+#brief:has(.starters) .mug{
+  height:246px;flex-shrink:0;
+  background:radial-gradient(circle at 50% 49%,#183d47 0 58px, #3c7280 59px 60px,transparent 61px 68px,#2a4c5f 69px 70px,transparent 71px),
+    repeating-linear-gradient(130deg,#16345222 0 2px,transparent 2px 9px),linear-gradient(#10253a,#081424);
+}
+#brief:has(.starters) .mug canvas{
+  width:108px;height:108px;top:66px;left:calc(50% - 54px);border:2px solid #6affec;
+  background:radial-gradient(#467579,#172d46);border-radius:50%;filter:none;
+}
+#brief:has(.starters) .mug small{background:transparent;top:4px;left:4px;letter-spacing:1.2px;font:14px hud}
+#brief:has(.starters) .mug b{font:26px slash;padding:0 6px 5px;text-align:center;letter-spacing:.8px}
+#recruits article:has(.starters) .keep{left:auto;top:4px;right:6px;z-index:2;border-radius:4px}
+#recruits .starters{position:absolute;inset:0 0 auto;height:246px;background:none;border:none;padding:0;display:block;pointer-events:none}
+#recruits .starters button{
+  position:absolute;pointer-events:auto;min-height:44px;width:47%;padding:5px 2px;gap:2px;
+  flex-direction:column;justify-content:center;align-items:center;text-align:center;
+  font:15px/1 hud;background:#102239f7;border:1px solid #4d6985;border-radius:8px;
+  box-shadow:0 3px 6px #03091588;clip-path:none;transition:background .12s,border .12s;
+  overflow:visible;transform:none;
+}
+#recruits .starters button:nth-child(1){top:32px;left:24%;width:52%}
+#recruits .starters button:nth-child(2){left:2%;top:161px}
+#recruits .starters button:nth-child(3){right:2%;top:161px}
+#recruits .starters small{margin:0;color:#a8bed6;font:12px hud}
+#recruits .starters button.activeSkill b:before{content:"✦ ";color:#ffe28c}
+#recruits .starters button:hover,#recruits .starters button:focus-visible{background:#243d56;border-color:#ffe098;z-index:4;color:#fff4c2}
+#recruits .starters button[aria-pressed=true]{background:#0b4447;border-color:#55f9de;color:#7affee;box-shadow:0 0 12px #00eccc33}
+#recruits .starters button[aria-pressed=true] b:before{content:"✓ ";color:#7affee}
+#recruits .starters span{display:none;pointer-events:none;position:absolute;top:calc(100% + 6px);left:0;width:207%;padding:8px;line-height:1.3;color:#f5fbff;background:#031324f7;box-shadow:0 6px 14px #0008;border:1px solid #65879b;border-radius:6px}
+#recruits .starters button:first-child span{width:181%;left:-40%}
+#recruits .starters button:last-child span{left:auto;right:0}
+#recruits .starters button:is(:hover,:focus-visible) span{display:block}
+#area,#mapCode{background:#102640;color:#80fff1;border:1px solid #47bcb7;border-radius:6px;padding:7px 8px;font:17px hud}
+#mapCode{width:93px;margin-left:4px}#mapCode::placeholder{color:#b4cad8}
+#actions #power[hidden],#area[hidden]{display:none}
+#actions #power:not(.on){border-color:#b78ce9;background:linear-gradient(140deg,#382c57,#181f3b)}
+#actions #power svg{color:#e6bcff}
+@media(max-width:520px){#recruits .starters button{font-size:13px;overflow-wrap:anywhere}#recruits .starters small{font-size:11px}#recruits .starters button:first-child{width:68%;left:16%}#recruits .starters button:first-child span{width:140%;left:-20%}.startRow{gap:5px}}

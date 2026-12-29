@@ -24,6 +24,7 @@ function match() {
     sfx() {},
     tip() {},
     playSample() {},
+    hurtVoice() {}, dryFire() {},
     camera() {},
     setTimeout() {},
     yellow: "",
@@ -37,6 +38,7 @@ function match() {
   vm.createContext(env);
   const source = [
     "variants",
+    "blocks", "combat/powers",
     "state",
     "recon",
     "perks",

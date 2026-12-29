@@ -207,6 +207,7 @@ $("hit").onclick = () => {
           : dist(u, a) - dist(u, b),
       )[0];
   if (target) return command(target);
+  if(!training && u.w>1 && !u.ammo)dryFire();
   tip(
     !training && u.w > 1 && !u.ammo
       ? "Magazin leer · N zum Nachladen"
@@ -403,7 +404,7 @@ function refreshActions() {
   $("hit").querySelector("span").textContent = mode
     ? mode === "suppress"
       ? "FEUER"
-      : mode === "kit"
+      : mode === "kit" || mode === "power"
         ? "EINSATZ"
         : "WERFEN"
     : training

@@ -123,13 +123,15 @@ function bossAnimation(m, dt) {
     m.fired = true;
     const blade = key === "Klingensturm",
       cross = key === "Kreuzfeuer";
-    if (!to) playSample(blade ? 1 : cross ? 15 : 16, 1.7, cross ? 1 : 0.8);
+    if(blade)playSample(1,1.7,.8);
     const hits = [];
     m.tiles.forEach((v, j) => {
       const [x, y] = pos(b),
         [a, h] = pos(v);
       const gun = !to && !blade;
       if (gun) {
+        const compact=cross&&j===0;
+        playSample(compact?15:18,.92,compact?1.06:.93);
         const start = bossGun(b, cross && j === 0 ? -1 : 1, v);
         if(exposed(b))fx.push({
           type: 1,

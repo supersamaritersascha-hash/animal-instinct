@@ -99,3 +99,17 @@ async function startMusic() {
     tip("Musik konnte nicht geladen werden");
   }
 }
+// One voiced impact per burst, with a cooldown for simultaneous blast victims.
+let lastVoice=-Infinity;
+function hurtVoice(v,loss){
+  if(!noise||time-lastVoice<.18||!exposed(v))return;
+  lastVoice=time;
+  playSample(!v.hp||loss>=5?21:loss>=3?20:19,1.7,.92+(v.kind%4)*.045);
+}
+function dryFire(){
+  sfx(950,.035,.15,.87);
+  setTimeout(()=>sfx(320,.05,.085,.7),39);
+}
+addEventListener("click",e=>{
+  if(dlg.open&&e.target.closest("button:not([data-starter])"))sfx(445,.058,.044,.23);
+});

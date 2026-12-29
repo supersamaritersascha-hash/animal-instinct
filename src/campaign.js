@@ -154,6 +154,7 @@ function resumeGame(text) {
         Number.isInteger(data.code) && data.code > 0 && data.code <= 999999
           ? data.code
           : 0,
+      area: ["dock","park","hall"].includes(data.area)?data.area:null,
       assist: data.assist === true,
       stage: data.stage,
       squad,
@@ -209,10 +210,13 @@ function beginRun(
   assist = false,
   picks = roster.map((a) => offerPerks(a)[0]),
   stage = 0,
+  area = null,
+  code = newCode(),
 ) {
   run = {
     format: 3,
-    code: newCode(),
+    code,
+    area: area==="random"?["dock","hall","park"][code%3]:area,
     assist,
     stage,
     van: false,
@@ -233,7 +237,7 @@ function launchMission() {
 }
 function initMission() {
   hacked = false;
-  caches = missions[run.stage][2].map(([x, y]) => ({ x, y }));
+  caches = (pier.supplies || missions[run.stage][2]).map(([x, y]) => ({ x, y }));
   for (const u of people.slice(0, 4)) {
     const a = team[u.i];
     u.mods = bonuses(a);
@@ -401,6 +405,7 @@ function showVan() {
     run = {
       format: run.format,
       code: run.code,
+      area: run.area,
       assist: run.assist,
       stage: n,
       van: false,

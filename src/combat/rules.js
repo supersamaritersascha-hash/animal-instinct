@@ -67,6 +67,7 @@ function obstruction(a, b, terrain = false) {
     if (terrain && x === b.x && y === b.y) continue;
     const obstacle = propAt(x, y);
     if (b.car && obstacle === b.car) continue;
+    if(obstacle?.skin && obstacle.t===14 && h<50)return "Deckung versperrt die Sicht";
     if (obstacle?.t === 7 && !obstacle.wreck && h < 25)
       return "Transporter versperrt die Sicht";
     if (obstacle?.t <= 2 && h + 34 < 54) return "Container versperrt die Sicht";
@@ -355,6 +356,7 @@ function rangeFor(u, limit) {
 }
 function command(b) {
   if (busy() || !b) return;
+  if(mode==="power")return usePower(b);
   if (mode === "suppress") return suppress(b);
   if (mode === "kit") return useKit(b);
   if (mode) return aimGrenade(b);
@@ -366,6 +368,7 @@ function command(b) {
   }
   const q = plan(people[selected], b);
   if (q.error) {
+    if(q.error.startsWith("Magazin leer"))dryFire();
     if (!training) cancelAim();
     refreshActions();
     return tip(q.error);

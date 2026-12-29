@@ -80,7 +80,7 @@ function floor(repaint = false) {
             }
       }
     }
-  if (!run?.stage) {
+  if (!run?.stage && !pier.area) {
     for (let d of [-1, 1]) {
       c.save();
       c.transform(d, 3 / 7, 0, 1, 0, -24 * size + 104);
@@ -116,9 +116,17 @@ function floor(repaint = false) {
     }
   }
   districtGround();
+  if(pier.tiles){
+    c.imageSmoothingEnabled=false;
+    pier.tiles.forEach((name,k)=>blockSprite(name,...groundPos({x:Math.floor(k/size),y:k%size})));
+    if(pier.area==="hall")for(let i=0;i<size;i++){
+      blockSprite("wall",...groundPos(worldCoords({x:i,y:-0.5})),0);
+      blockSprite("wall",...groundPos(worldCoords({x:-0.5,y:i})),3);
+    }
+  }
   if (!repaint) {
-    for (const [x, y, t, w = 1, d = 1] of pier.cargo)
-      props.push({ x, y, t, w, d });
+    for (const [x, y, t, w = 1, d = 1, skin] of pier.cargo)
+      props.push({ x, y, t, w, d, skin });
     for (const [x, y] of pier.lights) props.push({ x, y, w: 1, d: 1, t: 5 });
   }
   for (const o of props) {
@@ -149,6 +157,7 @@ function floor(repaint = false) {
   if (repaint) seed = oldSeed;
 }
 function prop(o) {
+  if(o.skin&&!o.wreck)return blockSprite(o.skin,o.a,o.b);
   if (o.t >= 6 && o.t <= 10) return vehicle(o);
   if (o.t === 11) return furniture(o);
   if (o.t === 12 || o.t === 13) return gardenBed(o);

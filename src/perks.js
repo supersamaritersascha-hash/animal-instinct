@@ -416,9 +416,10 @@ const effectText = {
   chargeSafe: "Sprengladungen verschonen dein Team",
 };
 const skillPool = (id) =>
-  id < 78 ? Math.floor(id / 3) : Math.floor((id - 78) / 4);
+  id >=182 ? id-182 : id < 78 ? Math.floor(id / 3) : Math.floor((id - 78) / 4);
 function skill(id) {
-  if (!Number.isInteger(id) || id < 0 || id >= 182) return null;
+  if (!Number.isInteger(id) || id < 0 || id >= 190) return null;
+  if(id>=182)return [...powers[id-182],"active",1];
   if (id < 78) return skills[skillPool(id)][id % 3];
   const [title, key, n] = advanced[skillPool(id)][(id - 78) % 4];
   return [
@@ -438,7 +439,7 @@ function branchIds(k) {
 function optionsFor(a, k) {
   const level = (a.perks?.length || 0) + 1;
   const ids = branchIds(k);
-  return (
-    level === 5 ? ids.slice(5) : ids.slice(0, Math.min(5, level + 2))
-  ).filter((id) => !a.perks?.includes(id));
+  const pool=level===5 ? ids.slice(5) : ids.slice(0,Math.min(5,level+2));
+  if(k<8&&level<5)pool.push(182+k);
+  return pool.filter((id) => !a.perks?.includes(id));
 }

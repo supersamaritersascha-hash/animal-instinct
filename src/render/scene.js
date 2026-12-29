@@ -252,6 +252,8 @@ function frame(now) {
           (aimTile ? "Bestätigen" : "Ziel wählen");
       }
     }
+  } else if(mode==="power"){
+    note=powerPreview(u,focus);
   } else if (mode === "kit") {
     note = kitPreview(u, focus);
     if (focus && !busy() && !(u.kit === 4 && recon))
@@ -402,7 +404,7 @@ function frame(now) {
     }
     c.restore();
   }
-  effects();techniqueEffects();
+  effects();techniqueEffects();powerEffects();
   if (fieldCombat())
     for (const fallen of people.slice(0, 4)) {
       if (fallen.hp || fallen.revived || !onDisplay(fallen)) continue;

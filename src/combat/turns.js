@@ -131,6 +131,8 @@ function detectGuards(clock = false, target = null) {
         ? "Beschuss"
         : v.tagged
           ? "Markierung"
+          : recon && living(true).some(a=>sees(a,v)||(dist(a,v)<=sightRange(a)&&cornerShot(a,v)))
+            ? "Sichtkontakt"
           : living(true).some(
                 (a) =>
                   dist(a, v) <= 6 && ((!recon && !insectAI(v)) || sees(v, a)),

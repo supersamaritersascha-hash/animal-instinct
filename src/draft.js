@@ -70,9 +70,9 @@ function deploy(roster, free = false, campaign = false) {
   team = roster;
   Object.assign(
     pier,
-    { rails: [], buildings: [], theme: null, foes: null },
+    { rails: [], buildings: [], theme: null, foes: null, area:null, tiles:null, blocks:null, supplies:null },
     team
-      ? variant(run?.stage || 0, run ? run.code : newCode(), run?.lab?.foes)
+      ? variant(run?.stage || 0, run ? run.code : newCode(), run?.lab?.foes, run?.area)
       : classicMap,
   );
   names.splice(0, 4, ...(team ? team.map((a) => a.name) : classicNames));
@@ -104,7 +104,7 @@ function openDraft(initial = false, inspect = false) {
     <div class="briefMap"><em>3 MISSIONEN</em> &nbsp; / &nbsp; 5 STUFEN</div>
     ${inspect ? "" : '<button id="openLab">⚙ Testmodus</button>'}
     ${initial ? "" : '<button id="leaveDraft" aria-label="Zurück">✕</button>'}</div>
-    <div class="briefLine">${inspect && run ? (run.lab ? "Testmodus" : "Stufe " + team[0].perks.length + " / 5") + " · " + missions[run.stage][1] : "Stufe 1 · Wähle je Agent einen Startperk. Jeder Aufstieg bietet eine zufällige Fähigkeit aus jedem der drei Zweige."}</div>
+    <div class="briefLine">${inspect && run ? (run.lab ? "Testmodus" : "Stufe " + team[0].perks.length + " / 5") + " · " + missions[run.stage][1] : "Stufe 1 · Wähle je Agent einen Startperk. ✦ Aktive Fähigkeit · einmal je Einsatz mit T. Zeige auf einen Perk für Details."}</div>
     <div id="recruits"></div>
     <div class="briefLine"><em>${inspect && run ? "AUFTRAG" : "NACHTSCHICHT"}</em> &nbsp; ${inspect && run ? "Z zeigt das Ziel. X öffnet Vorräte oder hackt das Terminal auf dem eigenen oder einem direkt angrenzenden Feld. Der Spielstand enthält den Missionsbeginn." : "Schalte sechs Wachen aus. Nähe, Beschuss oder Markierung alarmieren die Reserve vorzeitig. X öffnet Vorräte für 1 AP."}</div>
     <div class="briefFoot">
@@ -143,7 +143,11 @@ function openDraft(initial = false, inspect = false) {
         };
         keep.className = "keep";
         card.append(keep);
-        if (!choices.has(a)) choices.set(a, { ids: offerPerks(a), pick: null });
+        if (!choices.has(a)) {
+          const ids=offerPerks(a);
+          if(i<2)ids[0]=182+a.kind;
+          choices.set(a,{ids,pick:null});
+        }
         const choice = choices.get(a);
         const box = document.createElement("div");
         box.className = "starters";
@@ -153,6 +157,9 @@ function openDraft(initial = false, inspect = false) {
           const b = document.createElement("button");
           const source = [a.animal, weapons[a.w], extras[a.kit][0]][j];
           b.dataset.starter = id;
+          b.classList.toggle("activeSkill",id>=182);
+          b.setAttribute("aria-label",source+" · "+perkName(id)+" · "+skill(id)[1]);
+          b.onpointerenter=()=>{if(audio)sfx(510,.04,.027,.1)};
           b.setAttribute("aria-pressed", choice.pick === id);
           b.innerHTML =
             "<b>" +
@@ -247,9 +254,10 @@ function openDraft(initial = false, inspect = false) {
             "</option>",
         )
         .join("") +
-      '</select><span id="startHint"></span></div>';
+      '</select><select id="area" aria-label="Erstes Einsatzgebiet"><option value="random">Zufälliges Gebiet</option><option value="dock">Hafen</option><option value="hall">Lagerhalle</option><option value="park">Park</option></select><label>Kartencode <input id="mapCode" type="number" min="1" max="999999" placeholder="Zufall"></label><span id="startHint"></span></div>';
     const stage = $("startMission");
     stage.onchange = () => {
+      $("area").hidden=+stage.value!==0;
       $("startHint").textContent =
         missions[+stage.value][1] +
         (+stage.value ? " · Frühere Aufstiegsperks werden ausgelost." : "");
@@ -272,6 +280,8 @@ function openDraft(initial = false, inspect = false) {
         $("assist").checked,
         roster.map((a) => choices.get(a).pick),
         +stage.value,
+        $("area").value,
+        $("mapCode").validity.valid && +$("mapCode").value || newCode(),
       );
     if (readSave())
       $("saveNote").textContent =
