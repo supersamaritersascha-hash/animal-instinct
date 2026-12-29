@@ -1,6 +1,10 @@
-# Animal Instinct – Tactical Port 11.2
+# Animal Instinct – Tactical Port 12.1
 
 Native Godot-Fassung der Operation Green Venom auf dem Branch `godot-port`. Die HTML-Version 0.8.1 bleibt die Referenz. Die Windows-Ausgabe läuft nach dem Entpacken direkt über `Animal_Instinct.exe`.
+
+## G12.1 · Waffen, Treffer und Aktionsleiste
+
+Die Maschinenpistole schießt zwei kurze Impulse mit Rückstoß. Mantis feuert beim Kreuzfeuer zeitversetzt aus beiden Läufen. Die Soundeffekte für MP, Revolver und drei männliche Trefferlaute wurden für das Spiel generiert, geschnitten und als Mono-PCM in `assets/foley` abgelegt. Das Spiel wählt die Reaktion nach LP-Verlust und variiert die Tonhöhe. Geländer nutzen vorn einen Ausschnitt der Originalgrafik im Tiefensortiersystem. Ausrüstung und aktive Perks haben eigene Symbole in der unteren Aktionsleiste.
 
 ## G11.2 · Eckenschüsse und Trefferwirkung
 
@@ -103,6 +107,6 @@ Die Windows-Ausgabe wurde über das eingebettete Spielpaket in Godot ohne Bildau
 
 Der Workflow [Godot media review](../.github/workflows/godot-review.yml) startet bei Änderungen am Godot-Projekt, an Spielressourcen oder am Workflow auf `godot-port`. Er baut die Kampagnengrafiken neu und startet Godot unter Linux mit Xvfb und Software-OpenGL. Das Spiel auf dem eigenen Rechner und die lokalen Spielstände bleiben unberührt.
 
-Unter Actions den Lauf zum jeweiligen Commit öffnen. Das Archiv `godot-review-<Commit>` bleibt sieben Tage verfügbar. Es enthält den Film `play.mp4` mit 30 Bildern pro Sekunde, den unkomprimierten Stereomix `mix.wav`, vier Kamerabilder, Effektbilder, Bildnummern, Protokoll und Messbericht. Die erste Einstellung enthält Musik. Bei Schläger, Katana, Splittergranate, Rauchgranate, Schuss und Drohne ist die Musik stumm. Die Pegel gelten für das jeweilige Zeitfenster einschließlich Treffer- und Bediengeräuschen.
+Unter Actions den Lauf zum jeweiligen Commit öffnen. Das Archiv `godot-review-<Commit>` bleibt sieben Tage verfügbar. Es enthält den Film `play.mp4` mit 30 Bildern pro Sekunde, den unkomprimierten Stereomix `mix.wav`, vier Kamerabilder, Effektbilder, Bildnummern, Protokoll und Messbericht. Die erste Einstellung enthält Musik. Bei Schläger, Katana, Splittergranate, Rauchgranate, Schuss und Drohne ist die Musik stumm. Im Gewächshaus folgen vier Ansichten am Geländer, eine MP-Salve, beide Fernangriffe von Mantis und drei Trefferstärken. Für diese Aufnahme sind die Sprünge von Mantis ausgesetzt. Die Pegel gelten für das jeweilige Zeitfenster einschließlich Treffer- und Bediengeräuschen.
 
 Die Prüfung erkennt fehlende Effekte, leere oder zu ähnliche Ansichten und stumme oder abgeschnittene Tonspuren. Bei Vollaussteuerung gibt es eine Warnung. Für die Beurteilung von Posen, Überdeckungen und Timing den Film und die Einzelbilder ansehen. Der Test misst keine Windows-Bildrate.

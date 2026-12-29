@@ -22,7 +22,7 @@ for angle in (0, 90, 180, 270):
     views.append(pixels)
 print('Four distinct gameplay views verified.')
 marks = json.loads((folder/'frames.json').read_text())
-if len(marks) != 6:
+if len(marks) != 12:
     sys.exit('Incomplete test sequence')
 with wave.open(str(folder/'mix.wav')) as audio:
     if audio.getsampwidth()!=2 or audio.getnchannels()!=2:

@@ -78,6 +78,85 @@ func run():
 			quit(1)
 			return
 		marks.append([labels[i],start,frame])
+	var squad=[]
+	for j in 4:squad.append({"kind":j,"weapon":6,"kit":j,"perks":[182+j]})
+	b.deploy(2,squad,0,false)
+	var m=b.model
+	var hud=scene.get_node("HUD")
+	for key in ["compact","magnum","light","medium","heavy"]:
+		assert(b.sample(key).get_length()>.25)
+	var rail=b.rails.filter(func(r):return r.cell.x==7 and r.cell.y==13)[0]
+	m.units[0].cell=m.xy(rail.cell)
+	m.units[0].level=rail.cell.z
+	b.refresh_all()
+	assert(hud.buttons.power.visible and hud.captions.power.text=="Beben")
+	hud.buttons.power.pressed.emit()
+	assert(b.mode=="power")
+	b.cancel_aim()
+	for angle in 4:
+		b.focus_selected()
+		b.camera.zoom=Vector2.ONE*2.15
+		await wait_frames(11)
+		print("Rail ",angle," ",rail.layer.visible," ",rail.cell)
+		assert(rail.layer.visible==(angle<2))
+		if rail.layer.visible:assert(rail.layer.z_index>b.actors[0].z_index)
+		await snap("rail-%03d"%(90*angle))
+		b.rotate_view(1)
+	b.deploy(2,squad,0,false)
+	m.rng.seed=1234
+	var enemy=m.at(8)
+	var aim=m.at(0)
+	for x in m.size:
+		for y in m.size:
+			var spot=Vector3i(x,y,0)
+			if not m.walkable(spot,0) or m.dist(spot,enemy)<3 or m.dist(spot,enemy)>5:continue
+			if not m.obstruction(spot,enemy).is_empty() or not m.obstruction(enemy,spot).is_empty():continue
+			if abs(b.screen_pos(spot).x-b.screen_pos(enemy).x)<160:continue
+			aim=spot
+			break
+		if aim!=m.at(0):break
+	m.units[0].cell=m.xy(aim)
+	b.refresh_all()
+	b.focus_selected()
+	b.camera.zoom=Vector2.ONE*1.65
+	b.camera.position=(b.screen_pos(aim)+b.screen_pos(enemy))*.5
+	await wait_frames(10)
+	m.dodge_round=m.round_no # Keep Mantis in the same sight line for the return shots.
+	m.warning=preload("res://scripts/battle_model.gd").INVALID
+	var burst_start=frame
+	var shots=0
+	b.command({"cell":enemy,"target":8,"prop":-1})
+	b.confirm_action()
+	while b.working and frame-burst_start<200:
+		for e in b.effects:
+			if e.kind=="shot" and not e.has("recorded"):
+				e.recorded=true
+				shots+=1
+				await snap("compact-%d"%shots)
+		await wait_frames(1)
+	print("MP shots ",shots," from ",aim," to ",enemy)
+	assert(shots==2)
+	await wait_frames(18)
+	marks.append(["smg",burst_start,frame])
+	m.warning=preload("res://scripts/battle_model.gd").INVALID
+	for pattern in 2:
+		m.pattern=pattern
+		var mark=frame
+		b.boss_action()
+		var captured=false
+		for k in 54:
+			if not captured and b.effects.any(func(e):return e.kind=="shot"):
+				captured=true
+				await snap("mantis-%d"%pattern)
+			await wait_frames(1)
+		print("Boss ",pattern," ",captured)
+		assert(captured)
+		marks.append(["crossfire" if pattern==0 else "revolver",mark,frame])
+	for damage in [1,3,5]:
+		var mark=frame
+		m.wound(2,damage,"Probe")
+		await wait_frames(20)
+		marks.append(["hurt-%d"%damage,mark,frame])
 	if rendered:
 		var file=FileAccess.open(out.path_join("frames.json"),FileAccess.WRITE)
 		file.store_string(JSON.stringify(marks))

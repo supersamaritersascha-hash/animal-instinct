@@ -32,7 +32,7 @@ var step_goal=1
 var save_error=false
 
 func _ready():
-	get_window().title="Animal Instinct — Godot Tactical Port 11.2"
+	get_window().title="Animal Instinct — Godot Tactical Port 12.1"
 	# Menu stays active while the battlefield is disabled.
 	board.music.reparent(self)
 	if not board.music.playing:board.music.play()

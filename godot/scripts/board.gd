@@ -17,7 +17,7 @@ const Art=preload("res://scripts/visual_assets.gd")
 const ACTOR=preload("res://scenes/actor.tscn")
 const PROP=preload("res://scenes/prop.tscn")
 const FONT=preload("res://assets/BarlowCondensed_700Bold.ttf")
-const SHOT_TIMES=[[.42],[.22,.43],[.24],[.22,.33,.44],[.36],[.2,.295,.39,.485,.58],[.19,.28],[.22],[.28],[.23]]
+const SHOT_TIMES=[[.42],[.22,.43],[.24],[.22,.33,.44],[.36],[.2,.295,.39,.485,.58],[.205,.335],[.22],[.28],[.23]]
 var model=Battle.new()
 var stage=0
 var roster=[]
@@ -156,10 +156,19 @@ func dry_fire():
 		player.play()
 	route_changed.emit("Magazin leer · N zum Nachladen")
 
-func sound(name:String,volume:float=-10.0)->void:
+var foley={}
+func sample(key:String)->AudioStreamWAV:
+	if not foley.has(key):
+		var path="res://assets/foley/"+key+".wav.bin"
+		foley[key]=AudioStreamWAV.load_from_buffer(FileAccess.get_file_as_bytes(path))
+	return foley[key]
+
+func sound(name:String,volume:float=-10.0,pitch:float=1.0)->void:
 	if DisplayServer.get_name()=="headless":return
 	var player=AudioStreamPlayer.new();add_child(player)
-	player.stream=load("res://assets/audio/"+name+".wav");player.volume_db=volume
+	player.stream=sample("compact" if name=="mp" else "magnum") if name in ["mp","magnum"] else load("res://assets/audio/"+name+".wav")
+	player.volume_db=volume
+	player.pitch_scale=pitch
 	player.finished.connect(player.queue_free)
 	player.play()
 
@@ -179,6 +188,7 @@ func reset()->void:
 	for p in model.props:
 		var obj=PROP.instantiate()
 		props_root.add_child(obj);obj.configure(p,model.size,turn);props.append(obj)
+	install_rails()
 	for u in model.units:
 		var a=ACTOR.instantiate()
 		actors_root.add_child(a);a.configure(u,model.size);actors.append(a)
@@ -187,6 +197,48 @@ func reset()->void:
 	unit_selected.emit(0);state_changed.emit()
 	route_changed.emit("Wähle einen Agenten oder ein erreichbares Feld.")
 	result_changed.emit("")
+
+# Repaint the exact slanted strip from the atlas at the height of the roof edge.
+# Back edges already appear behind actors as part of the original roof.
+var rails=[]
+func install_rails():
+	rails.clear()
+	for c in model.rails:
+		for p in props:
+			if not p.is_structure() or not Rect2i(p.item.cell,p.item.extent).has_point(model.xy(c)):continue
+			for edge in model.rails[c]:
+				var layer=Node2D.new()
+				props_root.add_child(layer)
+				var rail={"layer":layer,"roof":p,"cell":c,"dir":Vector2(edge.dir)}
+				layer.draw.connect(draw_rail.bind(rail))
+				rails.append(rail)
+			break
+
+func sync_rails():
+	for r in rails:
+		var d=Iso.direction(r.dir,turn)
+		var layer=r.layer
+		layer.visible=d.x+d.y>0 and r.roof.visible and not r.roof.interior and show_cell(r.cell)
+		if not layer.visible:continue
+		layer.position=screen_pos(r.cell)+Vector2((d.x-d.y)*27,12)
+		layer.z_index=clampi(roundi(layer.position.y+2*model.height(r.cell))+1700,1050,2499)
+		layer.modulate=r.roof.modulate
+		layer.queue_redraw()
+
+func draw_rail(r:Dictionary):
+	var layer=r.layer
+	var frame=r.roof.visual
+	if frame==null:return
+	var d=Iso.direction(r.dir,turn)
+	var poly=PackedVector2Array()
+	var uv=PackedVector2Array()
+	var tex=Art.texture(frame.page)
+	var origin=Art.region(frame).position-Art.destination(frame).position+layer.position-r.roof.position
+	for v in [Vector2(-24,-21),Vector2(24,-21),Vector2(24,1),Vector2(-24,1)]:
+		var point=Vector2(v.x*(d.x-d.y),v.y-v.x*3.0/7)
+		poly.append(point)
+		uv.append((origin+point)/tex.get_size())
+	layer.draw_colored_polygon(poly,Color.WHITE,uv,tex)
 
 func screen_pos(c:Vector3i)->Vector2:
 	return Iso.project(Vector2(c.x,c.y),model.size,turn)-Vector2(0,model.height(c))
@@ -236,6 +288,7 @@ func refresh_all()->void:
 				var margin=float(data.extent.x+data.extent.y)*29
 				p.masks=Depth.masks(solids,Iso.view_cell(Vector2(data.cell),model.size,turn),Iso.project(Vector2(data.cell),model.size,turn),margin)
 				p.queue_redraw()
+	sync_rails()
 	update_zones()
 	overlay.sync_clouds()
 	for i in actors.size():
@@ -714,7 +767,12 @@ func animate_attack(index:int,target:Vector3i,hits:int,apply:bool=true,plan:Dict
 		if model.units[index].hp<=0:break
 		if apply and plan.target>=0 and not model.units[plan.target].hp:break
 		var target_pos=screen_pos(target)
-		if a.visible:sound(SOUND_NAMES[w],-13)
+		if a.visible:
+			if w==6:
+				sound("mp",-6,1.025 if j%2==0 else .965)
+				a.recoil=-a.position.direction_to(target_pos)*4.0+Vector2.UP*1.6
+				a.update_projection()
+			else:sound(SOUND_NAMES[w],-13)
 		if w<2 and a.visible:
 			var dir=a.position.direction_to(target_pos)
 			a.recoil=dir*(21 if w==0 else 15)
@@ -997,6 +1055,13 @@ func boss_jump(cell:Vector3i,slam:bool):
 			if model.at(j) in model.area_tiles(cell):model.wound(j,3+int(model.units[8].hp<=15),"Sprung")
 	refresh_all()
 
+func boss_shot(actor,dest:Vector2,slot:int,cross:bool):
+	sound("magnum",-6 if cross else -4,(1.08 if slot==0 else 1.0) if cross else .89)
+	actor.recoil=-actor.position.direction_to(dest)*5+Vector2.UP*2
+	actor.update_projection()
+	tracer(actor,dest,Color("#ffce78"),slot)
+	shake=maxf(shake,1.5 if cross else 2.3)
+
 func boss_action():
 	var u=model.units[8]
 	u.ap-=1
@@ -1030,15 +1095,18 @@ func boss_action():
 	actor.action="slash" if blade else "attack";actor.action_progress=0
 	create_tween().tween_property(actor,"action_progress",1.0,.79)
 	await get_tree().create_timer(.32).timeout
-	sound("blade" if blade else "mp" if cross else "pistol",-8)
+	if blade:sound("blade",-8)
 	for j in targets:
 		var b=model.at(j)
 		if actor.visible:
 			var dest=screen_pos(b)-Vector2(0,32)
 			if blade:add_effect(actor.position-Vector2(0,55),dest,Color("#dbff72"),"slash",.24)
 			else:
-				tracer(actor,dest,Color("#dbff72"),targets.find(j) if cross else 1)
-				if cross and targets.size()==1:tracer(actor,dest,Color("#dbff72"),1)
+				if cross and j!=targets[0]:await get_tree().create_timer(.115).timeout
+				boss_shot(actor,dest,targets.find(j) if cross else 1,cross)
+				if cross and targets.size()==1:
+					await get_tree().create_timer(.115).timeout
+					boss_shot(actor,dest,1,true)
 		if blade or model.rng.randi_range(1,100)<=88+model.command_bonus(8,j)-model.cover(a,b)-model.perk(j,"avoid")-30*int(u.pin>0):
 			var loss=model.wound(j,(3 if cross else 4)+int(u.hp<=15),msg)
 			actors[j].flash=1.0
@@ -1312,15 +1380,20 @@ func _draw()->void:
 	for cell in floor_zone:preload("res://scripts/prop.gd").paint_zone(self,cell)
 
 var last_call={}
-func play_voice(i:int,howl:bool=false):
+func play_voice(i:int,howl:bool=false,loss:int=1):
 	if DisplayServer.get_name()=="headless":return
-	if not howl and clock-last_call.get(i,-1.0)<.24:return
+	if not howl and clock-last_call.get(i,-1.0)<.30 and model.units[i].hp>0 and loss<5:return
 	last_call[i]=clock
 	var u=model.units[i]
 	var player=AudioStreamPlayer.new()
-	player.stream=voices.clip(16 if howl else u.kind if u.ally else u.kind+4)
-	player.volume_db=-10 if howl else -13 if u.ally else -16
-	player.pitch_scale=1+.06*sin(clock*7+i)
+	if howl:
+		player.stream=voices.clip(16)
+		player.volume_db=-10
+	else:
+		var tier=2 if loss>=5 or u.hp<=0 else 1 if loss>=3 else 0
+		player.stream=sample(["light","medium","heavy"][tier])
+		player.volume_db=[-15,-9,-11][tier]-(0 if u.ally else 2)
+		player.pitch_scale=[.91,1.02,.87,.96,1.07,1.04,.92,.99][u.kind%8]+.035*sin(clock*7+i)
 	add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()
@@ -1332,7 +1405,7 @@ func hit_response(i:int,loss:int):
 	if not a.moving and a.data.hp>0:
 		a.recoil=Vector2(-a.last_dir*minf(8,2+loss),-2)
 		a.update_projection()
-	play_voice(i)
+	play_voice(i,false,loss)
 	if loss>=5:shake=maxf(shake,2.4)
 
 func draw_guide():

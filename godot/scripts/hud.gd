@@ -53,7 +53,25 @@ func panel()->PanelContainer:
 func spacer(h:HBoxContainer)->void:
 	var g=Control.new();g.mouse_filter=Control.MOUSE_FILTER_IGNORE;g.size_flags_horizontal=Control.SIZE_EXPAND_FILL;h.add_child(g)
 
+const KIT_ICONS=["hook","pistol","knife","kit","drone","shield","charge","bolt"]
+const POWER_ICONS=["quake","blood","fort","jaws","mist","flare","rush","howl"]
+var icon_cache={}
 const ICONS={
+ "hook":"M4 20Q1 14 7 15T12 9L17 4M9 4Q13 1 17 4Q21 8 18 13M8 7L9 4L12 5M16 11L18 13L21 11M11 7L15 11",
+ "pistol":"M2 5H22V10H11L8 19H3L6 10H2ZM11 10V14H15L16 10M5 6V8M8 6V8",
+ "knife":"M3 21L9 15M6 12L12 18M8 13L15 6L22 2L19 10L11 16",
+ "drone":"M8 11H16V15H8ZM3 6H8L10 11M21 6H16L14 11M2 9H6M18 9H22M12 16V18M6 21L8 18M18 21L16 18",
+ "charge":"M4 8H20V21H4ZM8 8V21M16 8V21M12 8V4H16M17 2L19 4L17 6",
+ "bolt":"M14 2L4 14H11L9 22L20 9H13Z",
+ "power":"M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9Z",
+ "quake":"M12 2V13M7 8L12 13L17 8M2 16H10L8 21M22 16H14L16 21",
+ "blood":"M4 14L18 3L15 10M18 3L10 4M4 20L11 14M17 12Q10 22 17 22Q24 22 17 12Z",
+ "fort":"M3 4H21V13L12 22L3 13ZM8 5V13L12 17L16 13V5",
+ "jaws":"M2 6L21 3L17 9L14 5L10 10L7 6M2 7V17L21 21L17 15L14 19L10 14L7 18",
+ "mist":"M2 17H13M4 21H10M5 12Q4 7 9 8Q11 2 15 6M13 14L22 5M15 5H22V12",
+ "flare":"M12 2V6M12 18V22M2 12H6M18 12H22M5 5L8 8M16 16L19 19M5 19L8 16M16 8L19 5M12 9L15 12L12 15L9 12Z",
+ "rush":"M2 9H10L8 5L21 12L8 19L10 15H2M4 12H13",
+ "howl":"M2 10H6L12 4V20L6 14H2ZM15 8Q20 12 15 16M18 4Q26 12 18 20",
  "move":"M4 20L9 15L13 19L20 12M14 12H20V18M4 4H11V11H4Z",
  "hit":"M12 4A8 8 0 1 0 12.01 4M12 1V7M12 17V23M1 12H7M17 12H23M12 12H12.1",
  "kit":"M4 6H20V21H4ZM9 6V3H15V6M8 13H16M12 9V17",
@@ -69,10 +87,12 @@ const ICONS={
  "shield":"M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6Z"
 }
 func vector_icon(key:String)->Texture2D:
+	if icon_cache.has(key):return icon_cache[key]
 	var im=Image.new()
 	var svg='<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24"><path stroke="white" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="'+ICONS[key]+'"/></svg>'
 	im.load_svg_from_string(svg)
-	return ImageTexture.create_from_image(im)
+	icon_cache[key]=ImageTexture.create_from_image(im)
+	return icon_cache[key]
 
 func centered(value:String,sz:int,color:Color)->Label:
 	var t=label(value,sz,color)
@@ -123,8 +143,6 @@ func _ready()->void:
 	info.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	turn_label=label("",19,ACCENT);info.add_child(turn_label)
 	goal=button("Nachtschicht",board.show_goal,245);info.add_child(goal)
-	power=button("",func():board.toggle_mode("power"),245)
-	info.add_child(power)
 	var tools=VBoxContainer.new();root.add_child(tools)
 	tools.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT);tools.offset_left=-94;tools.offset_right=-16;tools.offset_top=-190;tools.offset_bottom=165
 	for item in [["+",func():board.zoom_at(1.22,root.size*.5)],["Mitte C",board.fit_map],["Ebene H",board.set_level],["Sicht V",toggle_sight],["−",func():board.zoom_at(1/1.22,root.size*.5)],["−90° A",func():board.rotate_view(-1)],["+90° D",func():board.rotate_view(1)]]:
@@ -166,6 +184,8 @@ func _ready()->void:
 	action(row,"move","Bewegen","Esc","Feld wählen",board.cancel_aim)
 	action(row,"hit","ZIELEN","Space","Ziel wählen",board.target_or_confirm)
 	action(row,"kit","Ausrüstung","Q","",func():board.toggle_mode("kit"))
+	action(row,"power","Spezial","T","1 AP",func():board.toggle_mode("power"))
+	power=buttons.power
 	action(row,"reload","Nachladen","N","1 AP",board.reload_action)
 	action(row,"suppress","Unterdrücken","U","1 AP · 1 Mun.",func():board.toggle_mode("suppress"))
 	action(row,"watch","Feuerschutz","O","Zug endet",board.watch_action)
@@ -213,10 +233,11 @@ func refresh()->void:
 	power.visible=m.perk(board.selected_index,"active")>0
 	if power.visible:
 		var skill=Battle.Roster.SPECIAL[u.kind]
-		power.text="T    "+skill[0]+"   ·   "+("Verbraucht" if u.spent else "1 AP")
-		power.tooltip_text=skill[1]+" Einmal pro Einsatz."
+		captions.power.text=skill[0]
+		icon_nodes.power.texture=vector_icon(POWER_ICONS[u.kind])
+		details.power.text="Verbraucht" if u.spent else "1 AP · einmal"
+		power.tooltip_text=skill[0]+"  [T]\n"+skill[1]+" Einmal pro Einsatz."
 		power.disabled=board.working or m.phase!="player" or u.hp<=0 or u.ap<=0 or u.spent
-		power.add_theme_stylebox_override("normal",style(Color("#224446") if board.mode=="power" else BG,ACCENT))
 	mission_label.text="   0%d   /   %s"%[m.stage+1,Battle.Roster.MISSIONS[m.stage].to_upper()]
 	goal.text="01   /   Hafen sichern   ·   %d Wachen"%left
 	if m.stage==1:goal.text="02   /   "+("Fluchtzone erreichen" if m.hacked else "RELAY hacken   ·   X")
@@ -245,7 +266,12 @@ func refresh()->void:
 	buttons.hit.disabled=off or (not board.mode.is_empty() and board.marked.is_empty())
 	captions.hit.text="ZIELEN" if board.marked.is_empty() else "AUSFÜHREN"
 	details.hit.text="Ziel wählen" if board.marked.is_empty() else "Bestätigen"
+	icon_nodes.kit.texture=vector_icon(KIT_ICONS[u.kit])
+	buttons.kit.tooltip_text=Battle.KITS[u.kit]+"  [Q]"
 	captions.kit.text=Battle.KITS[u.kit]
+	buttons.suppress.visible=m.automatic(board.selected_index)
+	buttons.reload.visible=u.weapon>=2
+	buttons.watch.visible=u.weapon>=2 and u.weapon not in [7,9]
 	details.kit.text="1 AP · "+(str(u.uses)+" übrig" if Battle.KIT_USES[u.kit]>0 else "frei")
 	details.frag.text="1 AP · %d übrig"%m.frag
 	details.smoke.text="1 AP · %d übrig"%m.smoke_count
