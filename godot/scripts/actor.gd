@@ -88,6 +88,7 @@ func stance(edges:Array)->void:
 	cover_pose="duck" if edge.value==22 else "left" if (d.x-d.y)*last_dir<0 else "right"
 
 func current_frame() -> Dictionary:
+	if falling:return rig[0].fall[mini(9,int(fall_progress*10))]
 	var key=action
 	var back=pose_back
 	var progress=action_progress
@@ -103,14 +104,26 @@ func current_frame() -> Dictionary:
 	var poses=row.get(key,row.idle)
 	return poses[clampi(floori(progress*poses.size()),0,poses.size()-1)]
 
-func muzzle_location()->Vector2:
-	var barrel=[0,0,31,31,44,37,23,30,31,35][data.weapon]
-	var k=[1.11,1,1.14,1,.86,.92,1.06,1,.9,.98,1.07,1][kind]
-	var pitch=clampf(aim_angle,-1.30,1.25) if absf(aim_angle)>.95 else -.52 if pose_back else .16
-	var depth=absf(sin(pitch))
-	var grip=Vector2(17+depth*5,-38-depth*6) if pose_back else Vector2(10-depth*6,-35+depth)
-	var tip=grip+Vector2.from_angle(pitch)*barrel/Vector2(cos(pitch),1.91*sin(pitch)).length()
-	return position+tip*Vector2(last_dir*1.12,1.1)*k
+func muzzle_location(slot:int=0)->Vector2:
+	var tips=current_frame().get("tips",[])
+	if tips.is_empty():return position-Vector2(0,34)
+	var tip=tips[clampi(slot,0,tips.size()-1)]
+	return position+Vector2(tip[0]*facing_sign(),tip[1])
+
+var defeated=false
+var falling=false
+var fall_progress=0.0
+func defeat():
+	if defeated or ally:return
+	defeated=true
+	if not visible:return
+	falling=true
+	flash=1.0
+	var tween=create_tween()
+	tween.tween_property(self,"fall_progress",1.0,.83 if kind==11 else .54)
+	await tween.finished
+	falling=false
+	hide()
 
 func _process(delta: float) -> void:
 	idle_phase += delta*0.50
@@ -134,6 +147,12 @@ func _draw() -> void:
 	if not front or data.is_empty():
 		return
 	hp=int(data.hp);max_hp=int(data.max_hp);ap=int(data.ap)
+	if falling:
+		var frame=current_frame()
+		var box=Art.destination(frame,SCALE)
+		draw_colored_polygon(oval_shape(Vector2.ZERO,Vector2(28,10)),Color(.02,.04,.12,.65*(1-fall_progress)))
+		Depth.draw(self,Art.texture(frame.page),Art.region(frame),box,facing_sign(),masks,Color.WHITE,Color.TRANSPARENT)
+		return
 	if hp<=0:
 		if ally:
 			draw_rect(Rect2(-16,-11,32,14),Color("#260f1b"))

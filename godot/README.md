@@ -1,6 +1,14 @@
-# Animal Instinct – Tactical Port 09
+# Animal Instinct – Tactical Port 10
 
 Native Godot-Fassung der Operation Green Venom auf dem Branch `godot-port`. Die HTML-Version 0.8.1 bleibt die Referenz. Die Windows-Ausgabe läuft nach dem Entpacken direkt über `Animal_Instinct.exe`.
+
+## Änderungen in G10
+
+- Pro Agent liegt die Spezies über dem runden Porträt. Die Primärwaffe steht unten links und die Sekundärausrüstung unten rechts. Beim Überfahren erscheint die Wirkung. Nach der Wahl bleibt der gewählte Effekt sichtbar.
+- Die Projektilspuren folgen den Mündungspunkten der einzelnen Animationsbilder. Ein leerer Abzug erzeugt einen kurzen mechanischen Klick ohne AP-Verbrauch.
+- Flucht- und Sprungmarkierungen werden auf Boden oder Dach gezeichnet. Dadurch liegen Objekte im Vordergrund wieder vor der Markierung.
+- Besiegte Gegner fallen vor dem Missionsbericht. Mantis bewegt im Stand Körper, Waffen und Klingen.
+- Für vorhandene G9-Kontrollpunkte bleibt der interne Godot-Projektname erhalten. Der Fenstertitel zeigt die neue Version an.
 
 ## Spielen
 
@@ -49,12 +57,12 @@ Alternativ nach dem Erzeugen der Grafiken `godot/project.godot` öffnen und F5 d
 ```sh
 node godot/tests/compare_depth.cjs
 node godot/tests/compare_variants.cjs
-for test in smoke depth atlas battle_smoke districts operation run_campaign; do
+for test in smoke depth atlas presentation battle_smoke districts operation run_campaign; do
   godot --headless --path godot --script "res://tests/$test.gd" || exit 1
 done
 ```
 
-Die Vergleichstests prüfen Projektion und Verdeckungsmasken an 1.732 Positionen sowie 120 Varianten der drei Karten gegen die Browserfassung. Der Atlas-Test prüft Bildgrenzen und dekodiert die Seiten. Der Operationstest setzt gezielt Sieg- und Niederlagebedingungen. Der separate Kampagnentest spielt alle drei Karten über reguläre Aktionen mit einem festgelegten Team im Probelauf. Er kennt die Gegnerpositionen zur Navigation und verwendet feste Zufallswerte. Er misst keine Spielbalance.
+Die Vergleichstests prüfen Projektion und Verdeckungsmasken an 1.732 Positionen sowie 120 Varianten der drei Karten gegen die Browserfassung. Der Atlas-Test prüft Bildgrenzen und dekodiert die Seiten. Der Präsentationstest bewegt die Maus über die zwölf Perks und prüft Zonen, Klickgeräusch, Fallanimation und Mantis. Der Operationstest setzt gezielt Sieg- und Niederlagebedingungen. Der separate Kampagnentest spielt alle drei Karten über reguläre Aktionen mit einem festgelegten Team im Probelauf. Er kennt die Gegnerpositionen zur Navigation und verwendet feste Zufallswerte. Er misst keine Spielbalance.
 
 ## Abgrenzung
 

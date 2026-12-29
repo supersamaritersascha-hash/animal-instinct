@@ -70,6 +70,37 @@ func _ready()->void:
 	reset()
 	get_viewport().size_changed.connect(func():fit_map() if not working else null)
 
+var click_stream:AudioStreamWAV
+signal dry_fired
+func dry_fire():
+	dry_fired.emit()
+	if not click_stream:
+		# Two short mechanical impacts, a hammer followed by the spring return.
+		var samples=PackedByteArray()
+		samples.resize(4410*2)
+		var noise=RandomNumberGenerator.new()
+		noise.seed=109
+		for i in 4410:
+			var t=float(i)/44100.0
+			var x=0.0
+			for strike in [0.0,.023]:
+				var age=t-strike
+				if age<0:continue
+				var ring=.48*sin(13400*age)+.27*sin(21120*age)+.25*sin(4230*age)
+				x+=(1.0 if strike==0 else .44)*(.62*noise.randf_range(-1,1)*exp(-780*age)+.47*ring*exp(-198*age))
+			samples.encode_s16(i*2,clampi(roundi(x*30200),-32767,32767))
+		click_stream=AudioStreamWAV.new()
+		click_stream.mix_rate=44100
+		click_stream.format=AudioStreamWAV.FORMAT_16_BITS
+		click_stream.data=samples
+	if DisplayServer.get_name()!="headless":
+		var player=AudioStreamPlayer.new()
+		add_child(player)
+		player.stream=click_stream
+		player.finished.connect(player.queue_free)
+		player.play()
+	route_changed.emit("Magazin leer · N zum Nachladen")
+
 func sound(name:String,volume:float=-10.0)->void:
 	if DisplayServer.get_name()=="headless":return
 	var player=AudioStreamPlayer.new();add_child(player)
@@ -129,6 +160,7 @@ func refresh_all()->void:
 	# Collect all structural masks before testing smaller props, independent of map order.
 	var order=props.filter(func(o):return o.is_structure())+props.filter(func(o):return not o.is_structure())
 	for p in order:
+		if p.zone.size():p.zone.clear();p.queue_redraw()
 		var data=p.item;var room=model.rooms.get(data.cell,-1)
 		var interior=room_open(room)
 		p.set_interior(interior)
@@ -144,13 +176,15 @@ func refresh_all()->void:
 				var margin=float(data.extent.x+data.extent.y)*29
 				p.masks=Depth.masks(solids,Iso.view_cell(Vector2(data.cell),model.size,turn),Iso.project(Vector2(data.cell),model.size,turn),margin)
 				p.queue_redraw()
+	update_zones()
 	for i in actors.size():
 		var a=actors[i];var c=model.at(i);var u=model.units[i]
 		a.world_cell=Vector2(c.x,c.y);a.altitude=model.height(c)
 		a.selected=i==selected_index;a.update_projection();a.stance(model.edge_cover(c))
 		a.other_floor=not show_cell(c)
 		a.modulate.a=.27 if a.other_floor else 1.0
-		a.visible=model.exposed(i) and (u.hp>0 or u.ally)
+		if not u.ally and u.hp<=0:a.defeat()
+		a.visible=model.exposed(i) and (u.hp>0 or u.ally or a.falling)
 	if model.phase=="player" and model.units[selected_index].hp>0:
 		reach=model.paths(selected_index,model.pace(selected_index)*int(model.units[selected_index].ap))
 	else:reach={}
@@ -335,7 +369,9 @@ func command(p:Dictionary)->void:
 		cancel_aim();return
 	var q=plan_for(p)
 	if q.has("error"):
-		route_changed.emit(q.error);return
+		if q.error.begins_with("Magazin leer"):dry_fire()
+		else:route_changed.emit(q.error)
+		return
 	if q.has("chance") or not mode.is_empty():
 		if marked==p:confirm_action();return
 		if marked.is_empty():aim_facing=actors[selected_index].facing_world
@@ -365,12 +401,17 @@ func target_or_confirm()->void:
 	if nearest>=0:
 		command({"cell":model.at(nearest),"target":nearest,"prop":-1})
 	else:
-		route_changed.emit("Magazin leer · N zum Nachladen" if u.weapon>=2 and not u.ammo else "Kein Ziel erreichbar")
+		if u.weapon>=2 and not u.ammo:dry_fire()
+		else:route_changed.emit("Kein Ziel erreichbar")
 
 func confirm_action()->void:
 	if working or marked.is_empty() or model.phase!="player":return
 	var p=marked.duplicate(true);var q=plan_for(p)
-	if q.has("error"):route_changed.emit(q.error);cancel_aim();return
+	if q.has("error"):
+		cancel_aim()
+		if q.error.begins_with("Magazin leer"):dry_fire()
+		else:route_changed.emit(q.error)
+		return
 	var action_mode=mode
 	marked={};mode=""
 	preview_changed.emit({})
@@ -395,7 +436,7 @@ func confirm_action()->void:
 			a.action="pistol";a.action_progress=0
 			create_tween().tween_property(a,"action_progress",1.0,.88)
 			await get_tree().create_timer(.36).timeout
-			sound("pistol",-10);add_effect(start+Vector2(35*a.facing_sign(),0),dest,Color("#ffe397"),"shot",.15)
+			sound("pistol",-10);tracer(a,dest,Color("#ffe397"))
 		elif kit==4:
 			var flight=.65+start.distance_to(dest)/460.0
 			sound("rotor",-12);add_effect(start,dest,Color("#5affeb"),"drone",flight)
@@ -445,8 +486,11 @@ func finish_action()->void:
 				if targets.is_empty() or model.units[i].stun:continue
 				var path=ai_route(i,targets[0],model.pace(i))
 				if path.size() and model.cover(model.at(targets[0]),path[-1])>model.cover(model.at(targets[0]),model.at(i)):await walk_unit(i,path,false)
+	refresh_all()
+	while actors.any(func(actor):return actor.falling):
+		await get_tree().process_frame
 	working=false;moving_changed.emit(false);hover=Battle.INVALID;marked={};mode="";route.clear()
-	preview_changed.emit({});refresh_all()
+	preview_changed.emit({})
 	var result=model.outcome()
 	if not result.is_empty():model.phase=result;result_changed.emit(result);state_changed.emit()
 	else:
@@ -532,7 +576,7 @@ func animate_attack(index:int,target:Vector3i,hits:int,apply:bool=true,plan:Dict
 		var target_pos=screen_pos(target)
 		if a.visible:sound(SOUND_NAMES[w],-13)
 		if w>=2:
-			add_effect(a.muzzle_location(),target_pos-Vector2(0,28),Color("#ffce45"),"shot",.12)
+			tracer(a,target_pos-Vector2(0,28),Color("#ffce45"))
 		else:add_effect(a.position-Vector2(0,28),target_pos-Vector2(0,28),Color("#51ffeb"),"slash",.23)
 		if apply:
 			var p=plan
@@ -757,7 +801,12 @@ func boss_action():
 	sound("blade" if blade else "mp" if cross else "pistol",-8)
 	for j in targets:
 		var b=model.at(j)
-		if actor.visible:add_effect(actor.position-Vector2(0,55),screen_pos(b)-Vector2(0,32),Color("#dbff72"),"slash" if blade else "shot",.24)
+		if actor.visible:
+			var dest=screen_pos(b)-Vector2(0,32)
+			if blade:add_effect(actor.position-Vector2(0,55),dest,Color("#dbff72"),"slash",.24)
+			else:
+				tracer(actor,dest,Color("#dbff72"),targets.find(j) if cross else 1)
+				if cross and targets.size()==1:tracer(actor,dest,Color("#dbff72"),1)
 		if blade or model.rng.randi_range(1,100)<=88+model.command_bonus(8,j)-model.cover(a,b)-model.perk(j,"avoid")-30*int(u.pin>0):
 			var loss=model.wound(j,(3 if cross else 4)+int(u.hp<=15),msg)
 			actors[j].flash=1.0
@@ -967,6 +1016,11 @@ func refresh_occlusion()->void:
 				alpha=.26 if p.item.kind==5 else .6;break
 		p.set_front_transparency(alpha)
 
+func tracer(actor,dest:Vector2,color:Color,slot:int=0):
+	add_effect(actor.muzzle_location(slot),dest,color,"shot",.105)
+	effects.back().shooter=actor
+	effects.back().slot=slot
+
 func add_effect(a:Vector2,b:Vector2,color:Color,kind:String,lifetime:float)->void:
 	effects.append({"a":a,"b":b,"color":color,"kind":kind,"life":lifetime,"age":0.0})
 func add_text(p:Vector2,value:String,color:Color)->void:
@@ -978,6 +1032,25 @@ func _process(delta:float)->void:
 	messages=messages.filter(func(m):return m.age<1.0)
 	overlay.queue_redraw()
 
+var floor_zone=[]
+func update_zones():
+	floor_zone.clear()
+	var center=Battle.EXIT if stage==1 else model.warning if stage==2 else Battle.INVALID
+	if center==Battle.INVALID:return
+	for c in model.area_tiles(center):
+		if not show_cell(c):continue
+		var point={"pos":screen_pos(c),"danger":stage==2,"label":c==center}
+		if c.z==0:
+			if model.prop_at(c)<0:floor_zone.append(point)
+		else:
+			# Paint elevated tiles in the draw pass of their supporting roof.
+			for p in props:
+				if p.is_structure() and p.visible and model.has_footprint(p.item,model.xy(c)):
+					point.pos-=p.position
+					p.zone.append(point)
+					p.queue_redraw()
+					break
+
 func _draw()->void:
 	if model.size==0:return
 	var g=Art.ground_frame(turn)
@@ -987,3 +1060,5 @@ func _draw()->void:
 			var c=Vector3i(x,y,0)
 			if model.fog_enabled and not model.visible_cells.has(c):
 				draw_colored_polygon(Iso.diamond(screen_pos(c),.99),Color(.012,.025,.085,.42 if model.seen.has(c) else .83))
+
+	for cell in floor_zone:preload("res://scripts/prop.gd").paint_zone(self,cell)

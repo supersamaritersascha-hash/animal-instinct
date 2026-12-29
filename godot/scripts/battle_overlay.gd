@@ -9,17 +9,7 @@ func _draw()->void:
 	var m=board.model
 	for c in m.caches:
 		if board.show_cell(c) and m.seen.has(c):pin(c,"VORRAT",Color("#ffce45"))
-	if m.stage==1:
-		if not m.hacked:pin(m.TERMINAL,"RELAY   /   X",Color("#ff69c5"))
-		for c in m.area_tiles(m.EXIT):
-			draw_colored_polygon(Iso.diamond(board.screen_pos(c),.96),Color(.15,1,.87,.22))
-			outline(c,Color("#4affde"))
-		pin(m.EXIT,"FLUCHT",Color("#4affde"))
-	if m.stage==2 and m.warning!=m.INVALID:
-		for c in m.area_tiles(m.warning):
-			draw_colored_polygon(Iso.diamond(board.screen_pos(c),.94),Color(.98,.15,.21,.38))
-			outline(c,Color("#ff5a53"))
-		pin(m.warning,"SPRUNG !",Color("#ff857d"))
+	if m.stage==1 and not m.hacked:pin(m.TERMINAL,"RELAY   /   X",Color("#ff69c5"))
 	for i in m.units.size():
 		var u=m.units[i]
 		var a=board.actors[i]
@@ -100,8 +90,11 @@ func _draw()->void:
 		var t=e.age/e.life;var color=Color(e.color,1.0-t)
 		match e.kind:
 			"shot":
-				draw_line(e.a,e.b,color,2,true)
-				draw_circle(e.a,7*(1-t),Color("#fff5bf"))
+				var start=e.a
+				if e.has("shooter") and e.shooter.action in ["attack","pistol"]:
+					start=e.shooter.muzzle_location(e.slot)
+				draw_line(start,e.b,color,2,true)
+				draw_circle(start,5*(1-t),Color("#fff5bf"))
 			"drone":
 				var p=e.a.lerp(e.b,t)-Vector2(0,75*sin(t*PI))
 				draw_line(p-Vector2(15,0),p+Vector2(15,0),Color("#adc7d8"),4)

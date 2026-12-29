@@ -36,6 +36,13 @@ const parts = [
 ];
 // No boot(), game event handlers, audio, or browser game loop are invoked.
 const source = parts.map(p=>read("src/"+p+".js")).join("\n;\n")
+ .replace("const recoil=v&&p.t", "if(u.breath!==undefined){gy+=2.1*sin(u.breath+side*.65);angle+=.085*sin(u.breath+side*.8);} const recoil=v&&p.t")
+ .replace("const angle=-.2+2.32*p.cut", "const angle=-.2+(p.rest||0)*side+2.32*p.cut")
+ .replace("const world=c;", "if(u.breath!==undefined)p.rest=.08*sin(u.breath-.4);const world=c;")
+ .replace("canvas(660,540)","canvas(960,630)")
+ .replace("c.clearRect(0,0,220,180)","c.clearRect(0,0,320,210)")
+ .replace("c.translate(110,150)","c.translate(160,160)")
+ .replace("mantisFig,-110,-150,220,180","mantisFig,-160,-160,320,210")
  .replace("const rear = angle < -0.18 && lift > 0.25;",
           "const rear = !!u.renderRear || (angle < -0.18 && lift > 0.25);");
 const atlasSource = read("src/main.js").split("async function boot()")[0];
@@ -116,10 +123,10 @@ function bakeProp(index,turnIndex,interior=false){
  c=ctx;
  return {layer,anchorX:padX,anchorY:padY};
 }
-function bakeActor(kind,back,isWalk,frame,action="",weaponOverride,angle){
+function bakeActor(kind,back,isWalk,frame,action="",weaponOverride,angle,measure=false){
  c=ctx;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,target.width,target.height);
  // Render at 2x, using exactly the original composed hands, legs, armour and weapon.
- ctx.setTransform(2,0,0,2,160,230);
+ ctx.setTransform(2,0,0,2,target.width/2,target.height===420?320:230);
  const weapon=weaponOverride??[0,1,2,3,3,1,2,3][kind];
  const u={x:0,y:0,i:kind>=12?0:kind,kind:kind>=12?kind-8:kind,w:weapon,kit:0,dir:1,hp:10,duck:0,lean:0,raise:0,hurt:0,down:0,renderRear:back};
  people=[u];selected=0;marked=null;mode=null;aimTile=null;time=frame/4*Math.PI;
@@ -138,11 +145,25 @@ function bakeActor(kind,back,isWalk,frame,action="",weaponOverride,angle){
  if(action==="pistol"){
   u.kit=1;motion={u,p:[],kit:1,t:frame/12*.88,v:{x:u.x+(back?-1:3),y:u.y-2,duck:0}};
  }
+ if(action==="fall"){u.hp=0;u.down=frame/10;}
  if(kind===11){
+    if(action==="idle"){time=frame*Math.PI/24;u.breath=time*4;}
     u.facing=back?[0,-1]:[1,0];
     if(action==="attack"||action==="slash")motion={u,p:[],special:action==="slash"?"Klingensturm":"Kreuzfeuer",tiles:[{x:u.x+(back?-1:3),y:u.y-2},{x:u.x+(back?-1:3),y:u.y-2}],t:frame/12*.8};
-    drawMantis(u);
- }else sprite(u);
+ }
+ if(measure){
+    const points=kind===11?[-1,1].map(side=>bossGun(u,side,motion.tiles[0]).slice(0,2)):
+      [action==="pistol"?pistolPose(u,motion).tip:gunTip(u,motion)];
+    // Crossbow bolts leave the top rail at (33,-5), above the gun bore.
+    if(weapon===8&&action!=="pistol"){
+      const {pitch,length}=gunPose(u,motion), scale=bodyScale[u.kind];
+      points[0][0]+=scale*1.12*(2*length*cos(pitch)+4*sin(pitch));
+      points[0][1]+=scale*1.10*(2*length*sin(pitch)-4*cos(pitch));
+    }
+    motion=null;people=[];
+    return points.map(point=>point.map(v=>Math.round(v*100)/100));
+ }
+ if(kind===11)drawMantis(u);else sprite(u);
  motion=null;people=[];
  return target;
 }
@@ -232,28 +253,41 @@ function pack(entries, prefix, maxWidth=1536,maxHeight=1536){
   arms.push(...arms.slice(0,4));
   if(process.env.ANIMAL_MAPS)return;
   for(const k of [Number(process.env.ANIMAL_RIG)]){
-   const rows={};
+   if(k===11){target.width=640;target.height=420;}
+   const fast=process.argv.includes("--markers")&&k!==11;
+   const rows=fast?JSON.parse(fs.readFileSync(path.join(out,"rig_"+k+".json"))):{};
    for(const w of arms[k]){
+   const falls=[];
+   if(k>=4&&k<=11){
+     for(let j=0;j<10;j++)falls.push(crop(api.bakeActor(k,false,false,j,"fall",w),target.width/2,k===11?320:230));
+     pack(falls,"down_"+k+"_"+w);
+   }
     const all=[],rig=[];
     for(const back of [0,1]){
      const row={};
      const counts={idle:3,walk:10,aim:1,attack:12,climb:10,reload:8,duck:2,left:2,right:2};
      if(k<4||k>=12)counts.pistol=12;
-     if(k===11)counts.slash=12;
+     if(k===11){counts.slash=12;counts.idle=12;}
      if(w>=2&&k!==11){counts.steep=12;counts.high=12;}
      for(const [a,count] of Object.entries(counts)){
       if((!back&&a==="climb")||(back&&["duck","left","right"].includes(a))||(w<2&&a==="reload")||(a==="steep"&&back)||(a==="high"&&!back))continue;
+      const marked=a==="pistol"||(w>=2&&["attack","high","steep"].includes(a));
+      if(fast&&!marked)continue;
       row[a]=[];
       for(let j=0;j<count;j++){
        const angle=a==="high"?-1.30:a==="steep"?1.25:undefined;
+       const origins=marked?api.bakeActor(k,!!back,false,j,a==="pistol"?a:"attack",w,angle,true):null;
+       if(fast){rows[w][back][a][j].tips=origins;continue;}
        const sample=api.bakeActor(k,!!back,a==="walk",j*(a==="walk"||a==="climb"?12/count:a==="reload"?10/count:1),angle===undefined?a:"attack",w,angle);
-       const f=crop(sample,160,230);if(!f)throw Error([k,w,a,j].join("/"));
+       const f=crop(sample,target.width/2,k===11?320:230);if(!f)throw Error([k,w,a,j].join("/"));
+       if(origins)f.tips=origins;
        all.push(f);row[a].push(f);
       }
      }
      rig.push(row);
     }
-    pack(all,"rig_"+k+"_"+w,2048,2048);rows[w]=rig;
+    if(!fast){pack(all,"rig_"+k+"_"+w,2048,2048);rows[w]=rig;}
+    if(falls.length)for(const side of rows[w])side.fall=falls;
    }
    write("rig_"+k,rows);console.log("Prepared rig",k);
   }

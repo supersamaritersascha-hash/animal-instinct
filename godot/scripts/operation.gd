@@ -32,6 +32,7 @@ var step_goal=1
 var save_error=false
 
 func _ready():
+	get_window().title="Animal Instinct — Godot Tactical Port 10"
 	board.menu_requested.connect(pause_menu)
 	board.result_changed.connect(result)
 	home()
@@ -153,41 +154,101 @@ func pick_perk(i:int,id:int):
 func toggle_assist():
 	assist=not assist;draft()
 
+const PATH_COLORS=[Color("#70eadc"),Color("#ffcb68"),Color("#aeb6ff")]
+const BRANCH=["SPEZIES","PRIMÄR","SEKUNDÄR"]
+
+func medallion(card:Control,tex:Texture2D,chosen:int):
+	var disk=Control.new()
+	card.add_child(disk)
+	disk.name="Portrait"
+	disk.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	disk.position=Vector2(70,132)
+	disk.size=Vector2(140,140)
+	disk.draw.connect(func():
+		var center=Vector2(70,70)
+		var points=PackedVector2Array()
+		var uv=PackedVector2Array()
+		for j in 80:
+			var dir=Vector2.from_angle(j*TAU/80)
+			points.append(center+dir*62)
+			uv.append(Vector2(.5,.41)+dir*.403)
+		disk.draw_circle(center,66,Color("#162e43"))
+		disk.draw_colored_polygon(points,Color.WHITE,uv,tex)
+		for j in 3:
+			var a=[-PI/2,PI*.79,PI*.21][j]
+			var col=PATH_COLORS[j]
+			disk.draw_arc(center,68,a-.88,a+.88,36,Color(col,1.0 if chosen==j else .52),4 if chosen==j else 2,true)
+			disk.draw_line(center+Vector2.from_angle(a)*69,center+Vector2.from_angle(a)*(79 if j==0 else 109),col,2,true)
+	)
+
+func agent_card(parent:HBoxContainer,i:int,initial:bool):
+	var u=crew[i]
+	var card=Panel.new()
+	card.name="Agent%d"%i
+	card.custom_minimum_size=Vector2(280,421)
+	card.add_theme_stylebox_override("panel",hud.style(Color("#0c2032"),TEAL if picks[i]>=0 else Color("#294560")))
+	parent.add_child(card)
+	var nameplate=text(card,Roster.NAMES[u.kind]+"   /   "+Roster.ANIMALS[u.kind],20,WHITE)
+	nameplate.position=Vector2(12,9)
+	var lock
+	if initial:
+		lock=button(card,"Fixiert" if locks[i] else "Fixieren",toggle_lock.bind(i),76,locks[i])
+		lock.custom_minimum_size.y=30
+		lock.add_theme_font_size_override("font_size",14)
+	else:
+		var names=[]
+		for id in u.perks:names.append(Roster.library().rules[id][0])
+		lock=text(card,"%d erlernt"%u.perks.size(),15,TEAL)
+		lock.mouse_filter=Control.MOUSE_FILTER_STOP
+		lock.tooltip_text=" · ".join(names)
+	lock.position=Vector2(193,7)
+	var equipment=text(card,Battle.WEAPONS[u.weapon]+"   ·   "+Battle.KITS[u.kit],16,BLUE)
+	equipment.position=Vector2(12,37)
+	var chosen=offers[i].find(picks[i])
+	medallion(card,portrait(u.kind),chosen)
+	var detail=text(card,"",17,WHITE,true)
+	detail.name="Effect"
+	detail.position=Vector2(12,352)
+	detail.size=Vector2(256,59)
+	detail.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	detail.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	var rest=Roster.library().rules[picks[i]][1] if chosen>=0 else ""
+	detail.text=rest
+	for j in 3:
+		var id=offers[i][j]
+		var skill=Roster.library().rules[id]
+		var active=chosen==j
+		var col=PATH_COLORS[j]
+		var b=button(card,"",pick_perk.bind(i,id),168 if j==0 else 130)
+		b.name="Perk%d"%j
+		b.custom_minimum_size.y=57 if j==0 else 67
+		b.size=b.custom_minimum_size
+		b.position=[Vector2(56,65),Vector2(7,279),Vector2(143,279)][j]
+		b.add_theme_stylebox_override("normal",hud.style(Color("#102235").lerp(col,.16 if active else .025),col if active else Color("#3d566e"),2 if active else 1))
+		b.add_theme_stylebox_override("hover",hud.style(Color("#142940").lerp(col,.22),col,2))
+		var tag=text(b,("✓  " if active else "")+BRANCH[j],13,col)
+		tag.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		tag.position=Vector2(0,4)
+		tag.size.x=b.size.x
+		var title=text(b,skill[0],17,WHITE)
+		while title.get_combined_minimum_size().x>b.size.x-6 and title.get_theme_font_size("font_size")>12:
+			title.add_theme_font_size_override("font_size",title.get_theme_font_size("font_size")-1)
+		title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		title.position=Vector2(0,22)
+		title.size=Vector2(b.size.x,b.size.y-26)
+		title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+		for label in [tag,title]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		b.mouse_entered.connect(func():detail.text=skill[1];detail.add_theme_color_override("font_color",col))
+		b.mouse_exited.connect(func():detail.text=rest;detail.add_theme_color_override("font_color",WHITE))
+
 func draft():
 	var level=crew[0].perks.size()+1
 	var initial=flow=="draft"
 	panel("REKRUTIERUNG" if initial else "IM VAN   /   STUFE %d"%level,
-		"Wähle pro Agent einen Perk. Fixierte Agenten behalten beim Würfeln ihre Ausrüstung und ihre Auswahl." if initial else "Das Team wird vor dem nächsten Einsatz vollständig geheilt. Wähle je einen neuen Perk.",1150)
-	var head=row(body)
-	text(head,"AGENT   /   STUFE %d"%level,16,BLUE).custom_minimum_size.x=248
-	for title in ["SPEZIES","PRIMÄRWAFFE","SEKUNDÄRAUSRÜSTUNG"]:
-		text(head,title,16,TEAL).custom_minimum_size.x=280
-	for i in 4:
-		var u=crew[i];var r=row(body)
-		var info=row(r);info.custom_minimum_size.x=248
-		picture(info,portrait(u.kind),66,75)
-		var col=VBoxContainer.new();info.add_child(col)
-		text(col,Roster.NAMES[u.kind]+"  /  "+Roster.ANIMALS[u.kind],17,GOLD)
-		text(col,Battle.WEAPONS[u.weapon],15)
-		text(col,Battle.KITS[u.kit],15,BLUE)
-		if initial:
-			var lock=button(col,"Fixiert" if locks[i] else "Fixieren",toggle_lock.bind(i),108,locks[i])
-			lock.custom_minimum_size.y=26;lock.add_theme_font_size_override("font_size",13)
-		else:
-			var names=[]
-			for id in u.perks:names.append(Roster.library().rules[id][0])
-			var history=text(col,"%d erlernt"%u.perks.size(),14,TEAL)
-			history.mouse_filter=Control.MOUSE_FILTER_STOP;history.tooltip_text=" · ".join(names)
-		for id in offers[i]:
-			var skill=Roster.library().rules[id]
-			var b=button(r,"",pick_perk.bind(i,id),280,picks[i]==id)
-			b.custom_minimum_size.y=91
-			b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-			var fields=VBoxContainer.new()
-			b.add_child(fields);fields.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT,Control.PRESET_MODE_MINSIZE,10)
-			fields.mouse_filter=Control.MOUSE_FILTER_IGNORE
-			text(fields,("✓   " if picks[i]==id else "")+skill[0],18,TEAL if picks[i]==id else GOLD)
-			text(fields,skill[1],16,WHITE,true)
+		"Wähle je einen Perk. Fahre für Details mit der Maus darüber. Fixierte Agenten behalten Ausrüstung und Auswahl." if initial else "Das Team wird vor dem nächsten Einsatz vollständig geheilt. Wähle je einen neuen Perk.",1150)
+	var lineup=row(body)
+	lineup.add_theme_constant_override("separation",10)
+	for i in 4:agent_card(lineup,i,initial)
 	var footer=row(body)
 	if initial:
 		button(footer,"Zurück",home)

@@ -2,6 +2,7 @@
 config_version=5
 
 [application]
+; Stable user:// directory for G9 checkpoints. The window title is set in operation.gd.
 config/name="Animal Instinct — Godot Tactical Port 09"
 run/main_scene="res://scenes/strategy.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")

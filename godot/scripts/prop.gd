@@ -62,6 +62,18 @@ func set_front_transparency(a: float) -> void:
 	_front_transparency=a
 	queue_redraw()
 
+var zone=[]
+static func paint_zone(layer:Node2D,cell:Dictionary):
+	var tint=Color("#ff5a53") if cell.danger else Color("#4affde")
+	var p=Iso.diamond(cell.pos,.94)
+	layer.draw_colored_polygon(p,Color(tint,.38 if cell.danger else .22))
+	p.append(p[0])
+	layer.draw_polyline(p,tint,1.8,true)
+	if cell.label:
+		var label="SPRUNG !" if cell.danger else "FLUCHT"
+		layer.draw_rect(Rect2(cell.pos-Vector2(36,8),Vector2(72,16)),Color("#051327e8"))
+		layer.draw_string(preload("res://assets/BarlowCondensed_700Bold.ttf"),cell.pos+Vector2(-36,5),label,HORIZONTAL_ALIGNMENT_CENTER,72,14,tint)
+
 func _draw() -> void:
 	if visual!=null:
 		var tint=Color(1,1,1,_front_transparency)
@@ -69,3 +81,5 @@ func _draw() -> void:
 			Art.draw_frame(self,visual,1.0,tint)
 		else:
 			Depth.draw(self,Art.texture(visual.page),Art.region(visual),Art.destination(visual),1.0,masks,tint,Color.TRANSPARENT)
+
+		for cell in zone:paint_zone(self,cell)
