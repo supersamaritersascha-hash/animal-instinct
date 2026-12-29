@@ -9,7 +9,8 @@ function strike(m) {
   const landed = training || Math.random() * 100 < m.chance;
   playSample(
     [0, 1, 2, 3, 10, 14, 15, 13, 11, 12][w],
-    [1, 1, 1, 1, 4, 2.55, 0.88, 3.8, 3.7, 2.1][w],
+    [1, 1, 1, 1, 4, 2.55, 1, 3.8, 3.7, 2.1][w],
+    w===6 ? (m.hits%2 ? .965 : 1.025) : 1,
   );
 
   if (m.area) {

@@ -134,7 +134,7 @@ function bossAnimation(m, dt) {
       const gun = !to && !blade;
       if (gun) {
         const compact=cross&&j===0;
-        playSample(compact?15:18,.92,compact?1.06:.93);
+        playSample(compact?15:18,compact?1.12:cross?1:1.26,compact ? .87:cross?1:.89);
         const start = bossGun(b, cross && j === 0 ? -1 : 1, v);
         if(exposed(b))fx.push({
           type: 1,

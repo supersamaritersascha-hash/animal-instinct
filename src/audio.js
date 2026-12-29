@@ -51,7 +51,9 @@ async function playSample(idx, level = 1, rate = 1) {
     gain = audio.createGain();
   node.buffer = buffer;
   node.playbackRate.value = rate * (0.965 + Math.random() * 0.065);
-  gain.gain.value = ([0.81, 0.58, 0.86, 0.54, 0.42][idx] ?? 0.22) * level;
+  // The new single-shot and voice recordings are calibrated separately.
+  const base = {0:.81,1:.58,2:.86,3:.54,4:.42,15:.5,18:.5,19:.18,20:.35,21:.28};
+  gain.gain.value = (base[idx] ?? .22) * level;
   node.connect(gain);
   gain.connect(effectsGain);
   node.start();
@@ -104,7 +106,8 @@ let lastVoice=-Infinity;
 function hurtVoice(v,loss){
   if(!noise||time-lastVoice<.18||!exposed(v))return;
   lastVoice=time;
-  playSample(!v.hp||loss>=5?21:loss>=3?20:19,1.7,.92+(v.kind%4)*.045);
+  const pitch=[.91,1.02,.87,.96,1.07,1.04,.92,.99][v.kind%8] || 1;
+  playSample(!v.hp||loss>=5?21:loss>=3?20:19,v.i<4?1:.8,pitch);
 }
 function dryFire(){
   sfx(950,.035,.15,.87);

@@ -185,7 +185,7 @@ function frame(now) {
       ? "#410d4b88"
       : run?.stage === 2
         ? "#001d19ed"
-        : pier.area==="hall"?"#081323e8":pier.area==="park"?"#092933a0":"#020d2250",
+        : pier.area==="hall"?"#101725":pier.area==="park"?"#09252b":"#020d2250",
     0,
     0,
     W,
@@ -536,6 +536,12 @@ function frame(now) {
     }
   }
   c.restore();
+  if(pier.area!=="hall")drawRain();
+  drawAlarm();
+  if (run?.stage === 1) drawDestination();
+  requestAnimationFrame(frame);
+}
+function drawRain(){
   for (let i = 0; i < 65; i++) {
     let x = (i * 157) % W,
       y = ((i * 839) % H) * 0.69 + H * 0.27,
@@ -553,9 +559,6 @@ function frame(now) {
       y = (i * 311 + time * 470) % H;
     line("#9dd6ff30", 1, x, y, x - 2, y + 9);
   }
-  drawAlarm();
-  if (run?.stage === 1) drawDestination();
-  requestAnimationFrame(frame);
 }
 
 // Screen-space overlay stays legible even in the full terminal overview.
