@@ -95,18 +95,7 @@ func _draw()->void:
 				draw_line(p-r,p+r,color,2.4)
 			"shock","dust","howl","spark","shield","fang":burst(e,t,color)
 			"shot":
-				var start=e.a
-				if e.has("shooter") and e.shooter.action in ["attack","pistol"]:
-					start=e.shooter.muzzle_location(e.slot)
-				var dir=start.direction_to(e.b)
-				var side=dir.orthogonal()
-				var tip=start.lerp(e.b,minf(1,.52+t*1.9))
-				draw_line(start.lerp(tip,t),tip,color,1.6,true)
-				var size=(1-t)*(24 if e.has("shooter") and e.shooter.kind==11 else 17)
-				if size>1:
-					draw_colored_polygon(PackedVector2Array([start,start+side*size*.35+dir*size*.28,start+dir*size,start-side*size*.28+dir*size*.3]),Color(1,.54,.11,.82*(1-t)))
-					draw_line(start,start+dir*size*.65,Color("#fff9d1"),3)
-					draw_circle(start,3.8*(1-t),Color("#fff5bf"))
+				if not e.get("behind",false):draw_shot(self,e)
 			"drone":draw_scout(e)
 			"slash":
 				var start=(e.a-e.b).angle()-1.65+t*2.35
@@ -326,3 +315,19 @@ func strike(e,t:float):
 	else:
 		var slash=(side+dir*.52).normalized()*43
 		draw_line(e.b-slash*(1-t),e.b+slash,Color(.84,1,1,1-t),3,true)
+
+func draw_shot(layer:Node2D,e:Dictionary):
+	var t=e.age/e.life
+	var color=Color(e.color,1.0-t)
+	var start=e.a
+	if e.has("shooter") and e.shooter.action in ["attack","pistol"]:
+		start=e.shooter.muzzle_location(e.slot)
+	var dir=start.direction_to(e.b)
+	var side=dir.orthogonal()
+	var tip=start.lerp(e.b,minf(1,.52+t*1.9))
+	layer.draw_line(start.lerp(tip,maxf(0,(t-.36)*1.56)),tip,color,1.6,true)
+	var size=(1-t)*(24 if e.has("shooter") and e.shooter.kind==11 else 17)
+	if size>1:
+		layer.draw_colored_polygon(PackedVector2Array([start,start+side*size*.35+dir*size*.28,start+dir*size,start-side*size*.28+dir*size*.3]),Color(1,.54,.11,.82*(1-t)))
+		layer.draw_line(start,start+dir*size*.65,Color("#fff9d1"),3)
+		layer.draw_circle(start,3.8*(1-t),Color("#fff5bf"))

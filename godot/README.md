@@ -92,7 +92,7 @@ Alternativ nach dem Erzeugen der Grafiken `godot/project.godot` öffnen und F5 d
 ```sh
 node godot/tests/compare_depth.cjs
 node godot/tests/compare_variants.cjs
-for test in smoke depth atlas presentation scout g11 corners impact battle_smoke districts operation run_campaign; do
+for test in smoke depth atlas presentation scout g11 action_icons corners impact battle_smoke districts operation run_campaign; do
   godot --headless --path godot --script "res://tests/$test.gd" || exit 1
 done
 ```

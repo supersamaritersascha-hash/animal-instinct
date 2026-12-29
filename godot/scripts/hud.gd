@@ -237,7 +237,6 @@ func refresh()->void:
 		icon_nodes.power.texture=vector_icon(POWER_ICONS[u.kind])
 		details.power.text="Verbraucht" if u.spent else "1 AP · einmal"
 		power.tooltip_text=skill[0]+"  [T]\n"+skill[1]+" Einmal pro Einsatz."
-		power.disabled=board.working or m.phase!="player" or u.hp<=0 or u.ap<=0 or u.spent
 	mission_label.text="   0%d   /   %s"%[m.stage+1,Battle.Roster.MISSIONS[m.stage].to_upper()]
 	goal.text="01   /   Hafen sichern   ·   %d Wachen"%left
 	if m.stage==1:goal.text="02   /   "+("Fluchtzone erreichen" if m.hacked else "RELAY hacken   ·   X")
@@ -256,6 +255,7 @@ func refresh()->void:
 		b.add_theme_stylebox_override("normal",style(Color("#353124") if i==board.selected_index else BG,GOLD if i==board.selected_index else EDGE,2 if i==board.selected_index else 1))
 	var off=board.working or m.phase!="player" or u.hp<=0 or u.ap<=0
 	for key in buttons:buttons[key].disabled=off
+	power.disabled=off or u.spent
 	buttons.end.disabled=board.working or m.phase!="player"
 	buttons.reload.disabled=off or u.weapon<2 or u.ammo>=u.clip
 	buttons.watch.disabled=off or u.weapon<2 or u.ammo<=0 or u.weapon in [7,9]

@@ -218,12 +218,27 @@ func sync_rails():
 	for r in rails:
 		var d=Iso.direction(r.dir,turn)
 		var layer=r.layer
-		layer.visible=d.x+d.y>0 and r.roof.visible and not r.roof.interior and show_cell(r.cell)
-		if not layer.visible:continue
+		r.front=d.x+d.y>0 and r.roof.visible and not r.roof.interior and show_cell(r.cell)
+		layer.visible=false
+		if not r.front:continue
 		layer.position=screen_pos(r.cell)+Vector2((d.x-d.y)*27,12)
 		layer.z_index=clampi(roundi(layer.position.y+2*model.height(r.cell))+1700,1050,2499)
 		layer.modulate=r.roof.modulate
 		layer.queue_redraw()
+
+func update_rail_overlap():
+	# An empty roof already has its rail baked in. Only restore the face
+	# where a unit on that roof could otherwise paint over the rail.
+	for r in rails:
+		if not r.front:continue
+		var cell=Vector2(r.cell.x,r.cell.y)
+		var overlap=false
+		for a in actors:
+			if not a.visible or absf(a.altitude-model.height(r.cell))>6:continue
+			if a.world_cell.distance_squared_to(cell)<.81 and (a.world_cell-cell).dot(r.dir)<.5:
+				overlap=true
+				break
+		r.layer.visible=overlap
 
 func draw_rail(r:Dictionary):
 	var layer=r.layer
@@ -304,6 +319,7 @@ func refresh_all()->void:
 	if model.phase=="player" and model.units[selected_index].hp>0:
 		reach=model.paths(selected_index,model.pace(selected_index)*int(model.units[selected_index].ap))
 	else:reach={}
+	update_rail_overlap()
 	refresh_occlusion()
 	state_changed.emit();queue_redraw();overlay.queue_redraw()
 
@@ -1056,7 +1072,8 @@ func boss_jump(cell:Vector3i,slam:bool):
 	refresh_all()
 
 func boss_shot(actor,dest:Vector2,slot:int,cross:bool):
-	sound("magnum",-6 if cross else -4,(1.08 if slot==0 else 1.0) if cross else .89)
+	if slot==0:sound("mp",-5,.87)
+	else:sound("magnum",-6 if cross else -4,1.0 if cross else .89)
 	actor.recoil=-actor.position.direction_to(dest)*5+Vector2.UP*2
 	actor.update_projection()
 	tracer(actor,dest,Color("#ffce78"),slot)
@@ -1331,6 +1348,7 @@ func tracer(actor,dest:Vector2,color:Color,slot:int=0):
 	add_effect(actor.muzzle_location(slot),dest,color,"shot",.105)
 	effects.back().shooter=actor
 	effects.back().slot=slot
+	effects.back().behind=actor.kind==11 and actor.pose_back and slot==0
 
 func add_effect(a:Vector2,b:Vector2,color:Color,kind:String,lifetime:float)->void:
 	effects.append({"a":a,"b":b,"color":color,"kind":kind,"life":lifetime,"age":0.0})
@@ -1338,6 +1356,7 @@ func add_text(p:Vector2,value:String,color:Color)->void:
 	messages.append({"pos":p,"text":value,"color":color,"age":0.0})
 func _process(delta:float)->void:
 	clock+=delta
+	if working:update_rail_overlap()
 	guide.queue_redraw()
 	if shake>0 and cinematic:
 		shake=move_toward(shake,0,delta*24)
@@ -1409,6 +1428,8 @@ func hit_response(i:int,loss:int):
 	if loss>=5:shake=maxf(shake,2.4)
 
 func draw_guide():
+	for e in effects:
+		if e.get("behind",false):overlay.draw_shot(guide,e)
 	if airborne>=0 and actors[airborne].visible:
 		guide.draw_colored_polygon(actors[airborne].oval_shape(ground_shadow,Vector2(29,10)),Color("#060c1d83"))
 	if marked.is_empty() or marked.target<0 or mode in ["frag","smoke","power"]:return

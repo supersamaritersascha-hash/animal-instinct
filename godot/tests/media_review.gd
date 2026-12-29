@@ -122,7 +122,7 @@ func run():
 	b.camera.position=(b.screen_pos(aim)+b.screen_pos(enemy))*.5
 	await wait_frames(10)
 	m.dodge_round=m.round_no # Keep Mantis in the same sight line for the return shots.
-	m.warning=preload("res://scripts/battle_model.gd").INVALID
+	assert(not b.rails.any(func(r):return r.layer.visible))
 	var burst_start=frame
 	var shots=0
 	b.command({"cell":enemy,"target":8,"prop":-1})
