@@ -1,6 +1,12 @@
-# Animal Instinct – Tactical Port 11.1
+# Animal Instinct – Tactical Port 11.2
 
 Native Godot-Fassung der Operation Green Venom auf dem Branch `godot-port`. Die HTML-Version 0.8.1 bleibt die Referenz. Die Windows-Ausgabe läuft nach dem Entpacken direkt über `Animal_Instinct.exe`.
+
+## G11.2 · Eckenschüsse und Trefferwirkung
+
+Am Boden können Agenten an voller Deckung seitlich hervortreten und mit Primärwaffe oder Pistole schießen. Dafür muss ein freies, erreichbares Seitenfeld eine freie Schusslinie bieten. Rauch blockiert den Ausweichpunkt. Sichtkontakt alarmiert die Gegnergruppe. Der Drohnenperk „Satellitenbild“ erlaubt lautlose Fernaufklärung, solange kein anderer Alarmgrund vorliegt.
+
+Splitter- und Rauchgranaten haben eigene Fluganimationen. Bei Explosionen breiten sich Druckwelle und Trümmer aus. Der Baseballschläger holt weit aus und hält beim Aufprall kurz inne. Das Katana führt zwei gegenläufige Schnitte aus.
 
 ## G11.1 · Deckung, Drohne und Menü
 
@@ -82,7 +88,7 @@ Alternativ nach dem Erzeugen der Grafiken `godot/project.godot` öffnen und F5 d
 ```sh
 node godot/tests/compare_depth.cjs
 node godot/tests/compare_variants.cjs
-for test in smoke depth atlas presentation scout g11 battle_smoke districts operation run_campaign; do
+for test in smoke depth atlas presentation scout g11 corners impact battle_smoke districts operation run_campaign; do
   godot --headless --path godot --script "res://tests/$test.gd" || exit 1
 done
 ```

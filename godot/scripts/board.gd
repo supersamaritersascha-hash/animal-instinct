@@ -219,7 +219,7 @@ func refresh_all()->void:
 		if data.destroyed and p.visible and model.visible_cells.has(Vector3i(data.cell.x,data.cell.y,0)):
 			add_effect(p.position,Vector2.ZERO,Color("#ffc976"),"spark",.42)
 			if data.kind>=4:
-				add_effect(p.position,Vector2.ZERO,Color("#ff8133"),"shock",.46)
+				add_effect(p.position,Vector2.ZERO,Color("#ff8133"),"explosion",.84)
 				shake=4.5;sound("boom",-10)
 		var room=model.rooms.get(data.cell,-1)
 		var interior=room_open(room)
@@ -510,16 +510,23 @@ func confirm_action()->void:
 		await finish_action()
 	elif action_mode in ["frag","smoke"]:
 		set_busy(true);actors[selected_index].turn_towards(Vector2(p.cell.x,p.cell.y),model.height(p.cell))
-		add_effect(screen_pos(model.at(selected_index))-Vector2(0,32),screen_pos(p.cell),Color("#ffce45"),"arc",.6)
-		await get_tree().create_timer(.6).timeout
+		var thrower=actors[selected_index]
+		var launch=thrower.position+Vector2(15*thrower.facing_sign(),-43)
+		add_effect(launch,screen_pos(p.cell),Color("#ffce45"),action_mode,.72)
+		await get_tree().create_timer(.72).timeout
 		model.throw_grenade(selected_index,p.cell,action_mode)
-		if action_mode=="frag":sound("boom",-7)
-		add_effect(screen_pos(p.cell),screen_pos(p.cell),Color("#ff8e4d") if action_mode=="frag" else Color("#abbccc"),"blast",.5)
+		if action_mode=="frag":
+			detonate(screen_pos(p.cell))
+			refresh_all()
+			await get_tree().create_timer(.36).timeout
+		else:
+			sound("reload",-18)
 		await finish_action()
 	elif action_mode=="kit":
 		set_busy(true)
 		var a=actors[selected_index]
 		var kit=model.units[selected_index].kit
+		if q.has("peek"):a.peek_offset=(screen_pos(q.peek)-screen_pos(model.at(selected_index)))*.79
 		var dest=screen_pos(p.cell)-Vector2(0,30)
 		var start=a.position-Vector2(0,38)
 		a.turn_towards(Vector2(p.cell.x,p.cell.y),model.height(p.cell))
@@ -544,20 +551,21 @@ func confirm_action()->void:
 			add_effect(start,dest,Color("#74ffee") if kit!=6 else Color("#ff905a"),"shot" if kit in [0,7] else "slash" if kit==2 else "blast",.42)
 			await get_tree().create_timer(.23).timeout
 		var e=model.use_kit(selected_index,p.cell,p.target)
+		if kit==6:detonate(screen_pos(p.cell))
 		if kit==4:
 			refresh_all()
 			for j in range(4,actors.size()):
 				if model.units[j].hp>0 and model.exposed(j) and model.dist(model.at(j),p.cell)<=model.scan_radius(selected_index):
 					add_text(actors[j].position-Vector2(0,89),"KONTAKT",Color("#71fff2"))
 		await get_tree().create_timer(.90 if kit==4 else .52 if kit==1 else .15).timeout
-		a.action=""
+		a.action="";a.peek_offset=Vector2.ZERO
 		route_changed.emit(e if not e.is_empty() else "Ausrüstung eingesetzt")
 		await finish_action()
 	elif action_mode=="suppress":
 		var e=model.suppress(selected_index,p.target)
 		route_changed.emit(e if not e.is_empty() else "Unterdrückt")
 		if e.is_empty():
-			set_busy(true);await animate_attack(selected_index,p.cell,3,false);await finish_action()
+			set_busy(true);await animate_attack(selected_index,p.cell,3,false,q);await finish_action()
 		else:cancel_aim()
 	else:
 		set_busy(true);await execute_attack(selected_index,q);await finish_action()
@@ -577,7 +585,9 @@ func finish_action()->void:
 				callout(8,"Reflexsprung")
 				await boss_jump(cell,false)
 	if model.phase=="player" and model.outcome().is_empty():
-		var alerts=model.detect()
+		model.refresh_visibility()
+		var alerts=model.alarmed.duplicate()
+		model.alarmed.clear()
 		if alerts.size():
 			set_busy(true);sound("reload",-7);sound("bat",-14)
 			route_changed.emit("ALARM · Syndikat in Bewegung")
@@ -586,7 +596,7 @@ func finish_action()->void:
 			await get_tree().create_timer(.52).timeout
 			for i in alerts:
 				var targets=enemy_targets(i)
-				if targets.is_empty() or model.units[i].stun:continue
+				if targets.is_empty() or model.units[i].stun or not model.units[i].hp:continue
 				var path=ai_route(i,targets[0],model.pace(i))
 				if path.size() and model.cover(model.at(targets[0]),path[-1])>model.cover(model.at(targets[0]),model.at(i)):await walk_unit(i,path,false)
 	refresh_all()
@@ -664,6 +674,11 @@ func walk_unit(index:int,path:Array,enemy:bool)->void:
 		if model.units[index].ally and model.webs.has(next):break
 	actor.action="";actor.moving=false;refresh_all()
 
+func detonate(p:Vector2):
+	add_effect(p,p,Color("#ffbb47"),"explosion",.87)
+	shake=6
+	sound("boom",-7)
+
 func animate_attack(index:int,target:Vector3i,hits:int,apply:bool=true,plan:Dictionary={})->void:
 	var a=actors[index]
 	if plan.get("peek",Battle.INVALID)!=Battle.INVALID:
@@ -673,18 +688,36 @@ func animate_attack(index:int,target:Vector3i,hits:int,apply:bool=true,plan:Dict
 	var w:int=model.units[index].weapon
 	var duration=.8
 	var tween=create_tween()
-	tween.tween_property(a,"action_progress",1.0,duration)
+	if w==0:
+		tween.tween_property(a,"action_progress",.32,.30)
+		tween.tween_property(a,"action_progress",.61,.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.tween_interval(.074)
+		tween.tween_property(a,"action_progress",1.0,.306)
+	elif w==1:
+		tween.tween_property(a,"action_progress",.36,.22)
+		tween.tween_interval(.046)
+		tween.tween_property(a,"action_progress",.65,.164)
+		tween.tween_interval(.042)
+		tween.tween_property(a,"action_progress",1.0,.328)
+	else:tween.tween_property(a,"action_progress",1.0,duration)
 	var elapsed=0.0
+	if w<2:
+		var dir=a.position.direction_to(screen_pos(target))
+		var windup=.27 if w==0 else .125
+		a.recoil=-dir*(9 if w==0 else 5)
+		await get_tree().create_timer(windup).timeout
+		elapsed=windup
 	for j in hits:
 		var fire_time:float=SHOT_TIMES[w][mini(j,SHOT_TIMES[w].size()-1)]
 		await get_tree().create_timer(maxf(.01,fire_time-elapsed)).timeout
 		elapsed=fire_time
 		if model.units[index].hp<=0:break
+		if apply and plan.target>=0 and not model.units[plan.target].hp:break
 		var target_pos=screen_pos(target)
 		if a.visible:sound(SOUND_NAMES[w],-13)
 		if w<2 and a.visible:
 			var dir=a.position.direction_to(target_pos)
-			a.recoil=dir*12
+			a.recoil=dir*(21 if w==0 else 15)
 			a.update_projection()
 		if w==9:
 			if a.visible:
@@ -696,18 +729,24 @@ func animate_attack(index:int,target:Vector3i,hits:int,apply:bool=true,plan:Dict
 			if a.visible and w in [2,3,4,5,6]:
 				add_effect(a.position-Vector2(0,40),Vector2(-a.last_dir,0),Color("#ffc877"),"case",.45)
 			tracer(a,target_pos-Vector2(0,28),Color("#ffce45"))
-		else:add_effect(a.position-Vector2(0,28),target_pos-Vector2(0,28),Color("#51ffeb"),"slash",.23)
+		elif a.visible:
+			add_effect(a.position-Vector2(0,31),target_pos-Vector2(0,31),Color("#ffd084") if w==0 else Color("#81ffef"),"swing" if w==0 else "cut" if j==0 else "reverse",.24 if w==0 else .165)
 		if apply:
 			var p=plan
 			if p.target>=0 and model.units[p.target].hp<=0:break
 			if p.prop>=0 and model.props[p.prop].destroyed:break
 			p.hit_index=j
 			var result=model.apply_hit(index,p)
-			if w==7:add_effect(target_pos,target_pos,Color("#ffb54c"),"blast",.5);sound("boom",-8)
+			if w==7:detonate(target_pos)
 			add_text(target_pos-Vector2(0,82),("KRIT −" if result.crit else "−")+str(result.loss) if result.hit else "Daneben",Color("#ffce45") if result.hit else Color.WHITE)
 			if result.hit and p.target>=0 and actors[p.target].visible:
 				add_effect(target_pos-Vector2(0,33),a.position,Color("#ffcf76"),"spark",.26)
 			if result.hit and p.target>=0:
+				if w<2:
+					shake=5.8 if w==0 else 3.2
+					var victim=actors[p.target]
+					victim.recoil=a.position.direction_to(target_pos)*(13 if w==0 else 7)
+					sound("bat",-13 if w==0 else -20)
 				actors[p.target].flash=1.0
 				actors[p.target].turn_towards(Vector2(model.at(index).x,model.at(index).y),model.height(model.at(index)))
 			refresh_all()

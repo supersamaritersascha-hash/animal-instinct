@@ -85,6 +85,9 @@ func _draw()->void:
 	for e in board.effects:
 		var t=e.age/e.life;var color=Color(e.color,1.0-t)
 		match e.kind:
+			"frag","smoke":grenade(e,t)
+			"explosion":detonation(e.b,t)
+			"swing","cut","reverse":strike(e,t)
 			"jet":draw_jet(e,t)
 			"case":
 				var p=e.a+Vector2(e.b.x*39*t,23*t-26*sin(PI*t))
@@ -248,3 +251,71 @@ func draw_scout(e:Dictionary):
 	draw_texture_rect(Plume.glow,Rect2(-11,-7,22,22),false,Color(cyan,.62*opacity))
 	draw_circle(Vector2(-1,3),1,Color(Color.WHITE,opacity))
 	draw_set_transform(Vector2.ZERO)
+
+func grenade(e,t:float):
+	var f=minf(1,t/.85)
+	var h=420*f*(1-f) if t<.85 else 7*sin((t-.85)/.15*PI)
+	var base=e.a.lerp(e.b,f)
+	var p=base-Vector2(0,h+6)
+	var smoke=e.kind=="smoke"
+	var ink=Color("#101725")
+	draw_colored_polygon(board.actors[0].oval_shape(base,Vector2(9,4)),Color(0,0,0,.32*f))
+	draw_set_transform(p,signf(e.b.x-e.a.x)*TAU*f,Vector2.ONE*1.17)
+	draw_arc(Vector2(5,-9),3.2,0,TAU,12,Color("#d4dadd"),1.5)
+	draw_rect(Rect2(-4,-11,8,7),ink)
+	if smoke:
+		draw_rect(Rect2(-7,-7,14,17),ink)
+		draw_rect(Rect2(-5,-6,10,14),Color("#adc9df"))
+		draw_rect(Rect2(-5,-1,10,6),Color("#287695"))
+		draw_rect(Rect2(-4,-6,2,13),Color("#efffffaa"))
+	else:
+		draw_colored_polygon(board.actors[0].oval_shape(Vector2(0,1),Vector2(8,9)),ink)
+		for j in 3:
+			for i in 3:
+				var pos=Vector2((i-1)*4,(j-1)*5)-Vector2(1,1)
+				draw_rect(Rect2(pos,Vector2(3,4)),[Color("#c1c584"),Color("#7f9050"),Color("#566936")][i])
+		draw_rect(Rect2(-5,-7,10,2),Color("#ffb32f"))
+	draw_polyline(PackedVector2Array([Vector2(-3,-10),Vector2(5,-10),Vector2(9,1)]),Color("#dce1db"),2)
+	draw_set_transform(Vector2.ZERO)
+
+func detonation(p:Vector2,t:float):
+	var f=1-pow(1-t,4)
+	var center=p-Vector2(0,12+29*t)
+	var ring=board.actors[0].oval_shape(p,Vector2(127,54)*f)
+	ring.append(ring[0])
+	draw_polyline(ring,Color(1,.79,.43,pow(1-t,3)),5*(1-t)+1,true)
+	for j in 13:
+		var dir=Vector2.from_angle(2.4*j)
+		var v=center+dir*Vector2(55,37)*f-Vector2(0,t*39)
+		var size=32+f*(46+20*sin(j*91))
+		draw_texture_rect(Plume.clouds[j%3],Rect2(v-Vector2.ONE*size*.5,Vector2.ONE*size),false,Color(.55,.45,.44,.74*sin(t*PI)))
+	for j in 12:
+		var v=center+Vector2.from_angle(2.4*j)*Vector2(49,31)*f
+		var r=(40+13*sin(j*77.1))*(1-t)
+		draw_texture_rect(Plume.glow,Rect2(v-Vector2.ONE*r*2,Vector2.ONE*r*4),false,Color(1,.22,.025,1-t))
+		draw_circle(v,r*.64,Color(1,.64,.09,pow(1-t,3)))
+	var flash=clampf(1-t*3,0,1)
+	draw_texture_rect(Plume.glow,Rect2(center-Vector2.ONE*112,Vector2.ONE*224),false,Color(1,1,.84,flash))
+	for j in 30:
+		var d=Vector2.from_angle(j*2.4)*(.55+.45*absf(sin(j*8.6)))
+		var v=p+d*Vector2(130,88)*f+Vector2(0,100*t*t-136*t)
+		draw_line(v,v+d*13,Color(1,.81,.24,1-t),2.3)
+		if j%3==0:draw_line(v,v+Vector2.from_angle(t*22+j)*6,Color(.14,.08,.04,1-t),4)
+
+func strike(e,t:float):
+	var heavy=e.kind=="swing"
+	var dir=(e.b-e.a).normalized()
+	var length=e.a.distance_to(e.b)
+	var side=dir.orthogonal()*(-1 if e.kind=="reverse" else 1)
+	for j in 17:
+		var f=j/16.0
+		var angle=(t*1.8+f*.9-1.42)
+		var a=e.a+dir*length*cos(angle)+side*44*sin(angle)
+		var b=e.a+dir*length*cos(angle+.064)+side*44*sin(angle+.064)
+		draw_line(a,b,Color(e.color,(1-t)*f*.66),1+f*(14 if heavy else 7),true)
+		draw_line(a,b,Color(1,.98,.85,(1-t)*f),1+f*2,true)
+	if heavy:
+		draw_arc(e.b,9+32*t,0,TAU,28,Color(1,.69,.34,1-t),3,true)
+	else:
+		var slash=(side+dir*.52).normalized()*43
+		draw_line(e.b-slash*(1-t),e.b+slash,Color(.84,1,1,1-t),3,true)

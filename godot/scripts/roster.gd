@@ -23,6 +23,7 @@ static var catalog={}
 static func library()->Dictionary:
 	if catalog.is_empty():
 		catalog=Art.read_data("rules")
+		catalog.rules[168][1]="+3 Scanradius · reine Drohnensicht bleibt lautlos"
 		for power in SPECIAL:catalog.rules.append([power[0],power[1],"active",1])
 	return catalog
 

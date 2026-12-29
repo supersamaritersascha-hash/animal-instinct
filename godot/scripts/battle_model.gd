@@ -52,12 +52,14 @@ var dodge_round=0
 var boss_hit=false
 var pattern=0
 var alarmed=[]
+var silent_scans={}
+var direct_contacts={}
 func perk(i:int,key:String)->int:
 	return units[i].mods.get(key,0) if i>=0 else 0
 
 func load_terminal(mission:int=0,squad:Array=[],code:int=0,easy:bool=false) -> void:
 	views.clear()
-	stage=mission;assist=easy;hacked=false;warning=INVALID;dodge_round=0;pattern=0;boss_hit=false;alarmed.clear()
+	stage=mission;assist=easy;hacked=false;warning=INVALID;dodge_round=0;pattern=0;boss_hit=false;alarmed.clear();silent_scans.clear();direct_contacts.clear()
 	caches=[[Vector3i(5,12,0),Vector3i(12,8,0)],[Vector3i(7,13,0),Vector3i(3,10,0)],[Vector3i(9,16,0),Vector3i(15,8,0)]][stage].duplicate()
 	Art.location(stage)
 	map_data=JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/terminal.json")) if stage==0 else Art.district().data
@@ -345,17 +347,18 @@ func corner_shot(index:int,b:Vector3i)->Vector3i:
 		if e.value!=40 or Vector2(b.x-a.x,b.y-a.y).dot(Vector2(e.dir))<=0:continue
 		for sign_value in [-1,1]:
 			var f=Vector3i(a.x+sign_value*e.dir.y,a.y-sign_value*e.dir.x,a.z)
-			if not walkable(f,index) or not passage(a,f):continue
+			if not walkable(f,index) or not passage(a,f) or wall_trace(a,f,true) or smoke.has(f):continue
 			var ahead=f+Vector3i(e.dir.x,e.dir.y,0)
 			if roofs.has(xy(ahead)) or not passage(f,ahead):continue
-			if obstruction(f,b).is_empty():return f
+			if obstruction(f,b,true).is_empty():return f
 	return INVALID
 
-func sees(index:int,c:Vector3i)->bool:
+func sees(index:int,c:Vector3i,allow_peek:bool=true)->bool:
 	var a=at(index);var range_value=11 if units[index].weapon==4 else 8
 	range_value+=perk(index,"vision")
 	if a.z>0:range_value+=2
-	return dist(a,c)<=range_value and obstruction(a,c,true).is_empty()
+	if dist(a,c)>range_value:return false
+	return obstruction(a,c,true).is_empty() or (allow_peek and corner_shot(index,c)!=INVALID)
 
 # Per-agent views depend on origin, sight radius and world blockers only.
 # Keep scans, enemy memory, casualties and shared vision outside this cache.
@@ -372,6 +375,7 @@ func refresh_visibility()->void:
 		views.clear()
 		blockers=now
 	visible_cells.clear()
+	direct_contacts.clear()
 	if not fog_enabled:
 		for x in size:
 			for y in size:
@@ -390,16 +394,26 @@ func refresh_visibility()->void:
 				for x in range(maxi(0,a.x-radius),mini(size,a.x+radius+1)):
 					for y in range(maxi(0,a.y-radius),mini(size,a.y+radius+1)):
 						var c=Vector3i(x,y,0)
-						if sees(i,c):cells[c]=true
+						if sees(i,c,false):cells[c]=true
 						c.z=roofs.get(Vector2i(x,y),0)
-						if c.z and sees(i,c):cells[c]=true
+						if c.z and sees(i,c,false):cells[c]=true
 				views[i]={"origin":a,"radius":radius,"cells":cells}
 			visible_cells.merge(views[i].cells)
+		# A peek can be occupied or freed during a move. Never cache these rays.
+		for j in range(4,units.size()):
+			var c=at(j)
+			if not units[j].hp:continue
+			for i in 4:
+				if visible_cells.has(c):break
+				if units[i].hp and sees(i,c):visible_cells[c]=true
+			if visible_cells.has(c):direct_contacts[j]=true
 		for f in scans:visible_cells[f]=true
 	for f in visible_cells:seen[f]=true
 	for i in range(4,units.size()):
 		if units[i].hp<=0:memory.erase(i)
 		elif visible_cells.has(at(i)) or units[i].marked:memory[i]={"pos":at(i),"round":round_no}
+
+	if fog_enabled:alarmed.append_array(detect())
 
 func exposed(index:int)->bool:
 	return units[index].ally or not fog_enabled or units[index].marked or visible_cells.has(at(index))
@@ -651,7 +665,10 @@ func kit_plan(index:int,c:Vector3i,target:int)->Dictionary:
 	if k in [0,1,2,7] and (target<4 or not exposed(target)):return error("Sichtbaren Gegner wählen")
 	if k==3 and (target<0 or target>=4 or units[target].hp<=0):return error("Agent wählen")
 	if k in [0,2,7] and c.z!=u.level:return error("Nur gleiche Ebene")
-	if k not in [4,5,6] and not obstruction(at(index),c,true).is_empty():return error("Sicht versperrt")
+	if k not in [4,5,6] and not obstruction(at(index),c,true).is_empty():
+		var peek=corner_shot(index,c) if k==1 else INVALID
+		if peek==INVALID:return error("Sicht versperrt")
+		return {"cost":1,"kit":k,"peek":peek}
 	return {"cost":1,"kit":k}
 
 func scan_radius(index:int)->int:
@@ -672,7 +689,7 @@ func use_kit(index:int,c:Vector3i,target:int)->String:
 			if perk(index,"barb"):wound(target,perk(index,"barb"),"Haken")
 			if perk(index,"hookStun"):units[target].stun=true
 		1:
-			var chance=clampi(85+perk(index,"laser")-cover(at(index),c)+(15 if units[target].marked else 0),10,98)
+			var chance=clampi(85+perk(index,"laser")-cover(p.get("peek",at(index)),c)+(15 if units[target].marked else 0),10,98)
 			if rng.randi_range(1,100)<=chance:
 				wound(target,3+perk(index,"impact"),"Pistole")
 				if perk(index,"kitPoison"):units[target].poison=3
@@ -688,7 +705,10 @@ func use_kit(index:int,c:Vector3i,target:int)->String:
 				for y in range(maxi(0,c.y-r),mini(size,c.y+r+1)):
 					for z in [0,roofs.get(Vector2i(x,y),0)]:
 						var f=Vector3i(x,y,z)
-						if dist(c,f)<=r:scans[f]=round_no+1
+						if dist(c,f)<=r:
+							scans[f]=round_no+1
+							if perk(index,"radar"):silent_scans[f]=true
+							else:silent_scans.erase(f)
 			if target>=4:units[target].marked=true
 			if perk(index,"scan"):
 				for j in range(4,units.size()):
@@ -736,7 +756,7 @@ func begin_player()->void:
 	for f in webs.keys():
 		if webs[f]<=round_no or fire.has(f):webs.erase(f)
 	for f in scans.keys():
-		if scans[f]<=round_no:scans.erase(f)
+		if scans[f]<=round_no:scans.erase(f);silent_scans.erase(f)
 	for i in units.size():
 		var u=units[i]
 		if u.ally:
@@ -869,7 +889,8 @@ func detect()->Array:
 	for i in range(4,units.size()):
 		var u=units[i]
 		if not u.waiting:continue
-		var alert=u.hp<u.max_hp or u.marked
+		var remote=exposed(i) and not silent_scans.has(at(i))
+		var alert=u.hp<u.max_hp or direct_contacts.has(i) or (fog_enabled and remote)
 		for j in 4:
 			if units[j].hp and dist(at(j),at(i))<=6 and sees(i,at(j)):alert=true
 		if alert and not groups.has(u.alarm):groups.append(u.alarm)
@@ -927,7 +948,7 @@ func use_power(i:int,q:Dictionary)->void:
 		if v.hp<=0:continue
 		if k==2 and v.ally and dist(at(i),at(j))<=3:v.barrier+=4
 		if v.ally:continue
-		if k==7 and dist(at(i),at(j))<=6:v.marked=true
+		if k==7 and dist(at(i),at(j))<=6:v.marked=true;silent_scans.erase(at(j))
 		if at(j) not in q.tiles:continue
 		match k:
 			0,6:
