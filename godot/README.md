@@ -98,3 +98,11 @@ Die Vergleichstests prüfen Projektion und Verdeckungsmasken an 1.732 Positionen
 ## Abgrenzung
 
 Die Windows-Ausgabe wurde über das eingebettete Spielpaket in Godot ohne Bildausgabe geprüft. Ein visueller Abgleich unter Windows, Ton, alle Kombinationen der Perks und das exakte Verhalten der KI sind noch offen. Posen werden aus diskreten Animationsbildern zusammengesetzt. Die Fassung konzentriert sich auf die Kampagne. Browser-Spielstände, Labor und freie Trainingsmodi sind nicht übernommen.
+
+## Bild- und Tonprüfung auf GitHub
+
+Der Workflow [Godot media review](../.github/workflows/godot-review.yml) startet bei Änderungen am Godot-Projekt, an Spielressourcen oder am Workflow auf `godot-port`. Er baut die Kampagnengrafiken neu und startet Godot unter Linux mit Xvfb und Software-OpenGL. Das Spiel auf dem eigenen Rechner und die lokalen Spielstände bleiben unberührt.
+
+Unter Actions den Lauf zum jeweiligen Commit öffnen. Das Archiv `godot-review-<Commit>` bleibt sieben Tage verfügbar. Es enthält den Film `play.mp4` mit 30 Bildern pro Sekunde, den unkomprimierten Stereomix `mix.wav`, vier Kamerabilder, Effektbilder, Bildnummern, Protokoll und Messbericht. Die erste Einstellung enthält Musik. Bei Schläger, Katana, Splittergranate, Rauchgranate, Schuss und Drohne ist die Musik stumm. Die Pegel gelten für das jeweilige Zeitfenster einschließlich Treffer- und Bediengeräuschen.
+
+Die Prüfung erkennt fehlende Effekte, leere oder zu ähnliche Ansichten und stumme oder abgeschnittene Tonspuren. Bei Vollaussteuerung gibt es eine Warnung. Für die Beurteilung von Posen, Überdeckungen und Timing den Film und die Einzelbilder ansehen. Der Test misst keine Windows-Bildrate.

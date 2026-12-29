@@ -23,7 +23,7 @@ jobs:
       LIBGL_ALWAYS_SOFTWARE: '1'
       REVIEW_OUT: ${{ github.workspace }}/review
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Install virtual display, encoder and Godot
@@ -48,12 +48,14 @@ jobs:
           mkdir -p review
           timeout 480 xvfb-run -a -s '-screen 0 1600x1000x24' godot --path godot --display-driver x11 --rendering-method gl_compatibility --disable-vsync --fixed-fps 30 --write-movie "$RUNNER_TEMP/play.avi" --script res://tests/media_review.gd 2>&1 | tee review/godot.log
           grep -q REVIEW_COMPLETE review/godot.log
-          ! grep -E 'SCRIPT ERROR:|^ERROR:' review/godot.log || exit 1
           ffmpeg -loglevel error -i "$RUNNER_TEMP/play.avi" -map 0:v:0 -map 0:a:0 -c:v libx264 -preset fast -crf 16 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart review/play.mp4
           ffmpeg -loglevel error -i "$RUNNER_TEMP/play.avi" -vn -ac 2 -c:a pcm_s16le review/mix.wav
           python3 godot/tools/check_media.py review | tee review/report.txt
           cat review/report.txt >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+          sed '/^REVIEW_COMPLETE/,$d' review/godot.log > "$RUNNER_TEMP/game.log"
+          if grep -E 'SCRIPT ERROR:|^ERROR:' "$RUNNER_TEMP/game.log"; then exit 1; fi
+          if grep -q '^ERROR:' review/godot.log; then echo "::warning::Godot shutdown error, see godot.log"; fi
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: godot-review-${{ github.sha }}

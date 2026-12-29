@@ -32,7 +32,7 @@ func run():
 		await wait_frames(12)
 		await snap("view-%03d"%(90*turn))
 		b.rotate_view(1)
-	b.toggle_music()
+	b.music.stop()
 	await wait_frames(12)
 	var labels=["bat","katana","frag","smoke","shot","drone"]
 	var expected=[["swing"],["cut","reverse"],["frag","explosion"],["smoke"],["shot"],["drone"]]
@@ -66,7 +66,8 @@ func run():
 		b.confirm_action()
 		while b.working and frame-start<300:
 			for e in b.effects:
-				if e.kind in expected[i] and not seen.has(e.kind):
+				var delay={"frag":.32,"smoke":.32,"drone":1.1,"explosion":.14,"shot":.01}.get(e.kind,.06)
+				if e.kind in expected[i] and not seen.has(e.kind) and e.age>=delay:
 					seen[e.kind]=true
 					await snap(e.kind)
 			await wait_frames(1)
@@ -81,5 +82,7 @@ func run():
 		var file=FileAccess.open(out.path_join("frames.json"),FileAccess.WRITE)
 		file.store_string(JSON.stringify(marks))
 		file.close()
+	scene.queue_free()
+	await wait_frames(4)
 	print("REVIEW_COMPLETE")
 	quit()
