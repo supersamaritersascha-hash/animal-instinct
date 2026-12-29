@@ -118,11 +118,10 @@ func _ready()->void:
 	add_child(guide)
 	guide.draw.connect(draw_guide)
 	model.hurt.connect(hit_response)
-	music=AudioStreamPlayer.new();add_child(music)
-	if DisplayServer.get_name()!="headless":
-		var track=load("res://assets/audio/pier09.mp3") as AudioStreamMP3
-		track.loop=true;music.stream=track;music.volume_db=-20
-		music.play()
+	music=AudioStreamPlayer.new();music.process_mode=Node.PROCESS_MODE_ALWAYS;add_child(music)
+	var track=load("res://assets/audio/pier09.mp3") as AudioStreamMP3
+	track.loop=true;music.stream=track;music.volume_db=-20
+	music.play()
 	reset()
 	get_viewport().size_changed.connect(func():fit_map() if not working else null)
 
@@ -167,8 +166,7 @@ func sound(name:String,volume:float=-10.0)->void:
 func toggle_music()->void:
 	music_on=not music_on
 	if music.stream!=null:
-		if music_on:music.play()
-		else:music.stop()
+		music.stream_paused=not music_on
 	route_changed.emit("Musik an" if music_on else "Musik aus")
 
 func reset()->void:
@@ -332,7 +330,7 @@ func pick(world:Vector2)->Dictionary:
 		var p=world-a.position
 		var h=112 if a.kind==11 else (82 if i<4 else 73)
 		if a.cover_pose=="duck" and a.action.is_empty():h-=13
-		if p.y< -25 and a.action.is_empty():p.x-=a.facing_sign()*(-12 if a.cover_pose=="left" else 12 if a.cover_pose=="right" else 0)
+		if p.y< -25 and a.action.is_empty():p.x-=a.facing_sign()*(-3 if a.cover_pose=="left" else 3 if a.cover_pose=="right" else 0)
 		if absf(p.x)<26 and p.y>=-h and p.y<=6 and a.position.y>depth:
 			target=i;depth=a.position.y
 	if target>=0:return {"cell":model.at(target),"target":target,"prop":-1}
@@ -531,15 +529,27 @@ func confirm_action()->void:
 			await get_tree().create_timer(.36).timeout
 			sound("pistol",-10);tracer(a,dest,Color("#ffe397"))
 		elif kit==4:
-			var flight=.65+start.distance_to(dest)/460.0
-			sound("rotor",-12);add_effect(start,dest,Color("#5affeb"),"drone",flight)
-			await get_tree().create_timer(flight).timeout
+			start+=Vector2(23*a.facing_sign(),-4)
+			dest=screen_pos(p.cell)
+			var flight=.85+start.distance_to(dest)/505.0
+			sound("rotor",-12)
+			add_effect(start,dest,Color("#5affeb"),"drone",flight+1.42)
+			var scout=effects.back()
+			scout.flight=flight
+			scout.radius=model.scan_radius(selected_index)
+			await get_tree().create_timer(flight+.55).timeout
+			feedback("scan")
 		else:
 			sound(["reload","pistol","blade","reload","rotor","reload","boom","blade"][kit],-12)
 			add_effect(start,dest,Color("#74ffee") if kit!=6 else Color("#ff905a"),"shot" if kit in [0,7] else "slash" if kit==2 else "blast",.42)
 			await get_tree().create_timer(.23).timeout
 		var e=model.use_kit(selected_index,p.cell,p.target)
-		await get_tree().create_timer(.52 if kit==1 else .15).timeout
+		if kit==4:
+			refresh_all()
+			for j in range(4,actors.size()):
+				if model.units[j].hp>0 and model.exposed(j) and model.dist(model.at(j),p.cell)<=model.scan_radius(selected_index):
+					add_text(actors[j].position-Vector2(0,89),"KONTAKT",Color("#71fff2"))
+		await get_tree().create_timer(.90 if kit==4 else .52 if kit==1 else .15).timeout
 		a.action=""
 		route_changed.emit(e if not e.is_empty() else "Ausrüstung eingesetzt")
 		await finish_action()
@@ -1298,3 +1308,34 @@ func draw_guide():
 	var dir=start.direction_to(end)
 	if start.distance_to(end)>36:
 		guide.draw_dashed_line(start+dir*6,end-dir*21,Color("#ffe69d82"),1.7,7,true)
+
+var ui_clips={}
+var last_hover=-1000
+func feedback(kind:String):
+	var now=Time.get_ticks_msec()
+	if kind=="hover":
+		if now-last_hover<82:return
+		last_hover=now
+	if not ui_clips.has(kind):
+		var scan=kind=="scan"
+		var count=9050 if scan else 1750 if kind=="click" else 860
+		var bytes=PackedByteArray()
+		bytes.resize(count*2)
+		for n in count:
+			var t=n/22050.0
+			var x=float(n)/count
+			var wave=sin(TAU*t*(1210-310*x))
+			if scan:wave=sin(TAU*t*(530+975*x))*(.64+.34*cos(t*73))
+			elif kind=="click":wave=.7*sin(TAU*t*(965-420*x))+.3*sin(TAU*t*1820)
+			var env=sin(PI*x) if scan else minf(1,t*1200)*exp(-5*x)
+			bytes.encode_s16(n*2,roundi(wave*env*26000))
+		var stream=AudioStreamWAV.new()
+		stream.mix_rate=22050;stream.format=AudioStreamWAV.FORMAT_16_BITS;stream.data=bytes
+		ui_clips[kind]=stream
+	if DisplayServer.get_name()=="headless":return
+	var player=AudioStreamPlayer.new()
+	player.process_mode=Node.PROCESS_MODE_ALWAYS
+	player.stream=ui_clips[kind];player.volume_db=-24 if kind=="hover" else -16
+	music.get_parent().add_child(player)
+	player.finished.connect(player.queue_free)
+	player.play()

@@ -150,8 +150,11 @@ function bakeActor(kind,back,isWalk,frame,action="",weaponOverride,angle,measure
     if(kind===11)motion={u,p:[],to:{x:u.x+(back?-3:3),y:u.y-1},t:.64,landed:frame===0||frame===4};
  }
  if(action==="duck")u.duck=1;
- if(action==="left")u.lean=-1;
- if(action==="right")u.lean=1;
+ if(action==="left"||action==="right"){
+  // Feet stay planted, weight on the near leg. Avoid a full-body tilt.
+  u.lean=action==="left"?-.28:.28;
+  u.duck=.24;
+ }
  if(action==="pistol"){
   u.kit=1;motion={u,p:[],kit:1,t:frame/12*.88,v:{x:u.x+(back?-1:3),y:u.y-2,duck:0}};
  }
@@ -264,6 +267,23 @@ function pack(entries, prefix, maxWidth=1536,maxHeight=1536){
   if(process.env.ANIMAL_MAPS)return;
   for(const k of [Number(process.env.ANIMAL_RIG)]){
    if(k===11){target.width=640;target.height=420;}
+   if(process.argv.includes("--cover")){
+    const file=path.join(out,"rig_"+k+".json");
+    const rows=JSON.parse(fs.readFileSync(file));
+    for(const w of arms[k]){
+     const frames=[];
+     for(const back of [0,1])for(const key of ["left","right"]){
+      rows[w][back][key]=[0,1].map(j=>{
+       const f=crop(api.bakeActor(k,!!back,false,j,key,w),160,230);
+       frames.push(f);return f;
+      });
+     }
+     pack(frames,"stance_"+k+"_"+w,1024,1024);
+    }
+    write("rig_"+k,rows);
+    console.log("Cover",k);
+    continue;
+   }
    const extra=process.argv.includes("--leaps");
    const fast=extra||(process.argv.includes("--markers")&&k!==11);
    const rows=fast?JSON.parse(fs.readFileSync(path.join(out,"rig_"+k+".json"))):{};

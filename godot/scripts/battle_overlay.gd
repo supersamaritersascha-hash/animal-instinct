@@ -97,16 +97,7 @@ func _draw()->void:
 					start=e.shooter.muzzle_location(e.slot)
 				draw_line(start,e.b,color,2,true)
 				draw_circle(start,5*(1-t),Color("#fff5bf"))
-			"drone":
-				var p=e.a.lerp(e.b,t)-Vector2(0,75*sin(t*PI))
-				draw_line(p-Vector2(15,0),p+Vector2(15,0),Color("#adc7d8"),4)
-				for side in [-1,1]:
-					var r=p+Vector2(side*14,-4)
-					var w=Vector2(11*cos(t*200),2*sin(t*200))
-					draw_line(r-w,r+w,Color("#c8fff7"),2)
-				draw_rect(Rect2(p-Vector2(7,5),Vector2(14,11)),Color("#215364"))
-				draw_circle(p,3,Color("#5dffea"))
-				if t>.75:draw_arc(e.b,120*(t-.75),0,TAU,28,color,3)
+			"drone":draw_scout(e)
 			"slash":
 				var start=(e.a-e.b).angle()-1.65+t*2.35
 				for j in 10:
@@ -207,3 +198,53 @@ func burst(e,t:float,col:Color):
 				else:
 					var b=p+v*54*t+Vector2(0,28*t*t)
 					draw_line(b,b+v*10,col,2)
+
+func draw_scout(e:Dictionary):
+	var t:float=e.age
+	var f=clampf(t/e.flight,0,1)
+	var travel=smoothstep(.10,1.0,f)
+	var elapsed=t-e.flight
+	var exit_phase=smoothstep(1.09,1.42,elapsed)
+	var opacity=minf(1,t*9)*(1-exit_phase)
+	var p=e.a.lerp(e.b-Vector2(0,115),travel)
+	p.y-=42*smoothstep(0,.32,t)*(1-travel)+28*sin(PI*travel)+42*exit_phase+sin(t*11)*2
+	var cyan=Color("#62ffed")
+	if elapsed>-.05:
+		var q=smoothstep(-.05,.64,elapsed)
+		var center=e.b-Vector2(0,75*(1-q))
+		var width=21+34*q
+		var strength=opacity*(1-smoothstep(.65,.97,elapsed))
+		draw_colored_polygon(PackedVector2Array([p,center-Vector2(width,0),center+Vector2(width,0)]),Color(cyan,.18*strength))
+		for s in [-1,1]:
+			draw_line(p,center+Vector2(s*width,0),Color(cyan,.59*strength),1.2,true)
+		draw_line(center-Vector2(width,0),center+Vector2(width,0),Color(cyan,strength),2.6,true)
+		draw_texture_rect(Plume.glow,Rect2(center-Vector2(width,10),Vector2(width*2,20)),false,Color(cyan,.82*strength))
+		for j in 2:
+			var progress=clampf((elapsed-.24-j*.19)/.88,0,1)
+			if progress<=0 or progress>=1:continue
+			var radius=Vector2(56,24)*sqrt(2.0)*e.radius*progress
+			var ring=board.actors[0].oval_shape(e.b,radius)
+			ring.append(ring[0])
+			draw_polyline(ring,Color(cyan,.85*sin(PI*progress)),2.5,true)
+			if not j:draw_colored_polygon(ring.slice(0,32),Color(cyan,.095*sin(PI*progress)))
+	draw_set_transform(p,signf(e.b.x-e.a.x)*sin(f*TAU)*.17,Vector2.ONE*1.25)
+	var ink=Color(Color("#071322"),opacity)
+	var steel=Color(Color("#aecadb"),opacity)
+	for side in [-1,1]:
+		var hub=Vector2(side*14,-7)
+		var arm=PackedVector2Array([Vector2(0,2),Vector2(side*14,-2),hub])
+		draw_polyline(arm,ink,6)
+		draw_polyline(arm,steel,3)
+		draw_colored_polygon(board.actors[0].oval_shape(hub,Vector2(12,3)),Color(cyan,.28*opacity))
+		var blade=Vector2(11*cos(t*111),2*sin(t*111))
+		draw_line(hub-blade,hub+blade,Color(Color.WHITE,opacity),1.7)
+		draw_rect(Rect2(hub-Vector2(2,2),Vector2(4,6)),ink)
+		draw_rect(Rect2(hub-Vector2(1,2),Vector2(2,2)),Color(cyan if side<0 else Color("#ff5064"),opacity))
+	draw_rect(Rect2(-9,-5,18,14),ink)
+	draw_rect(Rect2(-7,-4,14,5),steel)
+	draw_rect(Rect2(-6,1,12,6),Color(Color("#385272"),opacity))
+	draw_circle(Vector2(0,4),4,ink)
+	draw_circle(Vector2(0,4),2.8,Color(cyan,opacity))
+	draw_texture_rect(Plume.glow,Rect2(-11,-7,22,22),false,Color(cyan,.62*opacity))
+	draw_circle(Vector2(-1,3),1,Color(Color.WHITE,opacity))
+	draw_set_transform(Vector2.ZERO)

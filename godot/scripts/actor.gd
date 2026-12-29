@@ -85,6 +85,10 @@ func stance(edges:Array)->void:
 	cover_pose=""
 	if edges.is_empty() or kind==11:return
 	var edge=edges[0]
+	# At corners pick the strongest side facing the threat in world space.
+	for side in edges:
+		if side.value>edge.value or (side.value==edge.value and Vector2(side.dir).dot(facing_world)>Vector2(edge.dir).dot(facing_world)):
+			edge=side
 	var d=Iso.direction(Vector2(edge.dir),view_turn)
 	cover_pose="duck" if edge.value==22 else "left" if (d.x-d.y)*last_dir<0 else "right"
 
@@ -186,13 +190,15 @@ func _draw() -> void:
 		ghost.a=.32
 		Depth.draw(self,Art.texture(frame.page),Art.region(frame),box,facing_sign(),masks,Color.WHITE,ghost)
 	if other_floor:return
+	var y = minf(-81.0,box.position.y-5)
 	if not cover_pose.is_empty() and not moving and action.is_empty():
 		var color=Color("#73e5f5") if ally else Color("#ff8b76")
-		var points=PackedVector2Array([Vector2(26,-80),Vector2(42,-80),Vector2(42,-70),Vector2(34,-63),Vector2(26,-70)])
-		draw_colored_polygon(points,color)
-		if cover_pose=="duck":draw_colored_polygon(PackedVector2Array([points[0],Vector2(34,-80),points[3],points[4]]),INK)
-		points.append(points[0]);draw_polyline(points,color,1.6)
-	var y = minf(-81.0,box.position.y-5)
+		var points=PackedVector2Array([Vector2(27,y-4),Vector2(41,y-4),Vector2(41,y+5),Vector2(34,y+11),Vector2(27,y+5)])
+		draw_colored_polygon(points,INK)
+		if cover_pose=="duck":
+			draw_colored_polygon(PackedVector2Array([points[0],Vector2(34,y-4),points[3],points[4]]),color)
+		else:draw_colored_polygon(points,color)
+		points.append(points[0]);draw_polyline(points,color,1.4)
 	draw_rect(Rect2(-24,y,48,6),INK)
 	draw_rect(Rect2(-22,y+1,44*float(hp)/max_hp,4),accent)
 	if ally:

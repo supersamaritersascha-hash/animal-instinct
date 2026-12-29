@@ -654,6 +654,9 @@ func kit_plan(index:int,c:Vector3i,target:int)->Dictionary:
 	if k not in [4,5,6] and not obstruction(at(index),c,true).is_empty():return error("Sicht versperrt")
 	return {"cost":1,"kit":k}
 
+func scan_radius(index:int)->int:
+	return (5 if perk(index,"scan") else 3)+perk(index,"radar")
+
 func use_kit(index:int,c:Vector3i,target:int)->String:
 	var p=kit_plan(index,c,target)
 	if p.has("error"):return p.error
@@ -680,7 +683,7 @@ func use_kit(index:int,c:Vector3i,target:int)->String:
 		3:
 			var v=units[target];v.hp=mini(v.max_hp,v.hp+5+perk(index,"med"));v.bleed=0;v.poison=0
 		4:
-			var r=(5 if perk(index,"scan") else 3)+perk(index,"radar")
+			var r=scan_radius(index)
 			for x in range(maxi(0,c.x-r),mini(size,c.x+r+1)):
 				for y in range(maxi(0,c.y-r),mini(size,c.y+r+1)):
 					for z in [0,roofs.get(Vector2i(x,y),0)]:

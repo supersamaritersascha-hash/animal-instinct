@@ -32,7 +32,10 @@ var step_goal=1
 var save_error=false
 
 func _ready():
-	get_window().title="Animal Instinct — Godot Tactical Port 11"
+	get_window().title="Animal Instinct — Godot Tactical Port 11.1"
+	# Menu stays active while the battlefield is disabled.
+	board.music.reparent(self)
+	if not board.music.playing:board.music.play()
 	board.menu_requested.connect(pause_menu)
 	board.result_changed.connect(result)
 	home()
@@ -51,6 +54,9 @@ func row(parent:Node)->HBoxContainer:
 
 func button(parent:Node,title:String,handler:Callable,width:int=130,primary:bool=false)->Button:
 	var b=hud.button(title,handler,width)
+	b.mouse_entered.connect(func():
+		if not b.disabled:board.feedback("hover"))
+	b.pressed.connect(func():board.feedback("click"))
 	if primary:
 		b.add_theme_stylebox_override("normal",hud.style(Color("#164945"),TEAL,2))
 		b.add_theme_color_override("font_color",TEAL)
@@ -97,6 +103,9 @@ func panel(title:String,subtitle:String,width:int=1100):
 	var h=row(body)
 	text(h,"///  ANIMAL",21,WHITE);text(h,"INSTINCT",21,GOLD)
 	hud.spacer(h);text(h,"OPERATION   /   GREEN VENOM      +      0%d   /   03"%(stage+1),16,TEAL)
+	music_control=button(h,music_title(),menu_music,102)
+	music_control.add_theme_font_size_override("font_size",15)
+	music_control.custom_minimum_size.y=30
 	text(body,title,35)
 	text(body,subtitle,18,BLUE,true)
 	body.add_child(HSeparator.new())
@@ -406,8 +415,19 @@ func restore():
 	if flow=="brief":brief()
 	else:draft()
 
+var music_control:Button
+func music_title()->String:
+	return "Musik "+("an" if board.music_on else "aus")+"  M"
+func menu_music():
+	board.toggle_music()
+	if is_instance_valid(music_control):music_control.text=music_title()
+
 func _unhandled_key_input(event):
 	if not event.pressed or event.echo:return
+	if flow!="battle" and event.keycode==KEY_M:
+		menu_music()
+		get_viewport().set_input_as_handled()
+		return
 	if event.keycode==KEY_ESCAPE:
 		if flow=="pause":resume_battle()
 		elif flow=="draft":home()

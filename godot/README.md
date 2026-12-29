@@ -1,6 +1,10 @@
-# Animal Instinct – Tactical Port 11
+# Animal Instinct – Tactical Port 11.1
 
 Native Godot-Fassung der Operation Green Venom auf dem Branch `godot-port`. Die HTML-Version 0.8.1 bleibt die Referenz. Die Windows-Ausgabe läuft nach dem Entpacken direkt über `Animal_Instinct.exe`.
+
+## G11.1 · Deckung, Drohne und Menü
+
+Figuren verlagern in voller Deckung ihr Gewicht nur leicht. Das Schild sitzt neben der Lebensleiste. An Ecken entscheidet bei gleichwertiger Deckung die Blickrichtung. Die Drohne fliegt mit zwei animierten Rotoren zum Ziel. Ein Lichtkegel tastet es ab, anschließend zeigt eine Welle den tatsächlichen Scanradius. Mit M lässt sich die durchgehende Musik ab der Einsatzzentrale pausieren und fortsetzen. Die Bediengeräusche bleiben dabei aktiv.
 
 ## G11 · Gefechte und aktive Perks
 
@@ -78,7 +82,7 @@ Alternativ nach dem Erzeugen der Grafiken `godot/project.godot` öffnen und F5 d
 ```sh
 node godot/tests/compare_depth.cjs
 node godot/tests/compare_variants.cjs
-for test in smoke depth atlas presentation g11 battle_smoke districts operation run_campaign; do
+for test in smoke depth atlas presentation scout g11 battle_smoke districts operation run_campaign; do
   godot --headless --path godot --script "res://tests/$test.gd" || exit 1
 done
 ```
