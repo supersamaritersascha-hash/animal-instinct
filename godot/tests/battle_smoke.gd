@@ -55,7 +55,7 @@ func run()->void:
 	await board.walk([target])
 	check(board.model.at(0)==target and board.model.units[0].ap==1,"real walk cost")
 	check(board.actors[0].world_cell.is_equal_approx(Vector2(target.x,target.y)),"render position")
-	check(board.actors[0].current_frame().page.begins_with("rig_0_0_"),"original idle front")
+	check(board.actors[0].current_frame().page.contains("_0_0_"),"original movement rig")
 	board.select_unit(2)
 	# Install a close valid target for deterministic actual ranged attack.
 	var gunner=board.model.at(2)

@@ -32,7 +32,7 @@ var step_goal=1
 var save_error=false
 
 func _ready():
-	get_window().title="Animal Instinct — Godot Tactical Port 10"
+	get_window().title="Animal Instinct — Godot Tactical Port 11"
 	board.menu_requested.connect(pause_menu)
 	board.result_changed.connect(result)
 	home()
@@ -132,6 +132,20 @@ func roll():
 		offers.append(Roster.offers(u))
 		picks.append(-1)
 
+	# Preserve locked choices and keep an active option in the opening draft.
+	if crew[0].perks.is_empty():
+		var order=range(4)
+		order.shuffle()
+		var count=0
+		for i in order:
+			if locks[i]:continue
+			if offers[i][0]>=Roster.FIRST_ACTIVE:count+=1
+		for i in order:
+			if count>=2:break
+			if not locks[i] and offers[i][0]<Roster.FIRST_ACTIVE:
+				offers[i][0]=Roster.FIRST_ACTIVE+crew[i].kind
+				count+=1
+
 func reroll():
 	var old=offers.duplicate(true);var before=picks.duplicate()
 	var kept=[]
@@ -226,7 +240,7 @@ func agent_card(parent:HBoxContainer,i:int,initial:bool):
 		b.position=[Vector2(56,65),Vector2(7,279),Vector2(143,279)][j]
 		b.add_theme_stylebox_override("normal",hud.style(Color("#102235").lerp(col,.16 if active else .025),col if active else Color("#3d566e"),2 if active else 1))
 		b.add_theme_stylebox_override("hover",hud.style(Color("#142940").lerp(col,.22),col,2))
-		var tag=text(b,("✓  " if active else "")+BRANCH[j],13,col)
+		var tag=text(b,("✓  " if active else "")+("AKTIV   /   1 AP   ·   1×" if id>=Roster.FIRST_ACTIVE else BRANCH[j]),13,col)
 		tag.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		tag.position=Vector2(0,4)
 		tag.size.x=b.size.x
@@ -380,7 +394,7 @@ func read_save()->Dictionary:
 		for i in 4:
 			if not data.offers[i] is Array or data.offers[i].size()!=3:return {}
 			for id in data.offers[i]:
-				if id not in range(182):return {}
+				if id not in range(Roster.FIRST_ACTIVE) and id!=Roster.FIRST_ACTIVE+data.crew[i].kind:return {}
 			if data.picks[i]!=-1 and data.picks[i] not in data.offers[i]:return {}
 	return data
 

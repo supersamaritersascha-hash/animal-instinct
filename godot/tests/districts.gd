@@ -16,7 +16,9 @@ func run():
 		assert(m.units.size()==[10,12,9][s])
 		for i in m.units.size():
 			assert(m.walkable(m.at(i),i))
-			assert(b.actors[i].current_frame().page.begins_with("rig_"))
+			var actor=b.actors[i]
+			var row=actor.rig[int(actor.view_facing().dot(Vector2.ONE)<-.01)]
+			assert(actor.current_frame() in row.get(actor.cover_pose,row.idle))
 		for j in 4:
 			b.rotate_view(1)
 			await process_frame

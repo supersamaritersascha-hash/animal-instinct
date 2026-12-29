@@ -50,6 +50,13 @@ func _draw()->void:
 			draw_colored_polygon(Iso.diamond(board.screen_pos(c),.94),Color(.18,.92,.79,.19));outline(c,Color("#58fbd8aa"))
 	if m.in_bounds(board.hover) and board.marked.is_empty() and board.show_cell(board.hover):
 		outline(board.hover,Color("#ffce45ab"))
+	if board.mode=="power":
+		var p=board.marked if not board.marked.is_empty() else {"cell":board.hover,"target":board.hover_target}
+		if m.in_bounds(p.cell):
+			var q=m.power_plan(board.selected_index,p.cell,p.target)
+			for tile in q.get("tiles",[]):
+				if board.show_cell(tile):outline(tile,Color("#84ffe2b8"),2)
+			if q.get("landing",m.INVALID)!=m.INVALID:outline(q.landing,Color("#ffe296"),3)
 	if board.mode in ["frag","smoke"] and board.marked.is_empty() and m.in_bounds(board.hover):
 		var q=m.throw_plan(board.selected_index,board.hover,board.mode)
 		for c in q.get("tiles",[]):
@@ -64,17 +71,6 @@ func _draw()->void:
 		elif board.mode.is_empty() and m.units[board.selected_index].weapon in [7,9]:
 			var cells=m.area_tiles(c) if m.units[board.selected_index].weapon==7 else m.flame_cells(board.selected_index,c)
 			for tile in cells:outline(tile,Color("#ff8862"),2.4)
-		elif board.marked.target>=0:
-			draw_dashed_line(board.actors[board.selected_index].position-Vector2(0,34),board.screen_pos(c)-Vector2(0,28),color,2,6)
-	for c in m.smoke:
-		if not board.show_cell(c):continue
-		var p=board.screen_pos(c)
-		draw_colored_polygon(Iso.diamond(p,.95),Color(.58,.68,.78,.28))
-		for j in 4:draw_circle(p+Vector2(-14+j*9,-12-j*6),12,Color(.7,.82,.9,.13))
-	for c in m.fire:
-		if board.show_cell(c):
-			var p=board.screen_pos(c);draw_colored_polygon(Iso.diamond(p,.9),Color(.96,.24,.05,.27))
-			for j in 4:draw_colored_polygon(PackedVector2Array([p+Vector2(j*8-14,0),p+Vector2(j*8-8,-22),p+Vector2(j*8-2,0)]),Color("#ff914d"))
 	for c in m.webs:
 		if board.show_cell(c) and m.seen.has(c):
 			draw_colored_polygon(Iso.diamond(board.screen_pos(c),.9),Color(.67,.83,.88,.17));outline(c,Color("#d0eff19c"))
@@ -89,6 +85,12 @@ func _draw()->void:
 	for e in board.effects:
 		var t=e.age/e.life;var color=Color(e.color,1.0-t)
 		match e.kind:
+			"jet":draw_jet(e,t)
+			"case":
+				var p=e.a+Vector2(e.b.x*39*t,23*t-26*sin(PI*t))
+				var r=Vector2.from_angle(13*t)*3.3
+				draw_line(p-r,p+r,color,2.4)
+			"shock","dust","howl","spark","shield","fang":burst(e,t,color)
 			"shot":
 				var start=e.a
 				if e.has("shooter") and e.shooter.action in ["attack","pistol"]:
@@ -105,7 +107,11 @@ func _draw()->void:
 				draw_rect(Rect2(p-Vector2(7,5),Vector2(14,11)),Color("#215364"))
 				draw_circle(p,3,Color("#5dffea"))
 				if t>.75:draw_arc(e.b,120*(t-.75),0,TAU,28,color,3)
-			"slash":draw_arc(e.b,20,-.8,1.2,12,color,4,true)
+			"slash":
+				var start=(e.a-e.b).angle()-1.65+t*2.35
+				for j in 10:
+					var f=j*.14
+					draw_arc(e.b,29-5*t,start+f,start+f+.16,3,Color(color,(1-t)*(j+1)*.1),1+j*.41,true)
 			"blast":draw_circle(e.b,10+t*60,Color(color,.3*(1-t)))
 			"arc":
 				var p=e.a.lerp(e.b,t)-Vector2(0,100*sin(PI*t))
@@ -119,3 +125,85 @@ func pin(c:Vector3i,title:String,color:Color):
 	draw_line(p,p-Vector2(0,22),color,2)
 	draw_rect(Rect2(p-Vector2(w*.5,42),Vector2(w,22)),Color("#051327e8"))
 	draw_string(FONT,p-Vector2(w*.5,26),title,HORIZONTAL_ALIGNMENT_CENTER,w,16,color)
+
+const Plume=preload("res://scripts/plume.gd")
+var clouds={}
+func reset_clouds():
+	for node in clouds.values():node.queue_free()
+	clouds.clear()
+
+func sync_clouds():
+	var active={}
+	for group in [board.model.fire,board.model.smoke]:
+		var burning=is_same(group,board.model.fire)
+		for cell in group:
+			if not board.show_cell(cell):continue
+			var key=Vector4i(cell.x,cell.y,cell.z,int(burning))
+			active[key]=true
+			if not clouds.has(key):
+				clouds[key]=Plume.new()
+				board.add_child(clouds[key])
+			clouds[key].configure(board,cell,burning)
+	for key in clouds.keys():
+		if not active.has(key):
+			var node=clouds[key]
+			if board.show_cell(Vector3i(key.x,key.y,key.z)):node.fading=true
+			else:node.queue_free()
+			clouds.erase(key)
+
+func draw_jet(e,t:float):
+	var a=e.a
+	if e.shooter.action=="attack" and t<.69:a=e.shooter.muzzle_location()
+	var axis=e.b-a
+	var normal=axis.normalized().orthogonal()
+	var head=minf(t*3.7,1.0)
+	var tail=clampf((t-.62)*2.65,0,1)
+	var span=1-.6*tail
+	for j in 32:
+		var f=lerpf(tail,head,(31-j)/31.0)
+		var wave=t*27-f*12
+		var r=(3+22*f)*span*(1+.18*sin(wave*2.4))
+		var p=a+axis*f+normal*(sin(wave)*r*.35)-Vector2(0,f*f*8)
+		draw_texture_rect(Plume.glow,Rect2(p-Vector2.ONE*r*2,Vector2.ONE*r*4),false,Color(1,.25,.02,.22))
+		draw_circle(p,r,Color(1,.25+.33*(1-f),.04,.8*(1-tail)))
+		draw_circle(p,r*.58,Color(1,.84,.21,.9*(1-tail)))
+		if f<.65:draw_circle(p,r*.26,Color(1,1,.84,1-tail))
+	for j in 25:
+		var f=fposmod(t*1.9+.618*j,1.0)
+		if f>head or f<tail:continue
+		var p=a+axis*f+normal*f*31*sin(j*83.1)-Vector2(0,17*f*f)
+		draw_line(p,p+axis.normalized()*5,Color("#ffe589"),2)
+
+func burst(e,t:float,col:Color):
+	var p=e.a
+	match e.kind:
+		"shield":
+			for j in 3:
+				var f=fposmod(t+j/3.0,1)
+				draw_polyline(board.actors[0].oval_shape(p-Vector2(0,f*77),Vector2(35,13)),col,2,true)
+			for j in 6:
+				var v=p+Vector2(28*sin(j*5),-58*t-10*cos(j*3))
+				draw_line(v-Vector2(0,4),v+Vector2(0,4),col,2)
+				draw_line(v-Vector2(4,0),v+Vector2(4,0),col,2)
+		"howl","shock":
+			var radius=300 if e.kind=="howl" else 105
+			for j in 3:
+				var r=radius*clampf((t-.12*j)*1.3,0,1)
+				if r>0:draw_polyline(board.actors[0].oval_shape(p,Vector2(r,r*.43)),col,3,true)
+			if e.kind=="shock":draw_circle(p,50*(1-t),Color(1,.97,.84,.48*(1-t)))
+		"fang":
+			for j in [-1,1]:
+				var y=j*28*absf(1-2*t)
+				draw_arc(p+Vector2(0,y),24,-PI if j<0 else 0,0 if j<0 else PI,16,col,3)
+				for x in [-12,12]:
+					var v=p+Vector2(x,y)
+					draw_line(v,v-Vector2(0,j*15),col,4)
+		"dust","spark":
+			for j in 15:
+				var v=Vector2.from_angle(j*2.4)*(.55+.45*absf(sin(j*9.1)))
+				if e.kind=="dust":
+					var c=p+v*Vector2(53,21)*sqrt(t)-Vector2(0,16*t)
+					draw_texture_rect(Plume.clouds[j%3],Rect2(c-Vector2.ONE*15,Vector2.ONE*30),false,Color(col,col.a*.62))
+				else:
+					var b=p+v*54*t+Vector2(0,28*t*t)
+					draw_line(b,b+v*10,col,2)

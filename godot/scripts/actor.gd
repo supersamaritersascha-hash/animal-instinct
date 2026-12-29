@@ -16,6 +16,7 @@ var cover_pose=""
 var aim_angle=0.0
 var peek_offset=Vector2.ZERO
 var flash=0.0
+var recoil=Vector2.ZERO
 var world_cell: Vector2
 var altitude=0.0
 var action=""
@@ -60,7 +61,7 @@ func configure(data: Dictionary, size: int) -> void:
 
 func update_projection() -> void:
 	var base=Iso.project(world_cell,map_size,view_turn)
-	position=base-Vector2(0,altitude)+peek_offset
+	position=base-Vector2(0,altitude)+peek_offset+recoil
 	z_index=clampi(roundi(base.y+altitude)+1700,1050,2499)
 	var v=view_facing()
 	if not is_zero_approx(v.x-v.y):last_dir=signf(v.x-v.y)
@@ -88,13 +89,14 @@ func stance(edges:Array)->void:
 	cover_pose="duck" if edge.value==22 else "left" if (d.x-d.y)*last_dir<0 else "right"
 
 func current_frame() -> Dictionary:
+	if action=="leap" and not falling:return rig[int(pose_back)].leap[clampi(roundi(action_progress*4),0,4)]
 	if falling:return rig[0].fall[mini(9,int(fall_progress*10))]
 	var key=action
 	var back=pose_back
 	var progress=action_progress
 	if action.is_empty():
 		key="walk" if moving else "idle" if cover_pose.is_empty() else cover_pose
-		back=kind==11 and view_facing().dot(Vector2.ONE)<0
+		back=view_facing().dot(Vector2.ONE)<-.01
 		progress=fposmod(walk_phase/TAU,1.0) if moving else fposmod(idle_phase,1.0)
 	elif action=="climb":back=true
 	elif action in ["aim","attack"] and data.weapon>=2 and kind!=11 and absf(aim_angle)>.95:
@@ -106,6 +108,7 @@ func current_frame() -> Dictionary:
 
 func muzzle_location(slot:int=0)->Vector2:
 	var tips=current_frame().get("tips",[])
+	if tips.is_empty() and action=="aim":tips=rig[int(pose_back)].attack[3].get("tips",[])
 	if tips.is_empty():return position-Vector2(0,34)
 	var tip=tips[clampi(slot,0,tips.size()-1)]
 	return position+Vector2(tip[0]*facing_sign(),tip[1])
@@ -127,6 +130,9 @@ func defeat():
 
 func _process(delta: float) -> void:
 	idle_phase += delta*0.50
+	if not recoil.is_zero_approx():
+		recoil=recoil.move_toward(Vector2.ZERO,delta*70)
+		update_projection()
 	flash=maxf(0,flash-delta*5)
 	self_modulate=Color.WHITE.lerp(Color("#ff8974"),flash)
 	queue_redraw()
@@ -159,8 +165,9 @@ func _draw() -> void:
 			draw_rect(Rect2(-3,-13,6,16),Color("#ff7791"))
 			draw_rect(Rect2(-8,-8,16,6),Color("#ff7791"))
 		return
-	draw_colored_polygon(oval_shape(Vector2(0,1),Vector2(29,11)),Color("#040d1cb3"))
-	draw_colored_polygon(oval_shape(Vector2(0,1),Vector2(20,7)),Color("#030a18b0"))
+	if action!="leap":
+		draw_colored_polygon(oval_shape(Vector2(0,1),Vector2(29,11)),Color("#040d1cb3"))
+		draw_colored_polygon(oval_shape(Vector2(0,1),Vector2(20,7)),Color("#030a18b0"))
 	if selected:
 		var ring=Iso.diamond(Vector2.ZERO,0.78)
 		draw_polyline(PackedVector2Array([ring[0],ring[1],ring[2],ring[3],ring[0]]),Color("#ffce45"),3,true)

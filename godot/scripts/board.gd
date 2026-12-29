@@ -61,7 +61,63 @@ const SOUND_NAMES=["bat","blade","shotgun","rifle","sniper","mg","mp","tube","bo
 @onready var actors_root:Node2D=$Actors
 @onready var overlay:Node2D=$Overlay
 
+var guide=Node2D.new()
+var clock=0.0
+var shake=0.0
+var cinematic=true
+var manual_view=0
+func toggle_cinema():
+	cinematic=not cinematic
+	shake=0.0
+	clamp_camera()
+	route_changed.emit("Kampfkamera an" if cinematic else "Kampfkamera aus")
+	state_changed.emit()
+
+# Keep both ends of a shot in the playable strip above the action bar.
+func frame_action(i:int,goal:Vector3i):
+	if not cinematic or not actors[i].visible or press_active:return
+	var v=get_viewport_rect().size
+	var start=actors[i].position-Vector2(0,45)
+	var end=screen_pos(goal)-Vector2(0,34)
+	var extent=(end-start).abs()+Vector2(185,158)
+	var fit=minf((v.x-215)/extent.x,(v.y-305)/extent.y)
+	var zoom=minf(camera.zoom.x*1.065,fit)
+	if zoom<.25:return
+	var midpoint=(start+end)*.5+Vector2(0,61/zoom)
+	var cam=camera.position
+	var scale0=camera.zoom
+	var stamp=manual_view
+	var tween=create_tween()
+	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_method(func(t:float):
+		if not cinematic or manual_view!=stamp or press_active:return
+		camera.zoom=scale0.lerp(Vector2.ONE*zoom,t)
+		camera.position=cam.lerp(midpoint,t)
+		clamp_camera(),0.0,1.0,.22)
+	await tween.finished
+
+func restore_action(cam:Vector2,zoom:Vector2,stamp:int):
+	if stamp!=manual_view or not cinematic or press_active:return
+	var pos=camera.position;var z=camera.zoom
+	if pos==cam and z==zoom:return
+	var tween=create_tween()
+	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_method(func(t:float):
+		if not cinematic or manual_view!=stamp or press_active:return
+		camera.position=pos.lerp(cam,t)
+		camera.zoom=z.lerp(zoom,t)
+		clamp_camera(),0.0,1.0,.17)
+	await tween.finished
+
+var ground_shadow=Vector2.ZERO
+var airborne=-1
+var voices=preload("res://scripts/voices.gd").new()
 func _ready()->void:
+	preload("res://scripts/plume.gd").prepare()
+	guide.z_index=1049
+	add_child(guide)
+	guide.draw.connect(draw_guide)
+	model.hurt.connect(hit_response)
 	music=AudioStreamPlayer.new();add_child(music)
 	if DisplayServer.get_name()!="headless":
 		var track=load("res://assets/audio/pier09.mp3") as AudioStreamMP3
@@ -119,7 +175,7 @@ func reset()->void:
 	if working:return
 	for node in props_root.get_children()+actors_root.get_children():
 		node.get_parent().remove_child(node);node.queue_free()
-	turn_ticket+=1;effects.clear();messages.clear();actors.clear();props.clear();model.load_terminal(stage,roster,code,assist)
+	airborne=-1;shake=0;last_call.clear();overlay.reset_clouds();turn_ticket+=1;effects.clear();messages.clear();actors.clear();props.clear();model.load_terminal(stage,roster,code,assist)
 	mode="";marked={};hover=Battle.INVALID;hover_target=-1;hover_prop=-1
 	turn=0;ground_view=false;selected_index=0
 	for p in model.props:
@@ -161,7 +217,13 @@ func refresh_all()->void:
 	var order=props.filter(func(o):return o.is_structure())+props.filter(func(o):return not o.is_structure())
 	for p in order:
 		if p.zone.size():p.zone.clear();p.queue_redraw()
-		var data=p.item;var room=model.rooms.get(data.cell,-1)
+		var data=p.item
+		if data.destroyed and p.visible and model.visible_cells.has(Vector3i(data.cell.x,data.cell.y,0)):
+			add_effect(p.position,Vector2.ZERO,Color("#ffc976"),"spark",.42)
+			if data.kind>=4:
+				add_effect(p.position,Vector2.ZERO,Color("#ff8133"),"shock",.46)
+				shake=4.5;sound("boom",-10)
+		var room=model.rooms.get(data.cell,-1)
 		var interior=room_open(room)
 		p.set_interior(interior)
 		p.visible=not data.destroyed and p.visual!=null
@@ -177,9 +239,12 @@ func refresh_all()->void:
 				p.masks=Depth.masks(solids,Iso.view_cell(Vector2(data.cell),model.size,turn),Iso.project(Vector2(data.cell),model.size,turn),margin)
 				p.queue_redraw()
 	update_zones()
+	overlay.sync_clouds()
 	for i in actors.size():
 		var a=actors[i];var c=model.at(i);var u=model.units[i]
 		a.world_cell=Vector2(c.x,c.y);a.altitude=model.height(c)
+		if not a.moving and a.action.is_empty() and u.hp>0 and not u.stun and (marked.is_empty() or i!=selected_index):
+			orient(i)
 		a.selected=i==selected_index;a.update_projection();a.stance(model.edge_cover(c))
 		a.other_floor=not show_cell(c)
 		a.modulate.a=.27 if a.other_floor else 1.0
@@ -251,6 +316,7 @@ func rotate_view(step:int)->void:
 	route_changed.emit("Ansicht %d°"%[turn*90])
 
 func zoom_at(factor:float,point:Vector2)->void:
+	manual_view+=1
 	var before=get_canvas_transform().affine_inverse()*point
 	var z=clampf(camera.zoom.x*factor,.32*ui_scale(),3.8*ui_scale())
 	camera.zoom=Vector2.ONE*z;clamp_camera()
@@ -303,9 +369,32 @@ func pick(world:Vector2)->Dictionary:
 	if p>=0 and model.props[p].kind not in [3,4,6,7,8,9,10]:p=-1
 	return {"cell":c,"target":-1,"prop":p}
 
+func orient(i:int):
+	var a=model.at(i)
+	var unit=model.units[i]
+	var goal=Battle.INVALID
+	var best=INF
+	if unit.ally:
+		for j in range(4,model.units.size()):
+			if not model.exposed(j) or model.units[j].hp<=0:continue
+			var d=model.dist(a,model.at(j))
+			if d<best:best=d;goal=model.at(j)
+		if goal==Battle.INVALID:
+			for contact in model.memory.values():
+				if model.round_no-contact.round>2:continue
+				var d=model.dist(a,contact.pos)
+				if d<best and d>0:best=d;goal=contact.pos
+	elif not unit.waiting:
+		for j in enemy_targets(i):
+			var d=model.dist(a,model.at(j))
+			if d<best:best=d;goal=model.at(j)
+		if goal==Battle.INVALID:goal=unit.last_contact
+	if goal!=Battle.INVALID and goal!=a:actors[i].facing_world=Vector2(goal.x-a.x,goal.y-a.y)
+
 func plan_for(p:Dictionary)->Dictionary:
 	if p.is_empty():return {}
 	var c:Vector3i=p.cell
+	if mode=="power":return model.power_plan(selected_index,c,p.target)
 	if mode in ["frag","smoke"]:
 		var q=model.throw_plan(selected_index,c,mode)
 		if not q.has("error"):q.title="Splittergranate" if mode=="frag" else "Rauchgranate";q.chance=100
@@ -357,7 +446,7 @@ func aim_at(p:Dictionary)->void:
 	refresh_occlusion()
 	if mode=="kit" and model.units[selected_index].kit==1:
 		a.action="pistol";a.action_progress=.34
-	if mode not in ["frag","smoke","kit"] and model.units[selected_index].weapon>=2:
+	if mode not in ["frag","smoke","kit","power"] and model.units[selected_index].weapon>=2:
 		a.action="aim";a.action_progress=0
 	preview_changed.emit(plan_for(p))
 
@@ -417,7 +506,11 @@ func confirm_action()->void:
 	preview_changed.emit({})
 	actors[selected_index].action=""
 	actors[selected_index].peek_offset=Vector2.ZERO;actors[selected_index].update_projection()
-	if action_mode in ["frag","smoke"]:
+	if action_mode=="power":
+		set_busy(true)
+		await activate(selected_index,q)
+		await finish_action()
+	elif action_mode in ["frag","smoke"]:
 		set_busy(true);actors[selected_index].turn_towards(Vector2(p.cell.x,p.cell.y),model.height(p.cell))
 		add_effect(screen_pos(model.at(selected_index))-Vector2(0,32),screen_pos(p.cell),Color("#ffce45"),"arc",.6)
 		await get_tree().create_timer(.6).timeout
@@ -532,20 +625,24 @@ func walk_unit(index:int,path:Array,enemy:bool)->void:
 		var a=Vector2(start.x,start.y);var b=Vector2(next.x,next.y)
 		var h1=model.height(start);var h2=model.height(next);var climb=h2>h1
 		actor.turn_towards(b,h2)
-		actor.action="climb" if climb else ""
-		actor.pose_back=climb
+		actor.action="climb" if climb else "leap" if h1>h2 else ""
+		if h1>h2:airborne=index;ground_shadow=screen_pos(next)
+		if climb:actor.pose_back=true
 		if actor.visible:sound("step"+str(steps%4),-23)
 		var duration=.72 if climb else .46 if h1>h2 else a.distance_to(b)*.185
 		var tween=create_tween()
 		tween.tween_method(func(t:float):
 			actor.world_cell=a.lerp(b,t)
-			actor.altitude=lerpf(h1,h2,t*t if h1>h2 else t)+(55*t*(1-t) if h1>h2 else 0)
+			actor.altitude=lerpf(h1,h2,t*t if h1>h2 else t)+(99*t*(1-t) if h1>h2 else 0)
 			if not actor.ally and actor.kind==4:actor.altitude+=sin(t*PI)*(24 if climb else 10)
 			actor.walk_phase=(steps+t*(3 if climb else 1))*PI
 			actor.action_progress=t
 			actor.update_projection()
 			refresh_occlusion();follow_step(actor),0.0,1.0,duration)
 		await tween.finished
+		if h1>h2:
+			airborne=-1
+			if actor.visible:add_effect(screen_pos(next),Vector2.ZERO,Color("#cddcee"),"dust",.32)
 		if not model.step(index,next):break
 		steps+=1
 		actor.action="";actor.altitude=h2;actor.world_cell=b;actor.update_projection()
@@ -575,7 +672,19 @@ func animate_attack(index:int,target:Vector3i,hits:int,apply:bool=true,plan:Dict
 		if model.units[index].hp<=0:break
 		var target_pos=screen_pos(target)
 		if a.visible:sound(SOUND_NAMES[w],-13)
-		if w>=2:
+		if w<2 and a.visible:
+			var dir=a.position.direction_to(target_pos)
+			a.recoil=dir*12
+			a.update_projection()
+		if w==9:
+			if a.visible:
+				add_effect(a.muzzle_location(),target_pos-Vector2(0,25),Color("#ffb236"),"jet",.54)
+				effects.back().shooter=a
+				await get_tree().create_timer(.14).timeout
+				elapsed+=.14
+		elif w>=2:
+			if a.visible and w in [2,3,4,5,6]:
+				add_effect(a.position-Vector2(0,40),Vector2(-a.last_dir,0),Color("#ffc877"),"case",.45)
 			tracer(a,target_pos-Vector2(0,28),Color("#ffce45"))
 		else:add_effect(a.position-Vector2(0,28),target_pos-Vector2(0,28),Color("#51ffeb"),"slash",.23)
 		if apply:
@@ -586,6 +695,8 @@ func animate_attack(index:int,target:Vector3i,hits:int,apply:bool=true,plan:Dict
 			var result=model.apply_hit(index,p)
 			if w==7:add_effect(target_pos,target_pos,Color("#ffb54c"),"blast",.5);sound("boom",-8)
 			add_text(target_pos-Vector2(0,82),("KRIT −" if result.crit else "−")+str(result.loss) if result.hit else "Daneben",Color("#ffce45") if result.hit else Color.WHITE)
+			if result.hit and p.target>=0 and actors[p.target].visible:
+				add_effect(target_pos-Vector2(0,33),a.position,Color("#ffcf76"),"spark",.26)
 			if result.hit and p.target>=0:
 				actors[p.target].flash=1.0
 				actors[p.target].turn_towards(Vector2(model.at(index).x,model.at(index).y),model.height(model.at(index)))
@@ -600,7 +711,10 @@ func execute_attack(index:int,q:Dictionary,reaction:bool=false)->void:
 	if not q.path.is_empty():await walk_unit(index,q.path,index>=4)
 	if u.hp<=0 or u.stun:return
 	if u.weapon<2 and model.dist(model.at(index),q.cell)>1:return
+	var old_position=camera.position;var old_zoom=camera.zoom;var stamp=manual_view
+	await frame_action(index,q.cell)
 	await animate_attack(index,q.cell,int(q.hits),true,q)
+	await restore_action(old_position,old_zoom,stamp)
 	refresh_all()
 
 func reactions(mover:int)->void:
@@ -665,7 +779,8 @@ func enemy_special(i:int,target:int)->bool:
 		if model.units[v].hp>0 and model.dist(a,c)<=4 and model.obstruction(a,c).is_empty():
 			var path=model.path_to(i,c,true,4)
 			if not path.is_empty():await walk_unit(i,path,true)
-			if u.hp>0 and model.dist(model.at(i),c)==1:
+			if u.hp>0 and not u.stun and model.dist(model.at(i),c)==1:
+				await leap(i,model.at(i),false,c)
 				model.wound(v,3,"Giftstachel");model.units[v].poison=3;u.vulnerable=true;u.ap=0;return true
 		return false
 	if u.ready>model.round_no or u.ap<=0 or u.pin:return false
@@ -748,18 +863,85 @@ func investigate(i:int)->void:
 	u.ap=0
 	if not path.is_empty():await walk_unit(i,path,true)
 
-func boss_jump(cell:Vector3i,slam:bool):
-	var a=actors[8];var prev=a.world_cell
-	var h=a.altitude
-	a.turn_towards(Vector2(cell.x,cell.y));a.moving=true
+func leap(i:int,cell:Vector3i,heavy:bool,prey:Vector3i=Battle.INVALID):
+	var actor=actors[i]
+	var origin=model.at(i)
+	var start=actor.world_cell
+	var end=Vector2(cell.x,cell.y)
+	var at_target=cell if prey==Battle.INVALID else prey
+	var facing=Vector2(at_target.x,at_target.y)
+	actor.turn_towards(facing,model.height(at_target))
+	actor.action="leap";actor.moving=true;actor.action_progress=0
+	var peak=148.0 if heavy else 65.0 if prey==Battle.INVALID else 47.0
+	var duration=.65 if heavy else .45
+	var lift=actor.altitude
+	var exposed=model.exposed(i) or model.visible_cells.has(cell)
+	actor.visible=exposed
+	airborne=i;ground_shadow=screen_pos(origin)
+	if exposed:
+		add_effect(ground_shadow,Vector2.ZERO,Color("#b0cede"),"dust",.36)
+		sound("step1",-13)
+	await get_tree().create_timer(.12).timeout
 	var tween=create_tween()
 	tween.tween_method(func(t:float):
-		a.world_cell=prev.lerp(Vector2(cell.x,cell.y),t)
-		a.altitude=lerpf(h,model.height(cell),t)+137*sin(t*PI)
-		a.walk_phase=t*TAU;a.update_projection();refresh_occlusion();follow_step(a),0.0,1.0,.64)
+		var arc=4*t*(1-t)
+		actor.world_cell=start.lerp(end,t)
+		if prey!=Battle.INVALID:actor.world_cell+=(facing-end)*arc*.51
+		ground_shadow=screen_pos(origin).lerp(screen_pos(cell),t)
+		actor.altitude=lerpf(lift,model.height(cell),t)+peak*arc
+		actor.action_progress=.12+.83*t
+		actor.update_projection()
+		refresh_occlusion()
+		if arc>.4:actor.masks=[]
+		follow_step(actor),0.0,1.0,duration)
 	await tween.finished
+	airborne=-1
+	actor.action_progress=1.0
+	if exposed:
+		add_effect(screen_pos(cell),Vector2.ZERO,Color("#ffd8a5"),"dust",.47)
+		sound("bat",-10 if heavy else -16)
+		shake=4 if heavy else 1.8
+	await get_tree().create_timer(.11).timeout
+	actor.action="";actor.moving=false
+
+func activate(i:int,q:Dictionary):
+	var k=model.units[i].kind
+	var a=actors[i]
+	var start=screen_pos(q.origin)
+	var dest=screen_pos(q.cell)
+	callout(i,q.title)
+	if q.landing!=Battle.INVALID:
+		await leap(i,q.landing,false,q.cell if k==1 else Battle.INVALID)
+	else:
+		a.turn_towards(Vector2(q.cell.x,q.cell.y),model.height(q.cell))
+		a.action="duck";a.action_progress=0
+		if k==5:add_effect(start-Vector2(0,34),dest,Color("#bfe9ff"),"arc",.32)
+		await get_tree().create_timer(.32).timeout
+		a.action=""
+	model.use_power(i,q)
+	match k:
+		0,6:
+			add_effect(dest,Vector2.ZERO,Color("#ffad50"),"shock",.56)
+			shake=4;sound("boom",-14)
+		1,3:
+			add_effect(dest-Vector2(0,33),start,Color("#ff926a"),"fang",.45)
+			sound("blade",-11)
+		2:
+			for tile in q.tiles:add_effect(screen_pos(tile),Vector2.ZERO,Color("#54ffd2"),"shield",.75)
+			sound("reload",-11)
+		4:add_effect(start,Vector2.ZERO,Color("#acbfcf"),"dust",.6)
+		5:
+			add_effect(dest,Vector2.ZERO,Color("#defaff"),"shock",.42)
+			sound("pistol",-13)
+		7:
+			add_effect(start,Vector2.ZERO,Color("#79dbff"),"howl",.85)
+			play_voice(i,true)
+	refresh_all()
+	await get_tree().create_timer(.38).timeout
+
+func boss_jump(cell:Vector3i,slam:bool):
+	await leap(8,cell,true)
 	model.units[8].cell=model.xy(cell);model.units[8].level=cell.z
-	a.moving=false;sound("bat",-9)
 	if slam:
 		add_effect(screen_pos(cell),screen_pos(cell),Color("#fb8359"),"blast",.45)
 		for j in 4:
@@ -794,6 +976,7 @@ func boss_action():
 	var msg="Klingensturm" if blade else "Kreuzfeuer" if cross else "Revolver"
 	callout(8,msg)
 	var actor=actors[8];var first=model.at(targets[0])
+	await frame_action(8,first)
 	actor.turn_towards(Vector2(first.x,first.y),model.height(first))
 	actor.action="slash" if blade else "attack";actor.action_progress=0
 	create_tween().tween_property(actor,"action_progress",1.0,.79)
@@ -891,6 +1074,15 @@ func toggle_mode(next:String)->void:
 	var off=mode==next
 	cancel_aim()
 	if not off:
+		if next=="power":
+			var u=model.units[selected_index]
+			if not model.perk(selected_index,"active") or u.spent or u.ap<=0:
+				route_changed.emit("Kein aktiver Perk bereit")
+				return
+			mode=next
+			route_changed.emit(Battle.Roster.SPECIAL[u.kind][1])
+			state_changed.emit()
+			return
 		mode=next
 		route_changed.emit({"frag":"Splittergranate · Zielfeld wählen","smoke":"Rauchgranate · Zielfeld wählen","kit":"%s · Ziel wählen"%Battle.KITS[model.units[selected_index].kit],"suppress":"Unterdrückungsfeuer · Gegner wählen"}.get(next,""))
 	state_changed.emit()
@@ -961,19 +1153,21 @@ func _unhandled_input(event:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 	if event is InputEventMouseMotion:
 		if press_active and (dragged or event.position.distance_to(drag_start)>5):
-			dragged=true;camera.position=drag_camera-(event.position-drag_start)/camera.zoom;clamp_camera()
+			manual_view+=1;dragged=true;camera.position=drag_camera-(event.position-drag_start)/camera.zoom;clamp_camera()
 		else:update_preview(pick(get_global_mouse_position()))
 	if event is InputEventKey and event.pressed and not event.echo and not event.ctrl_pressed and not event.alt_pressed:
 		var key=event.keycode if event.keycode else event.physical_keycode
 		match key:
 			KEY_A:rotate_view(-1)
 			KEY_D:rotate_view(1)
-			KEY_C:fit_map()
+			KEY_K:toggle_cinema()
+			KEY_C:manual_view+=1;fit_map()
 			KEY_G:grid=not grid;overlay.queue_redraw()
 			KEY_V:sight_guide=not sight_guide;overlay.queue_redraw()
 			KEY_H:set_level()
 			KEY_W:team_requested.emit()
 			KEY_M:toggle_music()
+			KEY_T:toggle_mode("power")
 			KEY_Q:toggle_mode("kit")
 			KEY_F:toggle_mode("frag")
 			KEY_S:toggle_mode("smoke")
@@ -1026,6 +1220,11 @@ func add_effect(a:Vector2,b:Vector2,color:Color,kind:String,lifetime:float)->voi
 func add_text(p:Vector2,value:String,color:Color)->void:
 	messages.append({"pos":p,"text":value,"color":color,"age":0.0})
 func _process(delta:float)->void:
+	clock+=delta
+	guide.queue_redraw()
+	if shake>0 and cinematic:
+		shake=move_toward(shake,0,delta*24)
+		camera.offset=Vector2(sin(clock*87),cos(clock*103))*shake+Vector2(0,-get_viewport_rect().size.y*.015/camera.zoom.y)
 	for e in effects:e.age+=delta
 	for m in messages:m.age+=delta
 	effects=effects.filter(func(e):return e.age<e.life)
@@ -1062,3 +1261,40 @@ func _draw()->void:
 				draw_colored_polygon(Iso.diamond(screen_pos(c),.99),Color(.012,.025,.085,.42 if model.seen.has(c) else .83))
 
 	for cell in floor_zone:preload("res://scripts/prop.gd").paint_zone(self,cell)
+
+var last_call={}
+func play_voice(i:int,howl:bool=false):
+	if DisplayServer.get_name()=="headless":return
+	if not howl and clock-last_call.get(i,-1.0)<.24:return
+	last_call[i]=clock
+	var u=model.units[i]
+	var player=AudioStreamPlayer.new()
+	player.stream=voices.clip(16 if howl else u.kind if u.ally else u.kind+4)
+	player.volume_db=-10 if howl else -13 if u.ally else -16
+	player.pitch_scale=1+.06*sin(clock*7+i)
+	add_child(player)
+	player.finished.connect(player.queue_free)
+	player.play()
+
+func hit_response(i:int,loss:int):
+	if i>=actors.size() or not model.exposed(i):return
+	var a=actors[i]
+	a.flash=1.0
+	if not a.moving and a.data.hp>0:
+		a.recoil=Vector2(-a.last_dir*minf(8,2+loss),-2)
+		a.update_projection()
+	play_voice(i)
+	if loss>=5:shake=maxf(shake,2.4)
+
+func draw_guide():
+	if airborne>=0 and actors[airborne].visible:
+		guide.draw_colored_polygon(actors[airborne].oval_shape(ground_shadow,Vector2(29,10)),Color("#060c1d83"))
+	if marked.is_empty() or marked.target<0 or mode in ["frag","smoke","power"]:return
+	var shooter=actors[selected_index]
+	if mode.is_empty() and shooter.data.weapon in [7,9]:return
+	var start=shooter.position-Vector2(0,32)
+	if shooter.action in ["aim","pistol"]:start=shooter.muzzle_location()
+	var end=actors[marked.target].position-Vector2(0,32)
+	var dir=start.direction_to(end)
+	if start.distance_to(end)>36:
+		guide.draw_dashed_line(start+dir*6,end-dir*21,Color("#ffe69d82"),1.7,7,true)

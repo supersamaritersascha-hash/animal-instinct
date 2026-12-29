@@ -30,6 +30,8 @@ var target_chance:Label
 var target_ap:Label
 var dossier:AcceptDialog
 var log_label:Label
+var power:Button
+var cinema:Button
 
 func style(fill:Color,edge:Color=EDGE,border:int=1)->StyleBoxFlat:
 	var s=StyleBoxFlat.new();s.bg_color=fill;s.border_color=edge;s.set_border_width_all(border);s.set_corner_radius_all(7)
@@ -121,11 +123,16 @@ func _ready()->void:
 	info.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	turn_label=label("",19,ACCENT);info.add_child(turn_label)
 	goal=button("Nachtschicht",board.show_goal,245);info.add_child(goal)
+	power=button("",func():board.toggle_mode("power"),245)
+	info.add_child(power)
 	var tools=VBoxContainer.new();root.add_child(tools)
 	tools.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT);tools.offset_left=-94;tools.offset_right=-16;tools.offset_top=-190;tools.offset_bottom=165
 	for item in [["+",func():board.zoom_at(1.22,root.size*.5)],["Mitte C",board.fit_map],["Ebene H",board.set_level],["Sicht V",toggle_sight],["−",func():board.zoom_at(1/1.22,root.size*.5)],["−90° A",func():board.rotate_view(-1)],["+90° D",func():board.rotate_view(1)]]:
 		tools.add_child(button(item[0],item[1],70))
 	angle_label=centered("0°",16,GOLD);tools.add_child(angle_label)
+	cinema=button("Film K",board.toggle_cinema,70)
+	cinema.tooltip_text="Kampfkamera und Erschütterungen umschalten"
+	tools.add_child(cinema)
 	log_panel=panel();root.add_child(log_panel);log_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT);log_panel.offset_left=-420;log_panel.offset_right=-112;log_panel.offset_top=72;log_panel.offset_bottom=220
 	log_label=label("",16,Color("#acc0d2"));log_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;log_label.custom_minimum_size=Vector2(268,130);log_panel.add_child(log_label)
 	log_panel.hide()
@@ -202,6 +209,14 @@ func refresh()->void:
 			if m.exposed(i):contacts+=1
 	turn_label.text="RUNDE %d    /    %s      ·      %d IN SICHT"%[m.round_no,"DEIN ZUG" if m.phase=="player" else "SYNDIKAT" if m.phase=="enemy" else "SIEG" if m.phase=="victory" else "NIEDERLAGE",contacts]
 	menu.disabled=board.working
+	cinema.text="Film K" if board.cinematic else "Ruhig K"
+	power.visible=m.perk(board.selected_index,"active")>0
+	if power.visible:
+		var skill=Battle.Roster.SPECIAL[u.kind]
+		power.text="T    "+skill[0]+"   ·   "+("Verbraucht" if u.spent else "1 AP")
+		power.tooltip_text=skill[1]+" Einmal pro Einsatz."
+		power.disabled=board.working or m.phase!="player" or u.hp<=0 or u.ap<=0 or u.spent
+		power.add_theme_stylebox_override("normal",style(Color("#224446") if board.mode=="power" else BG,ACCENT))
 	mission_label.text="   0%d   /   %s"%[m.stage+1,Battle.Roster.MISSIONS[m.stage].to_upper()]
 	goal.text="01   /   Hafen sichern   ·   %d Wachen"%left
 	if m.stage==1:goal.text="02   /   "+("Fluchtzone erreichen" if m.hacked else "RELAY hacken   ·   X")
@@ -256,7 +271,7 @@ func refresh()->void:
 		buttons[k].modulate=Color(.49,.54,.62) if buttons[k].disabled else Color.WHITE
 
 func show_preview(q:Dictionary)->void:
-	if board.mode in ["frag","smoke"] or board.marked.is_empty() or q.is_empty() or not q.has("chance"):
+	if board.mode in ["frag","smoke","power"] or board.marked.is_empty() or q.is_empty() or not q.has("chance"):
 		target_panel.hide();refresh();return
 	target_panel.show()
 	title_label.text=q.get("title","ZIELVORSCHAU").to_upper()
@@ -287,7 +302,7 @@ func show_team()->void:
 			lines.append("   "+" · ".join(titles))
 	popup("TEAM · AUSRÜSTUNG", "\n".join(lines))
 func show_help()->void:
-	popup("STEUERUNG 0.8.1","Linksklick: auswählen, laufen, Ziel erfassen und bestätigen.\nLinke Maustaste ziehen: Kamera verschieben. Rechtsklick/I: Feindprofil.\nA/D: drehen · C: Übersicht · Mausrad: Zoom · H: Ebene\n1–4: Agenten · W: Team · V: Sicht · G: Raster · M: Musik\nF/S: Granaten · Q: Ausrüstung · O: Feuerschutz · U: Unterdrücken\nN: Nachladen · B: Tür · J: Wiederbeleben · E: Zug beenden · R: Reset\nLeertaste: Ziel wählen / bestätigen · Esc: abbrechen.")
+	popup("STEUERUNG 0.8.1","Linksklick: auswählen, laufen, Ziel erfassen und bestätigen.\nLinke Maustaste ziehen: Kamera verschieben. Rechtsklick/I: Feindprofil.\nA/D: drehen · C: Übersicht · Mausrad: Zoom · H: Ebene · K: Kampfkamera\n1–4: Agenten · W: Team · V: Sicht · G: Raster · M: Musik\nF/S: Granaten · Q: Ausrüstung · T: Aktiver Perk · O: Feuerschutz · U: Unterdrücken\nN: Nachladen · B: Tür · J: Wiederbeleben · E: Zug beenden · R: Reset\nLeertaste: Ziel wählen / bestätigen · Esc: abbrechen.")
 func show_result(result:String)->void:
 	if result.is_empty() or board.roster.size()==4:return
 	popup("MISSION "+("GESCHAFFT" if result=="victory" else "GESCHEITERT"),"Alle Wachen ausgeschaltet." if result=="victory" else "Die Agenten sind ausgefallen. R startet erneut.")

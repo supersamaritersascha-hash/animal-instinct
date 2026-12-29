@@ -8,9 +8,22 @@ const MISSIONS=["Nachtschicht","Neon Alley","The Greenhouse"]
 const GOALS=["Schalte alle sechs Wachen aus.","Kopiere mit X die Daten im RELAY-Büro und erreiche die türkise Fluchtzone.","Besiege Mantis. Verlasse die rote Sprungzone vor Zugende."]
 const ENEMIES=["Fliege","Wespe","Panzerbiene","Spinne","Laufkäfer","Hirschkäfer","Panzerkäfer","Mantis"]
 const ARMS=[[3,6,3,8],[1,1,6,1],[2,5,2,0],[3,8,4,8],[6,2,6,3],[3,5,3,4],[2,3,2,5],[6]]
+const FIRST_ACTIVE=182
+const SPECIAL=[
+	["Beben","Springe 3 Felder. Nachbarn erleiden 3 Schaden und Rückstoß."],
+	["Blutsprung","Springe zu einem Feind in 4 Feldern. 4 Schaden und Blutung."],
+	["Bollwerk","Eigenes Feld · Team im Umkreis 3 erhält 4 Schild bis zum Zugbeginn."],
+	["Kiefergriff","Feind in 2 Feldern · 4 Schaden und Betäubung."],
+	["Nebelsatz","Springe bis zu 4 Felder. Am Absprungort entsteht Rauch."],
+	["Blitzkapsel","Ziel in 5 Feldern · Feinde im Bereich verlieren 1 AP und Präzision."],
+	["Keilerstoß","Springe 4 Felder. 3 Schaden im Umkreis 1 und zerstöre Kisten."],
+	["Rudelruf","Eigenes Feld · Feinde im Radius 6 bis Zugende aufdecken und markieren."]
+]
 static var catalog={}
 static func library()->Dictionary:
-	if catalog.is_empty():catalog=Art.read_data("rules")
+	if catalog.is_empty():
+		catalog=Art.read_data("rules")
+		for power in SPECIAL:catalog.rules.append([power[0],power[1],"active",1])
 	return catalog
 
 static func recruit(locked:Array=[])->Array:
@@ -34,6 +47,7 @@ static func offers(agent:Dictionary,exclude:Array=[])->Array:
 	for k in [agent.kind,8+agent.weapon,18+agent.kit]:
 		var a=78+4*k
 		var ids=[k*3,k*3+1,k*3+2,a,a+1].slice(0,mini(5,level+2)) if level<5 else [a+2,a+3]
+		if k==agent.kind and level<5:ids.append(FIRST_ACTIVE+k)
 		ids=ids.filter(func(id):return not agent.perks.has(id))
 		var fresh=ids.filter(func(id):return not exclude.has(id))
 		options.append((ids if fresh.is_empty() else fresh).pick_random())
@@ -52,5 +66,5 @@ static func valid(team:Array)->bool:
 		if not u is Dictionary or not u.get("kind") in range(8) or not u.get("weapon") in range(10) or not u.get("kit") in range(8):return false
 		if not u.get("perks") is Array or u.perks.size()>5:return false
 		for id in u.perks:
-			if not id in range(182):return false
+			if id not in range(FIRST_ACTIVE) and id!=FIRST_ACTIVE+u.kind:return false
 	return true

@@ -1,6 +1,27 @@
-# Animal Instinct – Tactical Port 10
+# Animal Instinct – Tactical Port 11
 
 Native Godot-Fassung der Operation Green Venom auf dem Branch `godot-port`. Die HTML-Version 0.8.1 bleibt die Referenz. Die Windows-Ausgabe läuft nach dem Entpacken direkt über `Animal_Instinct.exe`.
+
+## G11 · Gefechte und aktive Perks
+
+Die Kampfkamera fasst Angreifer und Ziel gemeinsam ins Bild. Mit K lassen sich diese Kamerafahrten und Erschütterungen abschalten. Die normale Gegnerverfolgung bleibt erhalten. Sichtlinien liegen unter den Figuren. Das Team orientiert sich an sichtbaren Gegnern oder den letzten bekannten Positionen aus zwei Runden. Die Kamera ändert nur die Ansicht.
+
+Die Sprünge von Mantis, der Giftstachel der Wespe und die Sprungfähigkeiten des Teams haben eigene Posen. Flammenstrahl, brennende Felder und aufsteigender Rauch sind animiert. Geschosshülsen, Funken, Staub, Nahkampfschwünge und unterschiedliche synthetische Trefferlaute ergänzen die Aktionen.
+
+### Aktive Fähigkeiten
+
+Beim ersten Wurf bieten mindestens zwei Agenten einen aktiven Perk in der Speziesspalte an. Weitere Angebote sind zufällig. Aktive Perks kosten je 1 AP, sind einmal pro Einsatz nutzbar und werden vor dem nächsten Einsatz wieder aufgeladen. Mit T oder der Schaltfläche unter dem Missionsziel aktivieren. Dann Ziel anklicken und nochmals klicken oder die Leertaste drücken. Esc bricht ab.
+
+| Spezies | Perk | Ziel und Wirkung |
+| --- | --- | --- |
+| Nashorn | Beben | Freies Feld innerhalb von 3 Feldern. Der Aufprall verursacht 3 Schaden und stößt Gegner zurück. |
+| Hai | Blutsprung | Gegner innerhalb von 4 Feldern. Der Hai landet daneben, verursacht 4 Schaden und Blutung. |
+| Nilpferd | Bollwerk | Eigene Figur. Verbündete im Radius 3 erhalten bis zur nächsten Runde 4 Schildpunkte. |
+| Krokodil | Kiefergriff | Gegner innerhalb von 2 Feldern. 4 Schaden und Betäubung. |
+| Ratte | Nebelsatz | Freies Feld innerhalb von 4 Feldern. Rauch bleibt am Absprungort zurück. |
+| Wiesel | Blitzkapsel | Feld innerhalb von 5 Feldern. Gegner in der Fläche verlieren 1 AP und Präzision. |
+| Keiler | Keilerstoß | Freies Feld innerhalb von 4 Feldern. Der Aufprall zerstört Kisten und verursacht 3 Schaden bei Gegnern im Bereich. |
+| Wolf | Rudelruf | Eigene Figur. Markiert Gegner im Radius 6 bis zur nächsten Runde, auch durch Wände. |
 
 ## Änderungen in G10
 
@@ -39,7 +60,7 @@ Die Kampagne speichert unter `user://green-venom.save` den Stand am Missionsbegi
 
 ## Quellprojekt und Export
 
-Aus dem Stammverzeichnis des vollständigen Branches ausführen. Godot 4.8 Standard, Node.js und für den Export die passenden Godot-Exportvorlagen verwenden. Vor dem ersten Öffnen die zusätzlichen Kampagnendaten aus den Grafiken und dem Renderer des Browserprojekts erzeugen. Das Skript verarbeitet die Karten und dann die 16 Figuren getrennt, um den Speicherbedarf zu begrenzen. Die generierten Daten in `godot/assets/campaign/` sind im Windows-Paket enthalten. Für das Spielen ist kein JavaScript nötig.
+Aus dem Stammverzeichnis des vollständigen Branches ausführen. Godot 4.8 Standard, Node.js und für den Export die passenden Godot-Exportvorlagen verwenden. Nach einer Aktualisierung auf G11 und vor dem ersten Öffnen die zusätzlichen Kampagnendaten aus den Grafiken und dem Renderer des Browserprojekts erzeugen. Das Skript verarbeitet die Karten und dann die 16 Figuren getrennt, um den Speicherbedarf zu begrenzen. Die generierten Daten in `godot/assets/campaign/` sind im Windows-Paket enthalten. Für das Spielen ist kein JavaScript nötig.
 
 ```sh
 npm install --no-save @napi-rs/canvas@0.1.100
@@ -57,12 +78,12 @@ Alternativ nach dem Erzeugen der Grafiken `godot/project.godot` öffnen und F5 d
 ```sh
 node godot/tests/compare_depth.cjs
 node godot/tests/compare_variants.cjs
-for test in smoke depth atlas presentation battle_smoke districts operation run_campaign; do
+for test in smoke depth atlas presentation g11 battle_smoke districts operation run_campaign; do
   godot --headless --path godot --script "res://tests/$test.gd" || exit 1
 done
 ```
 
-Die Vergleichstests prüfen Projektion und Verdeckungsmasken an 1.732 Positionen sowie 120 Varianten der drei Karten gegen die Browserfassung. Der Atlas-Test prüft Bildgrenzen und dekodiert die Seiten. Der Präsentationstest bewegt die Maus über die zwölf Perks und prüft Zonen, Klickgeräusch, Fallanimation und Mantis. Der Operationstest setzt gezielt Sieg- und Niederlagebedingungen. Der separate Kampagnentest spielt alle drei Karten über reguläre Aktionen mit einem festgelegten Team im Probelauf. Er kennt die Gegnerpositionen zur Navigation und verwendet feste Zufallswerte. Er misst keine Spielbalance.
+Die Vergleichstests prüfen Projektion und Verdeckungsmasken an 1.732 Positionen sowie 120 Varianten der drei Karten gegen die Browserfassung. Der Atlas-Test prüft Bildgrenzen und dekodiert die Seiten. Der Präsentationstest bewegt die Maus über die zwölf Perks und prüft Zonen, Klickgeräusch, Fallanimation und Mantis. Der G11-Test prüft unter anderem die acht aktiven Perks, Blickrichtungen, Rauch, Feuer und synthetische Audiodaten. Der Operationstest setzt gezielt Sieg- und Niederlagebedingungen. Der separate Kampagnentest spielt alle drei Karten über reguläre Aktionen mit einem festgelegten Team im Probelauf. Er kennt die Gegnerpositionen zur Navigation und verwendet feste Zufallswerte. Er misst keine Spielbalance.
 
 ## Abgrenzung
 

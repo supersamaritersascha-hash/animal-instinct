@@ -43,6 +43,11 @@ const source = parts.map(p=>read("src/"+p+".js")).join("\n;\n")
  .replace("c.clearRect(0,0,220,180)","c.clearRect(0,0,320,210)")
  .replace("c.translate(110,150)","c.translate(160,160)")
  .replace("mantisFig,-110,-150,220,180","mantisFig,-160,-160,320,210")
+ .replace("const footBend = duck", "const footBend = (u.tuck||0)*(j>0?4:-15) + duck")
+ .replace("const walkLean = walking ? 0.085 : 0;", "const walkLean = walking ? 0.085 : .105*(u.tuck||0);")
+ .replace("y = -1 - (walking", "y = -1 - (u.tuck||0)*(j>0?5:10) - (walking")
+ .replace("knee = -13 + y", "knee = -13 - (u.tuck||0)*2 + y")
+ .replace("round(gait * 5 * j)","round(gait * 5 * j+(u.tuck||0)*(j>0?12:-3))")
  .replace("const rear = angle < -0.18 && lift > 0.25;",
           "const rear = !!u.renderRear || (angle < -0.18 && lift > 0.25);");
 const atlasSource = read("src/main.js").split("async function boot()")[0];
@@ -139,6 +144,11 @@ function bakeActor(kind,back,isWalk,frame,action="",weaponOverride,angle,measure
  if(action==="attack"||action==="aim")motion={u,p:[],target:{x:10,y:10},t:action==="aim"?.20:frame/12*.80,angle:angle??(back?-.52:.16),primed:action==="aim"};
  if(action==="reload")motion={u,p:[],t:frame/10*.85,reload:true};
 
+ if(action==="leap"){
+    u.tuck=[0,.58,1,.62,0][frame];
+    u.duck=[.68,.04,0,.03,.87][frame];
+    if(kind===11)motion={u,p:[],to:{x:u.x+(back?-3:3),y:u.y-1},t:.64,landed:frame===0||frame===4};
+ }
  if(action==="duck")u.duck=1;
  if(action==="left")u.lean=-1;
  if(action==="right")u.lean=1;
@@ -254,9 +264,24 @@ function pack(entries, prefix, maxWidth=1536,maxHeight=1536){
   if(process.env.ANIMAL_MAPS)return;
   for(const k of [Number(process.env.ANIMAL_RIG)]){
    if(k===11){target.width=640;target.height=420;}
-   const fast=process.argv.includes("--markers")&&k!==11;
+   const extra=process.argv.includes("--leaps");
+   const fast=extra||(process.argv.includes("--markers")&&k!==11);
    const rows=fast?JSON.parse(fs.readFileSync(path.join(out,"rig_"+k+".json"))):{};
    for(const w of arms[k]){
+   const moves=[];
+   const jump=[{},{}];
+   for(const back of [0,1]){
+    const poses=back&&k!==11?{leap:5,duck:2,left:2,right:2}:{leap:5};
+    for(const [pose,count] of Object.entries(poses)){
+     jump[back][pose]=[];
+     for(let j=0;j<count;j++){
+      const frame=crop(api.bakeActor(k,!!back,false,j,pose,w),target.width/2,k===11?320:230);
+      moves.push(frame);jump[back][pose].push(frame);
+     }
+    }
+   }
+   pack(moves,"leap_"+k+"_"+w,1536,1536);
+   if(extra){for(const b of [0,1])Object.assign(rows[w][b],jump[b]);continue;}
    const falls=[];
    if(k>=4&&k<=11){
      for(let j=0;j<10;j++)falls.push(crop(api.bakeActor(k,false,false,j,"fall",w),target.width/2,k===11?320:230));
@@ -287,6 +312,7 @@ function pack(entries, prefix, maxWidth=1536,maxHeight=1536){
      rig.push(row);
     }
     if(!fast){pack(all,"rig_"+k+"_"+w,2048,2048);rows[w]=rig;}
+    for(const b of [0,1])Object.assign(rows[w][b],jump[b]);
     if(falls.length)for(const side of rows[w])side.fall=falls;
    }
    write("rig_"+k,rows);console.log("Prepared rig",k);

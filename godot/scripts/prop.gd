@@ -77,9 +77,16 @@ static func paint_zone(layer:Node2D,cell:Dictionary):
 func _draw() -> void:
 	if visual!=null:
 		var tint=Color(1,1,1,_front_transparency)
+		if item.get("damaged",false):tint=Color(.74,.58,.5,_front_transparency)
 		if masks.is_empty():
 			Art.draw_frame(self,visual,1.0,tint)
 		else:
 			Depth.draw(self,Art.texture(visual.page),Art.region(visual),Art.destination(visual),1.0,masks,tint,Color.TRANSPARENT)
 
+		if item.get("damaged",false) and masks.is_empty():
+			for j in 6:
+				var p=Vector2((j-2.5)*5,-23+sin(j*3.71)*6)
+				draw_circle(p,3,Color("#985134"))
+				draw_circle(p,2,Color("#150e17"))
+			draw_string(preload("res://assets/BarlowCondensed_700Bold.ttf"),Vector2(-42,-53),"LECK",HORIZONTAL_ALIGNMENT_CENTER,84,15,Color("#ffb655"))
 		for cell in zone:paint_zone(self,cell)

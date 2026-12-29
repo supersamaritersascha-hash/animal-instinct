@@ -144,7 +144,7 @@ func load_terminal(mission:int=0,squad:Array=[],code:int=0,easy:bool=false) -> v
 		var clip=CAPACITY[w]+mods.get("mag",0)
 		var alarm=1 if stage==2 or i<6 else 3 if i<8 else 5 if i<10 else 7
 		var title=Roster.NAMES[kind] if i<4 else Roster.ENEMIES[kind-4]+(" "+str(i-3) if kind!=11 else "")
-		units.append({"cell":at,"level":0,"kind":kind,"name":title,"mods":mods,"soaked":0,"rushed":0,"designated":false,"screen":Vector2i.ZERO,"venom":1,"counters":0,"ally":i<4,"hp":hp,"max_hp":hp,"pace":speed,"ap":2+int(assist)+mods.get("first",0) if i<4 else 0,"weapon":w,"ammo":clip,"clip":clip,"kit":k,"uses":KIT_USES[k]+mods.get("uses",0) if k>=0 else 0,"barrier":mods.get("guard",0)+(3 if assist and i<4 else 0),"watch":false,"stun":false,"pin":0,"poison":0,"bleed":0,"marked":false,"revived":false,"counter_round":0,"ready":0,"chitin":0,"waiting":alarm>1,"alarm":alarm,"last_contact":INVALID,"sting":-1,"sting_due":0,"vulnerable":false,"patrol":0})
+		units.append({"cell":at,"level":0,"kind":kind,"name":title,"mods":mods,"soaked":0,"rushed":0,"designated":false,"screen":Vector2i.ZERO,"venom":1,"counters":0,"ally":i<4,"hp":hp,"max_hp":hp,"pace":speed,"ap":2+int(assist)+mods.get("first",0) if i<4 else 0,"weapon":w,"ammo":clip,"clip":clip,"kit":k,"uses":KIT_USES[k]+mods.get("uses",0) if k>=0 else 0,"barrier":mods.get("guard",0)+(3 if assist and i<4 else 0),"watch":false,"stun":false,"pin":0,"poison":0,"bleed":0,"marked":false,"revived":false,"counter_round":0,"spent":false,"ready":0,"chitin":0,"waiting":alarm>1,"alarm":alarm,"last_contact":INVALID,"sting":-1,"sting_due":0,"vulnerable":false,"patrol":0})
 	refresh_visibility()
 	prepare_leap()
 
@@ -476,6 +476,7 @@ func attack_plan(index:int,target:int,prop_id:int=-1,ap_override:int=-1)->Dictio
 	var crit=perk(index,"crit")+(10 if u.ally else 4)+(10 if target>=0 and units[target].marked else 0)+(10 if bonus else 0)+(10 if armor==0 and not edge_cover(b).is_empty() else 0)
 	return {"target":target,"prop":prop_id,"cell":b,"path":path,"cost":ap if ends(w) else cost,"chance":100 if prop_id>=0 else chance,"damage":1 if prop_id>=0 else damage,"hits":1 if prop_id>=0 else TIMES[w],"crit":0 if prop_id>=0 else crit,"armor":armor,"peek":peek}
 
+signal hurt(index:int,loss:int)
 func wound(index:int,amount:int,reason:String="")->int:
 	var u=units[index]
 	if u.hp<=0:return 0
@@ -486,6 +487,7 @@ func wound(index:int,amount:int,reason:String="")->int:
 	var absorbed=mini(int(u.barrier),amount);u.barrier-=absorbed;amount-=absorbed
 	var loss=mini(int(u.hp),amount)
 	u.hp-=loss
+	if loss: hurt.emit(index,loss)
 	if loss and index==8 and stage==2 and phase=="player":boss_hit=true
 	if u.hp<=0:u.ap=0;u.watch=false
 	if not reason.is_empty():record("%s · %s −%d LP"%[u.name,reason,loss])
@@ -875,3 +877,62 @@ func detect()->Array:
 			u.waiting=false
 			if u.hp:out.append(i)
 	return out
+
+func power_plan(i:int,c:Vector3i,target:int)->Dictionary:
+	var u=units[i]
+	var a=at(i)
+	var k:int=u.kind
+	if not u.ally or not perk(i,"active") or u.spent or u.hp<=0 or u.ap<=0 or phase!="player":return error("Fähigkeit nicht bereit")
+	if not terrain_exists(c) or dist(a,c)>[3,4,0,2,4,5,4,0][k]:return error("Außer Reichweite")
+	if k in [2,7] and c!=a:return error("Auf eigenen Agenten klicken")
+	if k in [1,3] and (target<4 or units[target].hp<=0 or at(target)!=c or not exposed(target)):return error("Sichtbaren Feind wählen")
+	if c!=a and (c.z!=a.z or wall_trace(a,c,true) or not obstruction(a,c,true).is_empty()):return error("Freie Sicht auf gleicher Ebene nötig")
+	var landing=INVALID
+	if k in [0,4,6]:
+		if not walkable(c) or fire.has(c):return error("Freies Landefeld wählen")
+		landing=c
+	if k==1:
+		var best=INF
+		for d in DIRS.slice(0,4):
+			var f=c+Vector3i(d.x,d.y,0)
+			if not walkable(f,i) or fire.has(f) or not passage(f,c) or wall_trace(f,c,true) or wall_trace(a,f,true) or not obstruction(a,f).is_empty():continue
+			if dist(a,f)<=4 and dist(a,f)<best:best=dist(a,f);landing=f
+		if landing==INVALID:return error("Kein freier Platz am Gegner")
+	var tiles=[c]
+	if k in [0,5,6]:tiles=area_tiles(c)
+	if k==4:tiles=area_tiles(a)
+	if k in [2,7]:
+		tiles=[]
+		for j in units.size():
+			if units[j].hp>0 and units[j].ally==(k==2) and dist(a,at(j))<=(3 if k==2 else 6) and (k==2 or exposed(j)):tiles.append(at(j))
+	return {"title":Roster.SPECIAL[k][0],"landing":landing,"origin":a,"cell":c,"target":target,"tiles":tiles,"chance":100,"cost":1}
+
+func use_power(i:int,q:Dictionary)->void:
+	var u=units[i]
+	var k=u.kind
+	u.ap-=1;u.spent=true
+	if q.landing!=INVALID:
+		u.cell=xy(q.landing);u.level=q.landing.z
+	if k==4:
+		for f in q.tiles:smoke[f]=round_no+1
+	if k==6:
+		for f in q.tiles:
+			var p=prop_at(f)
+			if p>=0 and props[p].kind==3:destroy_prop(p)
+	for j in units.size():
+		var v=units[j]
+		if v.hp<=0:continue
+		if k==2 and v.ally and dist(at(i),at(j))<=3:v.barrier+=4
+		if v.ally:continue
+		if k==7 and dist(at(i),at(j))<=6:v.marked=true
+		if at(j) not in q.tiles:continue
+		match k:
+			0,6:
+				wound(j,3)
+				if k==0 and v.hp>0:push_away(i,j)
+			1,3:
+				wound(j,4)
+				if k==1:v.bleed=2
+				else:v.stun=true;v.ap=0
+			5:v.pin=maxi(1,v.pin)
+	record(u.name+" · "+q.title)
