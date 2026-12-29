@@ -297,7 +297,7 @@ func refresh_all()->void:
 		var room=model.rooms.get(data.cell,-1)
 		var interior=room_open(room)
 		p.set_interior(interior)
-		p.visible=not data.destroyed and p.visual!=null
+		p.visible=not data.destroyed and p.visual!=null and (room<0 or interior or not data.has("skin"))
 		if p.visible:
 			var known=model.seen.has(Vector3i(data.cell.x,data.cell.y,0))
 			var current=model.visible_cells.has(Vector3i(data.cell.x,data.cell.y,0))
@@ -1489,10 +1489,22 @@ func draw_district():
 	var modular=model.map_data.has("tiles")
 	if model.area not in ["hall","park"]:
 		var file="quay_%d.webp"%turn if modular and model.area=="dock" else g.file
+		if modular and model.area=="neon":file="avenue_%d.webp"%turn
 		draw_texture_rect(Art.texture(file),Rect2(float(g.dx),float(g.dy),float(g.w),float(g.h)),false)
 	if not modular:return
 	var n=model.size
 	var tiles=model.map_data.tiles
+	if model.area in ["hall","park"]:
+		var garden=model.area=="park"
+		for sign_value in [-1,1]:
+			for i in n:
+				var a=Vector2(sign_value*56*i,24*(n-i))
+				var edge=Vector2(sign_value*56,-24)
+				var rise=Vector2(0,30)
+				draw_colored_polygon(PackedVector2Array([a,a+edge,a+edge+rise,a+rise]),Color("#172937" if not garden else "#122f36"))
+				draw_line(a+Vector2(0,2),a+edge+Vector2(0,2),Color("#67865b" if garden else "#8497a7"),4)
+				draw_line(a+Vector2(0,9),a+edge+Vector2(0,9),Color("#2b5043" if garden else "#324a60"),6)
+				if i%3==0:draw_line(a+edge*.35+Vector2(0,13),a+edge*.7+Vector2(0,13),Color("#ffe397"),3)
 	for x in n:
 		for y in n:
 			var p=Vector2i(x,y)
@@ -1501,6 +1513,28 @@ func draw_district():
 			var pos=Iso.project(Vector2(p),n,turn)
 			var alt=(x+y)%2 if key in ["club","violet","cafe","garage"] else (x*23+y*17+x*y+code)%4
 			floor_sprite(key,alt,pos)
+	# Dynamic contact shadows and door markings follow the current module.
+	for o in model.props:
+		if o.destroyed:continue
+		if o.kind==20:continue
+		var point=Iso.project(Vector2(o.cell)+Vector2(o.extent-Vector2i.ONE)*.5,n,turn)
+		var rad=Vector2(27,10)
+		if o.kind==5 or o.get("skin","")=="column":
+			var lamp_color=Color("#ffcc640d") if o.kind==5 else Color("#5defff0d")
+			for k in range(1,6):draw_colored_polygon(actors[0].oval_shape(point,Vector2(25,11)*k),lamp_color)
+		if o.has("skin") or o.kind in [3,4,1,2]:
+			var scale_x=1.45 if o.get("skin","")=="tree" else 1.0
+			for i in o.extent.x:
+				for j in o.extent.y:
+					var v=Iso.project(Vector2(o.cell)+Vector2(i,j),n,turn)
+					draw_colored_polygon(actors[0].oval_shape(v+Vector2(7,6),rad*scale_x),Color("#060f225f"))
+	for house in model.map_data.buildings:
+		for door in house.doors:
+			var d=Iso.direction(Vector2(door[2],door[3]),turn)
+			var pos=Iso.project(Vector2(door[0]+door[2]*.78,door[1]+door[3]*.78),n,turn)
+			var color=Color.html(house.color)
+			for k in range(1,5):draw_colored_polygon(actors[0].oval_shape(pos,Vector2(22,9)*k),Color(color,.064))
+			draw_polyline(PackedVector2Array([pos+Vector2(-15,0),pos-Vector2(0,7*(d.x+d.y)),pos+Vector2(15,0)]),color,3)
 	if model.area=="hall":
 		for i in n:
 			floor_sprite("wall",0,Iso.project(Vector2(i,-.5),n,0))

@@ -239,9 +239,13 @@ function pack(entries, prefix, maxWidth=1536,maxHeight=1536){
   if(!process.argv.includes("--actors-only")){
     require("./block_art.cjs")({createCanvas,crop,pack,write});
     const clean=JSON.parse(read("maps/terminal.json"));
-    clean.cargo=[];clean.lights=clean.lights.filter((_,i)=>![2,3,8].includes(i));
+    clean.cargo=[];clean.buildings=[];clean.lights=clean.lights.filter((_,i)=>![2,3,8].includes(i));
     api.stage(clean,0);
     for(let i=0;i<4;i++)fs.writeFileSync(path.join(out,"quay_"+i+".webp.bin"),api.bakeGround(i).toBuffer("image/webp",97));
+    const avenue=JSON.parse(read("maps/neon.json"));
+    avenue.cargo=[];avenue.buildings=[];
+    api.stage(avenue,1);
+    for(let i=0;i<4;i++)fs.writeFileSync(path.join(out,"avenue_"+i+".webp.bin"),api.bakeGround(i).toBuffer("image/webp",97));
     if(process.argv.includes("--blocks-only"))return;
   }
   const profiles=new Function(read("src/combat/syndicate.js").split("const insectAI")[0]+";return doctrines")();

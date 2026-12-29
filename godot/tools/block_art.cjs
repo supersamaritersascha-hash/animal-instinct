@@ -42,7 +42,7 @@ function stack(x,y,z,w=.63,d=.7){
  let [a,b]=pt(x,y,z+10);rect("#fff0c1",a+1,b+2,4,3);
 }
 function wall(name){
- const factory=name==="wall",w=1;
+ const w=1;
  box(0,0,0,w,.08,128,night)
  for(let z=18;z<80;z+=8)rod("#3d5474",1,[-.5,0,z],[.5,0,z])
  for(let x of [-.25,.25])box(x,0,84,.42,.13,31,blue)
@@ -110,7 +110,7 @@ function prop(name){
   sign(wc?"WC":nightclub?"NITE 86":"KIOSK",0,0,61,accent,32);break}
  case "sign":
   box(0,0,0,.78,.6,9,night);box(0,0,9,.55,.49,78,blue);
-  for(let i=0;i<3;i++)sign(i===1?"★":"86",0,0,27+i*22,i===1?ice:pink,20);
+  for(let i=0;i<3;i++)sign(i===1?"X":"86",0,0,27+i*22,i===1?ice:pink,20);
   break;
  case "pallet":
   for(let i=0;i<3;i++)box(0,0,i*5,.89,.85,4,wood)

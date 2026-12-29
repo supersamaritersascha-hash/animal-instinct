@@ -1,6 +1,14 @@
-# Animal Instinct – Tactical Port 12.1
+# Animal Instinct – Tactical Port 13
 
 Native Godot-Fassung der Operation Green Venom auf dem Branch `godot-port`. Die HTML-Version 0.8.1 bleibt die Referenz. Die Windows-Ausgabe läuft nach dem Entpacken direkt über `Animal_Instinct.exe`.
+
+## G13 · Modulare Einsatzorte
+
+Die Kampagne beginnt zufällig am Hafen, in der Lagerhalle oder im Park. Der Direkteinstieg legt den Ort fest. In allen drei Fällen gilt das bisherige Ziel mit sechs Wachen. Anschließend kommen das Vergnügungsviertel mit dem RELAY-Hack und das Gewächshaus mit Mantis. Die Missionsziele sind unabhängig vom Aufbau des ersten Einsatzes. Alte Kontrollpunkte laden zunächst mit ihrem bisherigen Layout.
+
+Die Kombination aus Einsatzort und Kartencode bestimmt den Aufbau, die Gegneraufstellung und die Vorräte. Teste z. B. Park 481902 und 207711. Die Teamwürfe und die Trefferwürfe sind davon unabhängig. Die drei Eröffnungsgebiete verwenden neun Bauplätze mit versetzten Verbindungen. Häuser bringen ihre Türen, Einrichtung, Leitern und Dachdeckung mit. Das Vergnügungsviertel hält Straße, Zebrastreifen, RELAY und Fluchtzone fest und tauscht Geschäfte, Markt, Vorplatz und Parkbuchten aus. Der Parkpavillon ist begehbar, Kioske und WC-Häuschen bieten volle Deckung von außen.
+
+Neue Bauteile werden über `scripts/blocks.gd` angeordnet. `tools/block_art.cjs` zeichnet die zusätzlichen Ansichten. Der reguläre Kampagnen-Build erzeugt sie automatisch. Nur die neuen Grafiken lassen sich unter Linux mit `ANIMAL_MAPS=1 node godot/tools/bake_visuals.cjs --campaign --blocks-only` neu erzeugen.
 
 ## G12.1 · Waffen, Treffer und Aktionsleiste
 
@@ -92,12 +100,12 @@ Alternativ nach dem Erzeugen der Grafiken `godot/project.godot` öffnen und F5 d
 ```sh
 node godot/tests/compare_depth.cjs
 node godot/tests/compare_variants.cjs
-for test in smoke depth atlas presentation scout g11 action_icons corners impact battle_smoke districts operation run_campaign; do
+for test in smoke depth atlas presentation scout g11 action_icons corners impact blocks district_save battle_smoke districts operation run_campaign; do
   godot --headless --path godot --script "res://tests/$test.gd" || exit 1
 done
 ```
 
-Die Vergleichstests prüfen Projektion und Verdeckungsmasken an 1.732 Positionen sowie 120 Varianten der drei Karten gegen die Browserfassung. Der Atlas-Test prüft Bildgrenzen und dekodiert die Seiten. Der Präsentationstest bewegt die Maus über die zwölf Perks und prüft Zonen, Klickgeräusch, Fallanimation und Mantis. Der G11-Test prüft unter anderem die acht aktiven Perks, Blickrichtungen, Rauch, Feuer und synthetische Audiodaten. Der Operationstest setzt gezielt Sieg- und Niederlagebedingungen. Der separate Kampagnentest spielt alle drei Karten über reguläre Aktionen mit einem festgelegten Team im Probelauf. Er kennt die Gegnerpositionen zur Navigation und verwendet feste Zufallswerte. Er misst keine Spielbalance.
+Der Test blocks prüft je 100 Karten pro Gebiet auf erreichbare Boden- und Dachfelder, Leitern, Startfelder, Vorräte und Deckung. district_save prüft Drehungen, Neustart und Laden. Die Vergleichstests für die klassischen Karten prüfen Projektion und Verdeckungsmasken an 1.732 Positionen sowie 120 Varianten der drei Karten gegen die Browserfassung. Der Atlas-Test prüft Bildgrenzen und dekodiert die Seiten. Der Präsentationstest bewegt die Maus über die zwölf Perks und prüft Zonen, Klickgeräusch, Fallanimation und Mantis. Der G11-Test prüft unter anderem die acht aktiven Perks, Blickrichtungen, Rauch, Feuer und synthetische Audiodaten. Der Operationstest setzt gezielt Sieg- und Niederlagebedingungen. Der separate Kampagnentest spielt alle drei Karten über reguläre Aktionen mit einem festgelegten Team im Probelauf. Er kennt die Gegnerpositionen zur Navigation und verwendet feste Zufallswerte. Er misst keine Spielbalance.
 
 ## Abgrenzung
 

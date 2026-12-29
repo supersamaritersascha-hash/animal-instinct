@@ -85,7 +85,12 @@ func room(id,x,y):
 		var entry=original.cargo[j]
 		if entry[2]>2 and old.has_point(pt(entry)):
 			var local=pt(entry)+delta-offset
-			asset(j,local.x,local.y)
+			# The old 2x2 car inside AUTO had no interior atlas frame.
+			if theme=="neon" and j==39:
+				for dx in 2:
+					art("locker",local.x+dx,local.y)
+					pallet(local.x+dx,local.y+1)
+			else:asset(j,local.x,local.y)
 
 func crate(x,y):asset(40 if theme=="neon" else 15,x,y)
 func drum(x,y):asset(41 if theme=="neon" else 19,x,y)
