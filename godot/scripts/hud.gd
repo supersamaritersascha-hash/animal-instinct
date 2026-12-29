@@ -237,8 +237,8 @@ func refresh()->void:
 		icon_nodes.power.texture=vector_icon(POWER_ICONS[u.kind])
 		details.power.text="Verbraucht" if u.spent else "1 AP · einmal"
 		power.tooltip_text=skill[0]+"  [T]\n"+skill[1]+" Einmal pro Einsatz."
-	mission_label.text="   0%d   /   %s"%[m.stage+1,Battle.Roster.MISSIONS[m.stage].to_upper()]
-	goal.text="01   /   Hafen sichern   ·   %d Wachen"%left
+	mission_label.text="   0%d   /   %s"%[m.stage+1,Battle.Blocks.NAMES[m.area].to_upper()]
+	goal.text="01   /   Gebiet sichern   ·   %d Wachen"%left
 	if m.stage==1:goal.text="02   /   "+("Fluchtzone erreichen" if m.hacked else "RELAY hacken   ·   X")
 	if m.stage==2:
 		var hp=m.units[8].hp

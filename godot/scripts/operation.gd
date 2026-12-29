@@ -21,6 +21,11 @@ var picks=[]
 var locks=[false,false,false,false]
 var assist=false
 var code=1
+var district="dock"
+func location_title():
+	if stage==2:return "The Greenhouse"
+	if stage==1:return "Vergnügungsviertel"
+	return Battle.Blocks.NAMES.get(district,"Hafen")
 var flow="home"
 var resume_game=false
 var confirm:Button
@@ -32,7 +37,7 @@ var step_goal=1
 var save_error=false
 
 func _ready():
-	get_window().title="Animal Instinct — Godot Tactical Port 12.1"
+	get_window().title="Animal Instinct — Godot Tactical Port 13"
 	# Menu stays active while the battlefield is disabled.
 	board.music.reparent(self)
 	if not board.music.playing:board.music.play()
@@ -112,21 +117,26 @@ func panel(title:String,subtitle:String,width:int=1100):
 
 func home():
 	flow="home";resume_game=false;stage=0
-	panel("GREEN VENOM","Drei Einsätze. Vier Agenten. Ein Anruf aus dem Hafen.",820)
+	panel("GREEN VENOM","Drei Einsätze. Vier Agenten. Wechselnde Einsatzorte.",820)
 	var h=row(body)
 	picture(h,Art.texture("pibbles.webp"),305,310)
 	var col=VBoxContainer.new();col.size_flags_horizontal=Control.SIZE_EXPAND_FILL;h.add_child(col)
 	col.add_theme_constant_override("separation",10)
 	text(col,"EINSATZZENTRALE",17,GOLD)
-	button(col,"Kampagne starten",new_team.bind(0),210,true)
+	button(col,"Kampagne starten   /   Zufallsort",new_team.bind(0,"random"),210,true)
 	var old=read_save()
 	if not old.is_empty():
-		button(col,"Fortsetzen   /   "+Roster.MISSIONS[old.stage],restore)
+		button(col,"Fortsetzen   /   "+(Battle.Blocks.NAMES.get(old.get("district","dock"),"Hafen") if old.stage==0 else Roster.MISSIONS[old.stage]),restore)
 	text(col,"DIREKTEINSTIEG",16,BLUE)
-	for i in 3:button(col,"0%d    %s"%( [i+1,Roster.MISSIONS[i]] ),new_team.bind(i))
+	var first=row(col)
+	for key in ["dock","hall","park"]:
+		button(first,Battle.Blocks.NAMES[key],new_team.bind(0,key),116)
+	button(col,"02    Vergnügungsviertel",new_team.bind(1))
+	button(col,"03    The Greenhouse  /  Mantis",new_team.bind(2))
 	text(body,"Ein neuer Durchlauf ersetzt den Kontrollpunkt erst beim Bestätigen des Teams.",15,BLUE,true)
 
-func new_team(mission:int):
+func new_team(mission:int,place:String="dock"):
+	district=["dock","hall","park"].pick_random() if place=="random" else place
 	stage=mission;step_goal=1+2*stage
 	assist=false;locks=[false,false,false,false]
 	code=randi_range(1,999999)
@@ -277,7 +287,7 @@ func draft():
 		button(footer,"Zurück",home)
 		button(footer,"Neu würfeln",reroll)
 		button(footer,"Probelauf   "+("AN" if assist else "AUS"),toggle_assist,144,assist).tooltip_text="3 AP pro Runde und 3 zusätzliche Schildpunkte zum Start"
-		text(footer,"0%d  /  %s"%[stage+1,Roster.MISSIONS[stage]],16,BLUE)
+		text(footer,"0%d  /  %s"%[stage+1,location_title()],16,BLUE)
 		text(footer,"Karte",16,BLUE)
 		var field=LineEdit.new()
 		field.name="Kartencode"
@@ -292,7 +302,7 @@ func draft():
 			confirm.disabled=not valid or -1 in picks)
 		footer.add_child(field)
 	else:
-		text(footer,"Nächster Einsatz   /   "+Roster.MISSIONS[stage],17,BLUE)
+		text(footer,"Nächster Einsatz   /   "+location_title(),17,BLUE)
 	hud.spacer(footer)
 	confirm=button(footer,"Weiter   /   %d von 4"%(4-picks.count(-1)),advance,192,true)
 	confirm.disabled=-1 in picks
@@ -317,13 +327,16 @@ func advance():
 
 func brief():
 	flow="brief"
-	panel("0%d   /   %s"%[stage+1,Roster.MISSIONS[stage].to_upper()],"VERSCHLÜSSELTE VERBINDUNG     •     MR. PIBBLES",883)
+	panel("0%d   /   %s"%[stage+1,location_title().to_upper()],"VERSCHLÜSSELTE VERBINDUNG     •     MR. PIBBLES",883)
 	var h=row(body)
 	picture(h,Art.texture("pibbles.webp"),270,270)
 	var feed=VBoxContainer.new();feed.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	feed.add_theme_constant_override("separation",12);h.add_child(feed)
 	typewriter=create_tween()
-	for line in Roster.library().messages[stage]:
+	var script_lines=Roster.library().messages[stage]
+	if stage==0 and district=="hall":script_lines=["Die Nachtschicht ist abgemeldet. Trotzdem läuft die Sortieranlage.","Sechs Wachen sichern die Fracht. Zwischen den Regalen haben sie lange Schussbahnen.","Säubert die Halle. Die Lieferlisten führen uns mitten ins Vergnügungsviertel."]
+	if stage==0 and district=="park":script_lines=["Der Park ist seit Mitternacht geschlossen. Nur unsere sechs Freunde halten sich nicht daran.","Sie nutzen die Wege als Übergabepunkt. Bleibt zwischen den Bäumen und achtet auf die Flanken.","Schaltet die Wachen aus. Ich will wissen, wer die Ware im Viertel abholt."]
+	for line in script_lines:
 		var l=text(feed,line,20,WHITE,true);l.visible_characters=0;lines.append(l)
 		typewriter.tween_property(l,"visible_characters",line.length(),line.length()*.023)
 		typewriter.tween_interval(.18)
@@ -343,7 +356,7 @@ func launch():
 	clear();flow="battle";last_result=""
 	board.process_mode=Node.PROCESS_MODE_INHERIT
 	hud.visible=true
-	board.deploy(stage,crew,code,assist)
+	board.deploy(stage,crew,code,assist,district)
 	board.focus_selected()
 
 func pause_menu():
@@ -364,7 +377,7 @@ func result(value:String):
 	var m=board.model
 	var alive=m.units.slice(0,4).filter(func(u):return u.hp>0).size()
 	panel("GREEN VENOM   /   SIEG" if win and stage==2 else "EINSATZ GESICHERT" if win else "TEAM AUSGEFALLEN",
-		"%s   /   Runde %d   /   %d von 4 einsatzbereit   /   %d Vorräte geborgen"%[Roster.MISSIONS[stage],m.round_no,alive,2-m.caches.size()],780)
+		"%s   /   Runde %d   /   %d von 4 einsatzbereit   /   %d Vorräte geborgen"%[location_title(),m.round_no,alive,2-m.caches.size()],780)
 	for line in m.log.slice(0,6):text(body,line,17,BLUE)
 	if win and stage<2:
 		button(body,"Zum Van   /   Stufenaufstieg",promote,205,true)
@@ -374,7 +387,7 @@ func result(value:String):
 
 func promote():
 	if last_result!="victory" or stage>=2:return
-	stage+=1;code=randi_range(1,999999)
+	stage+=1;district="dock";code=randi_range(1,999999)
 	flow="promote";step_goal=1+2*stage
 	roll();save();draft()
 
@@ -383,7 +396,7 @@ func save():
 	var tmp=save_path+".tmp"
 	var file=FileAccess.open(tmp,FileAccess.WRITE)
 	if not file:return
-	file.store_var({"version":1,"crew":crew,"stage":stage,"code":code,"assist":assist,"flow":flow,"offers":offers,"picks":picks})
+	file.store_var({"version":1,"district":district,"crew":crew,"stage":stage,"code":code,"assist":assist,"flow":flow,"offers":offers,"picks":picks})
 	file.flush()
 	if file.get_error()!=OK:return
 	file.close()
@@ -395,6 +408,7 @@ func read_save()->Dictionary:
 	if not file or file.get_length()>100000:return {}
 	var data=file.get_var(false)
 	if not data is Dictionary or data.get("version")!=1 or not data.get("crew") is Array or not Roster.valid(data.crew):return {}
+	if data.get("district","classic") not in ["classic","dock","hall","park"]:return {}
 	if not data.get("stage") in range(3) or data.get("flow") not in ["brief","promote"]:return {}
 	if not data.get("code") is int or not data.get("assist") is bool:return {}
 	if not data.get("offers") is Array or not data.get("picks") is Array:return {}
@@ -410,6 +424,7 @@ func read_save()->Dictionary:
 func restore():
 	var data=read_save()
 	if data.is_empty():return
+	district=data.get("district","classic")
 	crew=data.crew;stage=data.stage;assist=data.assist;code=data.code
 	offers=data.offers;picks=data.picks;flow=data.flow;step_goal=1+2*stage
 	if flow=="brief":brief()

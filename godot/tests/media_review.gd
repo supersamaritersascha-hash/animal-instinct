@@ -157,6 +157,28 @@ func run():
 		m.wound(2,damage,"Probe")
 		await wait_frames(20)
 		marks.append(["hurt-%d"%damage,mark,frame])
+	# Map plates use the live board with fog disabled for inspection only.
+	for area in ["dock","neon","hall","park"]:
+		for code in [207711,481902]:
+			b.deploy(1 if area=="neon" else 0,squad,code,false,area)
+			m.fog_enabled=false
+			b.refresh_all()
+			hud.hide()
+			b.camera.position=Vector2.ZERO
+			b.camera.zoom=Vector2.ONE*(1220.0/(112*m.size))
+			await wait_frames(8)
+			await snap("%s-%d"%[area,code])
+			if code==207711:
+				var point=Vector2(9,9)
+				if area=="neon":point=Vector2(8,10)
+				for block in m.map_data.blocks:
+					if block[0] in ["loading","packing","slide","swing","plaza"]:
+						point=Vector2(block[1]+2,block[2]+2)
+				b.camera.position=preload("res://scripts/iso.gd").project(point,m.size,0)
+				b.camera.zoom=Vector2.ONE*1.27
+				await wait_frames(10)
+				await snap(area+"-detail")
+			hud.show()
 	if rendered:
 		var file=FileAccess.open(out.path_join("frames.json"),FileAccess.WRITE)
 		file.store_string(JSON.stringify(marks))

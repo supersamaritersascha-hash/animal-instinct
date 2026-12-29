@@ -6,6 +6,10 @@ static var _textures: Dictionary = {}
 
 const EXTRA="res://assets/campaign/"
 static var _rigs={}
+static var _blocks={}
+static func block(key:String,turn:int)->Dictionary:
+	if _blocks.is_empty():_blocks=read_data("blocks")
+	return _blocks[key][posmod(turn,4)]
 static var stage=0
 static var _district={}
 

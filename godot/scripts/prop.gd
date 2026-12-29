@@ -26,7 +26,8 @@ func update_projection() -> void:
 	position=Iso.project(cell+(extent-Vector2.ONE)*0.5,map_size,view_turn)
 	var depth=(v.x+v.y-(map_size-1))*Iso.HALF_H+(extent.x+extent.y-2)*Iso.HALF_H*0.5
 	z_index=clampi(roundi(depth)+520,1,1049) if is_structure() else clampi(roundi(depth)+1700,1050,2499)
-	visual=Art.interior_frame(int(item.get("art_id",item.visual_id)),view_turn) if interior else Art.prop_frame(int(item.get("art_id",item.visual_id)),view_turn)
+	if item.has("skin"):visual=Art.block(item.skin,view_turn)
+	else:visual=Art.interior_frame(int(item.get("art_id",item.visual_id)),view_turn) if interior else Art.prop_frame(int(item.get("art_id",item.visual_id)),view_turn)
 	if interior and visual==null and int(item.kind)!=11:visual=Art.prop_frame(int(item.get("art_id",item.visual_id)),view_turn)
 	visible=visual!=null and not item.get("destroyed",false)
 	_pixel_mask=null

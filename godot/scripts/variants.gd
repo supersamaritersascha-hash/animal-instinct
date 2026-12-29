@@ -57,7 +57,7 @@ func move(entry:Array,prop:bool):
 		entry[0]=p.x;entry[1]=p.y
 		return
 
-func create(base:Dictionary,mission:int,code:int,caches:Array)->Dictionary:
+func lineup(base:Dictionary,mission:int,code:int):
 	stage=mission;n=int(base.size);state=code+7919*stage
 	var count=4 if stage==2 else base.units.size()-4
 	guards=[8,9,10,9] if stage==2 else [4,5,6,7,4,5,6,7].slice(0,count)
@@ -70,6 +70,10 @@ func create(base:Dictionary,mission:int,code:int,caches:Array)->Dictionary:
 		var roll=(((code+stage*397+i*101)*0x9e3779b1)&0xffffffff)>>30
 		weapons.append(Roster.ARMS[guards[i]-4][roll] if code else [3,1,2,3,6,3,2][guards[i]-4])
 	if stage==2:guards.append(11);weapons.append(6)
+
+func create(base:Dictionary,mission:int,code:int,caches:Array)->Dictionary:
+	lineup(base,mission,code)
+	var count=4 if stage==2 else base.units.size()-4
 	if not code:return base
 	for c in caches:required.append(Vector2i(c.x,c.y))
 	for l in base.ladders:required.append(Vector2i(l[2],l[3]))

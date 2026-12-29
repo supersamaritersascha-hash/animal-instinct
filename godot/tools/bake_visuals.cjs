@@ -236,6 +236,14 @@ function pack(entries, prefix, maxWidth=1536,maxHeight=1536){
   const rules=new Function(read("src/perks.js")+";return Array.from({length:182},(_,id)=>skill(id));")();
   const messages=new Function(read("src/comms.js").split("function incomingCall")[0]+";return dispatches")();
   const write=(name,obj)=>fs.writeFileSync(path.join(out,name+".json"),JSON.stringify(obj));
+  if(!process.argv.includes("--actors-only")){
+    require("./block_art.cjs")({createCanvas,crop,pack,write});
+    const clean=JSON.parse(read("maps/terminal.json"));
+    clean.cargo=[];clean.lights=clean.lights.filter((_,i)=>![2,3,8].includes(i));
+    api.stage(clean,0);
+    for(let i=0;i<4;i++)fs.writeFileSync(path.join(out,"quay_"+i+".webp.bin"),api.bakeGround(i).toBuffer("image/webp",97));
+    if(process.argv.includes("--blocks-only"))return;
+  }
   const profiles=new Function(read("src/combat/syndicate.js").split("const insectAI")[0]+";return doctrines")();
   write("rules",{rules,messages,profiles});
   fs.copyFileSync(path.join(root,"assets/characters/pibbles.webp"),path.join(out,"pibbles.webp.bin"));

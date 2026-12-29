@@ -57,7 +57,9 @@ var direct_contacts={}
 func perk(i:int,key:String)->int:
 	return units[i].mods.get(key,0) if i>=0 else 0
 
-func load_terminal(mission:int=0,squad:Array=[],code:int=0,easy:bool=false) -> void:
+const Blocks=preload("res://scripts/blocks.gd")
+var area="dock"
+func load_terminal(mission:int=0,squad:Array=[],code:int=0,easy:bool=false,district:String="dock") -> void:
 	views.clear()
 	stage=mission;assist=easy;hacked=false;warning=INVALID;dodge_round=0;pattern=0;boss_hit=false;alarmed.clear();silent_scans.clear();direct_contacts.clear()
 	caches=[[Vector3i(5,12,0),Vector3i(12,8,0)],[Vector3i(7,13,0),Vector3i(3,10,0)],[Vector3i(9,16,0),Vector3i(15,8,0)]][stage].duplicate()
@@ -65,7 +67,19 @@ func load_terminal(mission:int=0,squad:Array=[],code:int=0,easy:bool=false) -> v
 	map_data=JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/terminal.json")) if stage==0 else Art.district().data
 	var original_map=map_data
 	var layout=preload("res://scripts/variants.gd").new()
-	map_data=layout.create(original_map,stage,code,caches)
+	area=["dock","neon","glass"][stage]
+	var modular=code>0 and stage<2 and district!="classic"
+	if modular:
+		if stage==0 and district in ["park","hall"]:area=district
+		layout.lineup(original_map,stage,code)
+		var generator=Blocks.new()
+		map_data=generator.create(original_map,area,code)
+		if map_data.is_empty():
+			area=["dock","neon"][stage]
+			map_data=original_map
+			modular=false
+		else:caches=generator.caches.duplicate()
+	else:map_data=layout.create(original_map,stage,code,caches)
 	size=int(map_data.size)
 	props.clear();units.clear();roofs.clear();rooms.clear();boundaries.clear();ladders.clear();rails.clear();prop_cells.clear()
 	visible_cells.clear();seen.clear();memory.clear();smoke.clear();fire.clear();webs.clear();scans.clear();log.clear()
@@ -77,7 +91,10 @@ func load_terminal(mission:int=0,squad:Array=[],code:int=0,easy:bool=false) -> v
 		add_prop(at,ext,int(c[2]))
 		var item=props.back()
 		item.art_id=item.visual_id
-		if stage==1 and item.kind in [6,7,8] and at.x in [8,14]:
+		if modular:
+			item.art_id=c[5]
+			if c[6]!="":item.skin=c[6]
+		elif stage==1 and item.kind in [6,7,8] and at.x in [8,14]:
 			for j in original_map.cargo.size():
 				var ref=original_map.cargo[j]
 				if int(ref[2])==item.kind and int(ref[0]) in [8,14]:
@@ -90,6 +107,7 @@ func load_terminal(mission:int=0,squad:Array=[],code:int=0,easy:bool=false) -> v
 		var ext=Vector2i(int(b.w),int(b.d))
 		var idx=props.size()
 		add_prop(at,ext,20)
+		props[idx].art_id=b.get("art_id",idx)
 		props[idx].title=b.title;props[idx].color=Color.html(b.color)
 		for x in range(at.x,at.x+ext.x):
 			for y in range(at.y,at.y+ext.y):
@@ -337,6 +355,7 @@ func obstruction(a:Vector3i,b:Vector3i,terrain:bool=false)->String:
 		if p>=0:
 			var k=props[p].kind
 			if k in [1,2] and h+34<54:return "Container versperrt die Sicht"
+			if k==14 and props[p].has("skin") and h<45:return "Volle Deckung versperrt die Sicht"
 			if k==7 and h<25:return "Transporter versperrt die Sicht"
 	return ""
 

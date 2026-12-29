@@ -24,7 +24,9 @@ var roster=[]
 var code=0
 var assist=false
 signal menu_requested
-func deploy(mission:int,team:Array,variant:int,easy:bool)->void:
+var district="dock"
+func deploy(mission:int,team:Array,variant:int,easy:bool,area:String="dock")->void:
+	district=area
 	stage=mission;roster=team.duplicate(true);code=variant;assist=easy
 	working=false;press_active=false;dragged=false;model.fog_enabled=true
 	reset()
@@ -182,7 +184,11 @@ func reset()->void:
 	if working:return
 	for node in props_root.get_children()+actors_root.get_children():
 		node.get_parent().remove_child(node);node.queue_free()
-	airborne=-1;shake=0;last_call.clear();overlay.reset_clouds();turn_ticket+=1;effects.clear();messages.clear();actors.clear();props.clear();model.load_terminal(stage,roster,code,assist)
+	airborne=-1;shake=0;last_call.clear();overlay.reset_clouds();turn_ticket+=1;effects.clear();messages.clear();actors.clear();props.clear();model.load_terminal(stage,roster,code,assist,district)
+	var indoor=model.area=="hall"
+	get_node("../Weather").visible=not indoor
+	get_node("../Backdrop/Harbor").visible=model.area not in ["hall","park"]
+	get_node("../Backdrop/Shade").color=Color("#101725") if indoor else Color("#09252b") if model.area=="park" else Color(.009,.022,.048,.31)
 	mode="";marked={};hover=Battle.INVALID;hover_target=-1;hover_prop=-1
 	turn=0;ground_view=false;selected_index=0
 	for p in model.props:
@@ -285,7 +291,7 @@ func refresh_all()->void:
 		var data=p.item
 		if data.destroyed and p.visible and model.visible_cells.has(Vector3i(data.cell.x,data.cell.y,0)):
 			add_effect(p.position,Vector2.ZERO,Color("#ffc976"),"spark",.42)
-			if data.kind>=4:
+			if data.kind in [4,6,7,8,9,10]:
 				add_effect(p.position,Vector2.ZERO,Color("#ff8133"),"explosion",.84)
 				shake=4.5;sound("boom",-10)
 		var room=model.rooms.get(data.cell,-1)
@@ -1388,8 +1394,7 @@ func update_zones():
 
 func _draw()->void:
 	if model.size==0:return
-	var g=Art.ground_frame(turn)
-	draw_texture_rect(Art.texture(g.file),Rect2(float(g.dx),float(g.dy),float(g.w),float(g.h)),false)
+	draw_district()
 	for x in model.size:
 		for y in model.size:
 			var c=Vector3i(x,y,0)
@@ -1472,3 +1477,31 @@ func feedback(kind:String):
 	music.get_parent().add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()
+
+func floor_sprite(key:String,variant:int,pos:Vector2):
+	var f=Art.block(key,variant)
+	var dest=Art.destination(f)
+	dest.position+=pos
+	draw_texture_rect_region(Art.texture(f.page),dest,Art.region(f))
+
+func draw_district():
+	var g=Art.ground_frame(turn)
+	var modular=model.map_data.has("tiles")
+	if model.area not in ["hall","park"]:
+		var file="quay_%d.webp"%turn if modular and model.area=="dock" else g.file
+		draw_texture_rect(Art.texture(file),Rect2(float(g.dx),float(g.dy),float(g.w),float(g.h)),false)
+	if not modular:return
+	var n=model.size
+	var tiles=model.map_data.tiles
+	for x in n:
+		for y in n:
+			var p=Vector2i(x,y)
+			var key=tiles.get(p,"concrete" if model.area=="hall" else "")
+			if key=="":continue
+			var pos=Iso.project(Vector2(p),n,turn)
+			var alt=(x+y)%2 if key in ["club","violet","cafe","garage"] else (x*23+y*17+x*y+code)%4
+			floor_sprite(key,alt,pos)
+	if model.area=="hall":
+		for i in n:
+			floor_sprite("wall",0,Iso.project(Vector2(i,-.5),n,0))
+			floor_sprite("wall",3,Iso.project(Vector2(-.5,i),n,0))
