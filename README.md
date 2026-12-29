@@ -2,6 +2,17 @@
 
 Isometrisches Taktikspiel im Browser. „Kampagne starten“ beginnt Operation Green Venom. Das Terminal Ost und der klassische Pier bleiben einzeln spielbar. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
 
+## Version 0.10.0 · Söldnerkampagne
+
+Wähle zu Beginn für jeden der vier Agenten einen Startperk und starte die voreingestellte **Söldnerkampagne**. Die drei klassischen Einsätze bleiben im Auswahlmenü. Die HTML-Datei läuft offline.
+
+- Sechs Einsätze bis Mantis. Startgebiet und Code legen die Route mit Säuberung, Bergung, Kopfgeld und Datendiebstahl fest. Die Wachen werden präziser und robuster. Ab Einsatz vier erhalten einige einen Schild.
+- **X** öffnet Kisten. Neben Nachschub im Gefecht bekommst du Credits, Bauteile und ein tauschbares Modul. Unter **Beute** lässt sich pro Agent ein Modul anlegen. Ein Wechsel legt das bisherige Modul ins Lager zurück. In der **Werkstatt** verbesserst du Körperpanzerung, Mobilität und Waffen dauerhaft.
+- Jeder Überlebende im Einsatzteam erhält 80 EP pro Sieg und 3 EP pro besiegtem Gegner. Wer eine Kiste öffnet, erhält 12 weitere EP, wer hackt oder rettet, 15. Bei 90, 185, 285 und 400 EP wählst du einen weiteren Perk aus drei Angeboten. Reservisten erhalten keine EP.
+- **J** stellt einen benachbarten Agenten wieder auf. Wer so zurückkehrt, setzt genau den nächsten Einsatz aus. Normale Wunden heilen zwischen Einsätzen. Wer erneut fällt oder bei Missionsende noch am Boden liegt, stirbt und verliert seine Ausrüstung. Beachte, dass ein Auftrag mit dem Erfüllen des Ziels sofort endet.
+- Vier Aktive, bis zu acht im Kader, 100 zufällige Rufnamen. Nach jedem Sieg stehen drei Kandidaten zur Wahl. Ein Vertrag kostet 85 Credits. Sind weniger als vier einsatzbereit, ist ein Vorschuss möglich. Spätere Einnahmen tilgen ihn automatisch.
+- Automatische Kontrollpunkte sichern den Missionsbeginn und jede Entscheidung im Hauptquartier. Über **Exportieren** kannst du eine JSON-Sicherung anlegen. Eine Niederlage oder der Sieg über Mantis beendet den Durchlauf und löscht den automatischen Spielstand.
+
 ## Version 0.9.0 · Modulare Einsatzgebiete und Spezieskräfte
 
 - Die erste Mission spielt im Hafen, in einer Lagerhalle oder im Park. Wähle das Gebiet bei der Rekrutierung oder lass es auslosen. Die zweite Mission kombiniert Fassaden, Innenräume, Fahrzeuge und Plätze entlang der Neon Alley. Mantis bleibt das dritte Ziel.

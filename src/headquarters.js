@@ -30,18 +30,19 @@ function agentDetails(a){
   const next=xpRanks[levelOf(a)];
   const mods=bonuses(a);
   return `<div class="hqID">${hqPortrait(a)}<div>
-    <small>${a.animal} · ${a.missions} Einsätze</small>
+    <small>${a.animal} · ${a.missions} ${a.missions===1?"Einsatz":"Einsätze"}</small>
     <h3>${a.name} <i>ST. ${a.perks.length}</i></h3>
-    <div>${maxLife(a)} LP &nbsp; · &nbsp; ${a.pace+(mods.pace||0)} Felder/AP &nbsp; · &nbsp; ${a.xp}${next?" / "+next:""} EP</div>
+    <div>${maxLife(a)} LP &nbsp; · &nbsp; ${a.pace+(mods.pace||0)} Felder/AP &nbsp; · &nbsp; ${a.xp}${next&&!a.offer?" / "+next:""} EP</div>
     <div class="hqBar"><div style="width:${next?Math.floor(a.xp/next*100):100}%"></div></div>
     </div></div>
-    <div class="hqGear">${weapons[a.w]} &nbsp; / &nbsp; ${extras[a.kit][0]}</div>`;
+    <div class="hqGear">${weapons[a.w]} &nbsp; / &nbsp; ${extras[a.kit][0]}${a.module===undefined?"":" &nbsp; / &nbsp; "+salvageItems[a.module][0]}</div>`;
 }
 function hqLog(op){
   const jobs=itinerary(op.seed,op.first);
   return `<div class="hqScroll"><h3>Einsatzberichte</h3>${op.reports.map((r,j)=>
     `<div class="hqEntry"><b>0${j+1} &nbsp; ${areaNames[jobs[j].area]} · ${contractTitles[jobs[j].type]}</b>
     <div>${r.kills} Gegner · ${r.rounds} Runden · ${r.cases}/2 Kisten · +${r.credits} Cr · +${r.parts} Teile</div>
+    ${r.loot.length?"<div>Beute · "+r.loot.map(id=>salvageItems[id][0]).join(" + ")+"</div>":""}
     <div>${r.rows.map(row=>`<span class="${row.state}">${row.name} ${row.state==="dead"?"†":("+"+row.gain+" EP"+(row.state==="rest"?" · verletzt":""))}</span>`).join(" &nbsp; ")}</div></div>`
   ).reverse().join("")}</div>`;
 }
@@ -71,13 +72,23 @@ function openHQ(){
     const gain=op.reports.at(-1).rows.find(row=>row.name===a.name)?.gain||0;
     const list=op.roster.map((v,i)=>{
       const active=op.active.includes(v.name);
-      const status=v.rest?"Verletzt · 1 Pause":active?"Im Team":"Reserve";
+      const status=v.rest?"Verletzt":active?"Im Team":"Reserve";
       return `<button data-agent="${i}" aria-pressed="${v===a}">${hqPortrait(v)}
         <span><b>${v.name}</b><small class="${v.rest?"rest":active?"fit":""}">${status} · St. ${v.perks.length}</small></span>${v.offer?"<em>↑</em>":""}</button>`;
     }).join("");
     const details=agentDetails(a);
     const assignment=a.rest?`<p class="rest">Mit J gerettet. Rückkehr nach Einsatz 0${op.index+1}.</p>`:
       `<button id="hqAssign" ${!inside&&op.active.length>=4?"disabled":""}>${inside?"In die Reserve versetzen":op.active.length>=4?"Zuerst einen Platz im Team freigeben":"Ins Einsatzteam aufnehmen"}</button>`;
+    if(tab==="loot"){
+      return `<div class="hqList">${list}</div><div class="hqInfo">${details}
+        <small>Ein Modul pro Agent · frei tauschbar</small>
+        <div class="hqShop">${salvageItems.map(([name,desc],i)=>{
+          const on=a.module===i,count=op.stash[i];
+          return `<button data-loot="${on?-1:i}" ${!on&&!count?"disabled":""}>
+            <b>${name}</b><span>${desc}</span><small>${on?"✓ Ablegen":count?count+" × Anlegen":"Lager leer"}</small></button>`
+        }).join("")}</div>
+        <p>Mit X aus Kisten bergen. Fällt ein Agent, geht sein getragenes Modul verloren.</p></div>`;
+    }
     if(tab==="shop"){
       return `<div class="hqList">${list}</div><div class="hqInfo">${details}
         <small>Werkstatt · dauerhaft für ${a.name}</small>
@@ -107,7 +118,7 @@ function openHQ(){
   }
   function paint(){
     const next=currentJob(op),last=op.reports.at(-1),waiting=op.roster.filter(a=>a.offer).length;
-    const tabs=[["team","Kader"+(waiting?" ↑"+waiting:"")],["shop","Werkstatt"],["market","Rekrutierung"],["report","Berichte"]];
+    const tabs=[["team","Kader"+(waiting?" ↑"+waiting:"")],["loot","Beute "+op.stash.reduce((s,n)=>s+n,0)],["shop","Werkstatt"],["market","Rekrutierung"],["report","Berichte"]];
     const loss=last.rows.filter(r=>r.state!=="fit");
     const unavailable=op.active.length<4;
     const disabled=waiting||unavailable;
@@ -142,6 +153,10 @@ function openHQ(){
     const bind=(sel,fn)=>dlg.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
     bind("[data-tab]",b=>{tab=b.dataset.tab;message="";if(tab==="team")focus=pendingAgent(op)||focus;paint()});
     bind("[data-agent]",b=>{focus=op.roster[+b.dataset.agent];message="";paint()});
+    bind("[data-loot]",b=>{
+      const id=+b.dataset.loot;
+      if(equipLoot(op,focus,id))commit(focus.name+" · "+(id<0?"Modul abgelegt":salvageItems[id][0]+" angelegt"));
+    });
     bind("[data-mod]",b=>{
       const id=+b.dataset.mod;
       if(installUpgrade(op,focus,id))commit(focus.name+" · "+upgradeList(focus)[id][0]+" eingebaut");

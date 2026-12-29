@@ -169,6 +169,10 @@ function bonuses(a) {
     const [, , key, value] = skill(n);
     mods[key] = (mods[key] || 0) + value;
   }
+  if(a.module!==undefined){
+    const [,,key,value]=salvageItems[a.module];
+    mods[key]=(mods[key]||0)+value;
+  }
   for(const id of a.upgrades||[]){
     const [,,key,value]=upgradeList(a)[id];
     mods[key]=(mods[key]||0)+value;

@@ -61,10 +61,27 @@ function beginOperation(roster,assist,picks,area,seed){
   const squad=roster.map((a,i)=>operative(a,picks[i]));
   run={format:4,assist,squad,op:{
     seed,first:area==="random"?routeAreas[seed%3]:area,index:0,hq:false,
-    roster:squad,active:squad.map(a=>a.name),graves:[],market:[],reports:[],credits:50,parts:0
+    roster:squad,active:squad.map(a=>a.name),graves:[],market:[],reports:[],stash:salvageItems.map(()=>0),credits:50,parts:0
   }};
   setJob();
   launchMission();
+}
+const salvageItems=[
+  ["Adlerauge","+8 % kritische Treffer","crit",8],
+  ["Tarngewebe","−8 % gegnerische Präzision","avoid",8],
+  ["Biopatch","+1 LP pro Runde","regen",1],
+  ["Nachtsicht","+2 Sichtweite","vision",2],
+  ["Reflexchip","+1 AP im ersten Zug","first",1]
+];
+function equipLoot(op,a,id){
+  if(!op.hq||!op.roster.includes(a)||!Number.isInteger(id)||a.module===id)return false;
+  if(id===-1){
+    if(a.module===undefined)return false;
+  }else if(!op.stash[id])return false;
+  if(a.module!==undefined)op.stash[a.module]++;
+  if(id===-1)delete a.module;
+  else {op.stash[id]--;a.module=id}
+  return true;
 }
 const hireCost=85;
 function candidates(op){
@@ -136,7 +153,7 @@ function applyThreat(){
   people.slice(4).forEach((v,j)=>{
     v.officer=officers.includes(j);
     const bonus=v.boss?10:Math.ceil(i*.8)+(v.officer?2:0);
-    v.hp=v.maxHp+=bonus;
+    v.maxHp+=bonus;v.hp=v.maxHp;
     v.mods={aim:i*2,crit:i};
     if(v.officer)names[v.i]="Offizier · "+names[v.i];
     if(i>=3&&!v.boss&&j%2===0)v.barrier=1;
@@ -144,6 +161,7 @@ function applyThreat(){
   caches.forEach((f,j)=>{
     // Each crate has fixed contents for a given layout, even after reloading.
     const n=(Math.imul(job.code+j*7349,2654435761)>>>0)%3;
+    f.gearDrop=((Math.imul(job.code,2654435761)>>>0)+j)%salvageItems.length;
     f.parts=n===0?2:1;
     f.credits=[10,25,40][n];
   });
@@ -192,12 +210,13 @@ function settleOperation(win){
   const op=run.op,job=currentJob(op);
   if(op.hq||op.result)return;
   const kills=people.slice(4).filter(v=>!v.hp).length;
-  const report={rounds:turn,kills,credits:win?job.pay:0,parts:win?1:0,cases:2-caches.length,rows:[]};
+  const report={rounds:turn,kills,credits:win?job.pay:0,parts:win?1:0,cases:2-caches.length,loot:[],rows:[]};
   for(const a of op.roster)if(a.rest)a.rest--;
   run.squad.forEach((a,i)=>{
     const u=people[i];
     report.credits+=u.salvageCredits||0;
     report.parts+=u.salvageParts||0;
+    for(const id of u.drops||[]){op.stash[id]++;report.loot.push(id)}
     a.missions++;
     const dead=!u.hp;
     const gain=dead||!win?0:80+3*kills+(u.fieldXP||0);
@@ -250,6 +269,9 @@ function restoreOperation(data){
   check(typeof op.hq==="boolean"&&(!op.hq||op.index>0)&&num(op.credits,-1600,5000)&&num(op.parts,0,50));
   check(list(op.roster,8)&&op.roster.length&&list(op.market,3)&&list(op.active,4)&&unique(op.active));
   check(list(op.graves,20)&&list(op.reports,5)&&op.reports.length===op.index);
+  const validModule=id=>num(id,0,salvageItems.length-1);
+  const stash=op.stash??salvageItems.map(()=>0);
+  check(Array.isArray(stash)&&stash.length===salvageItems.length&&stash.every(n=>num(n,0,10)));
   const known=[...op.roster,...op.market,...op.graves].map(a=>a.name);
   check(unique(known)&&known.every(n=>callsigns.includes(n)));
   const base=a=>{
@@ -266,6 +288,7 @@ function restoreOperation(data){
     check(list(raw.upgrades,6)&&unique(raw.upgrades)&&raw.upgrades.every(i=>num(i,0,5)));
     check(list(raw.perks,5)&&raw.perks.length>0);
     Object.assign(a,{perks:[],xp:raw.xp,upgrades:raw.upgrades,rest:raw.rest,missions:raw.missions});
+    if(raw.module!==undefined){check(validModule(raw.module));a.module=raw.module}
     for(const n of raw.perks){
       check(!!skill(n)&&poolFor(a).includes(skillPool(n))&&optionsFor(a,skillPool(n)).includes(n));
       a.perks.push(n);
@@ -287,16 +310,17 @@ function restoreOperation(data){
     check(num(kind,0,7)&&num(at,1,op.index)&&num(xp,0,3000));
     return {name,kind,at,xp};
   });
-  const reports=op.reports.map(({rounds,kills,credits,parts,cases,rows})=>{
+  const reports=op.reports.map(({rounds,kills,credits,parts,cases,loot=[],rows})=>{
     check(num(rounds,1,999999)&&num(kills,0,8)&&num(credits,0,500)&&num(parts,0,5)&&num(cases,0,2));
     check(list(rows,4)&&rows.length===4);
-    return {rounds,kills,credits,parts,cases,rows:rows.map(({name,kind,gain,state})=>{
+    check(list(loot,cases)&&loot.every(validModule));
+    return {rounds,kills,credits,parts,cases,loot,rows:rows.map(({name,kind,gain,state})=>{
       check(known.includes(name)&&num(kind,0,7)&&num(gain,0,500)&&["dead","rest","fit"].includes(state));
       return {name,kind,gain,state};
     })};
   });
   const {index,seed,first,hq,credits,parts,active}=op;
-  const restored={index,seed,first,hq,credits,parts,active,roster,graves,reports,market};
+  const restored={stash,index,seed,first,hq,credits,parts,active,roster,graves,reports,market};
   const {stage,area,code}=currentJob(restored);
   return {format:4,assist:data.assist===true,op:restored,squad,stage,area,code};
 }

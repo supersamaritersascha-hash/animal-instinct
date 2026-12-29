@@ -1154,3 +1154,80 @@ test("Spezieskräfte kosten genau 1 AP, treffen passende Ziele und sind je Einsa
     ][k]),true,"Kraft "+k);
   }
 });
+
+function mercenaryMatch(){
+  const g=terminalMatch();
+  g(`
+    launchMission=()=>{
+      team=run.squad;
+      loadout=team.map(a=>[a.w,a.kit]);
+      reset();
+    };
+    beginOperation(team,false,team.map(a=>182+a.kind),"dock",195);
+    const leader=team[0], casualty=team[1], op=run.op;
+    function promoteCrew(){
+      for(const a of op.roster)while(a.offer)promote(a,a.offer[0]);
+    }
+    function debrief(){
+      living(false).forEach(v=>v.hp=0);
+      settleOperation(true);
+      setJob();
+    }
+  `);
+  return g;
+}
+
+test("Operation · 100 Rufnamen, variable und reproduzierbare Einsatzfolgen",()=>{
+  const g=mercenaryMatch();
+  assert.ok(g("new Set(callsigns).size===100&&callsigns.length===100"));
+  assert.ok(g(`Array.from({length:500},(_,i)=>{
+    const rows=itinerary(i+1,routeAreas[i%3]);
+    return rows.length===6&&rows[5].type==="boss"&&rows[0].area===routeAreas[i%3]&&
+      JSON.stringify(rows)===JSON.stringify(itinerary(i+1,routeAreas[i%3]))&&
+      new Set(rows.map(a=>a.code)).size===6&&new Set(rows.map(a=>a.type)).size===5&&
+      new Set(rows.map(a=>a.area)).size===5&&new Set(recruit().map(a=>a.name)).size===4
+  }).every(Boolean)`));
+});
+test("Operation · reale Wiederbelebung, genau eine Pause und bleibender Verlust",()=>{
+  const g=mercenaryMatch();
+  g(`
+    const a=people[0],b=people[1],c=people[2],deadName=team[2].name;
+    const f=cardinal.map(([dx,dy])=>({x:a.x+dx,y:a.y+dy})).find(f=>!blocked(f.x,f.y)&&!high(f)&&passage(a,f)&&!wallTrace(a,f,true));
+    Object.assign(b,f,{hp:0,down:1});
+    revive();wound(c,100);
+  `);
+  assert.ok(g("b.hp>0&&b.revived&&a.fieldXP===15"));
+  g("debrief()");
+  assert.ok(g("op.active.length===2&&casualty.rest===1&&op.graves[0].name===deadName&&leader.xp===113"));
+  g("selectMember(op,casualty);promoteCrew();leaveBase()");
+  assert.ok(g("op.hq&&!op.active.includes(casualty.name)"));
+  g("hire(op,op.market[0],op.market[0].ids[0]);hire(op,op.market[0],op.market[0].ids[1]);leaveBase()");
+  assert.ok(g("!op.hq&&op.credits<0&&!team.includes(casualty)&&team.length===4"));
+  g("debrief()");
+  assert.ok(g("!casualty.rest&&casualty.xp===98&&op.roster.includes(casualty)&&!op.roster.some(a=>a.name===deadName)"));
+  assert.ok(g("!op.market.some(a=>a.name===deadName)&&op.credits>0"));
+});
+test("Operation · Beute, Einbau, Beförderung und Wiederherstellung ohne Neuwürfeln",()=>{
+  const g=mercenaryMatch();
+  g(`
+    const a=people[0],cache=caches[0];Object.assign(a,{x:cache.x,y:cache.y});
+    interact();debrief();
+  `);
+  assert.ok(g("op.parts===1+cache.parts&&op.credits===130+cache.credits&&leader.xp===110"));
+  assert.ok(g("op.stash[cache.gearDrop]===1&&equipLoot(op,leader,cache.gearDrop)&&!equipLoot(op,casualty,cache.gearDrop)"));
+  assert.ok(g("equipLoot(op,leader,-1)&&!equipLoot(op,leader,-1)&&equipLoot(op,leader,cache.gearDrop)"));
+  assert.ok(g("installUpgrade(op,leader,0)&&!installUpgrade(op,leader,0)&&leader.life===leader.hp+3"));
+  assert.ok(g("const t=operationJSON(),copy=restoreOperation(JSON.parse(t));JSON.stringify(copy.op.roster[0].offer)===JSON.stringify(leader.offer)"));
+  assert.ok(g("copy.squad[0].module===cache.gearDrop&&bonuses(copy.squad[0])[salvageItems[cache.gearDrop][2]]>=salvageItems[cache.gearDrop][3]"));
+  assert.ok(g("copy.squad[0]===copy.op.roster[0]&&maxLife(copy.squad[0])===leader.hp+3"));
+  assert.throws(()=>g('const bad=JSON.parse(t);bad.op.roster[0].name="<img>";restoreOperation(bad)'));
+  assert.throws(()=>g('const bad2=JSON.parse(t);bad2.op.active[0]=bad2.op.active[1];restoreOperation(bad2)'));
+  assert.ok(g("promoteCrew();leaveBase();people[0].maxHp===leader.hp+3&&people[0].hp===people[0].maxHp&&leader.perks.length===2"));
+  assert.ok(g("people[4].mods.aim===2&&people[4].maxHp===health[people[4].kind]+1+(people[4].officer?2:0)"));
+});
+test("Operation · zweites K. o. und Niederlage lassen keinen Wiedereinstieg zu",()=>{
+  const g=mercenaryMatch();
+  assert.ok(g("people[0].revived=true;wound(people[0],100);debrief();op.graves[0].name===leader.name&&!op.roster.includes(leader)"));
+  const lost=mercenaryMatch();
+  assert.ok(lost('living(true).forEach(u=>wound(u,100));settleOperation(false);op.result==="lost"&&op.graves.length===4&&!op.hq'));
+});

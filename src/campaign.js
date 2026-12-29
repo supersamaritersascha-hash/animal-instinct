@@ -460,6 +460,7 @@ function interact() {
     if (extras[u.kit][2]) u.uses++;
     stock.frag++;
     if(run.op){
+      (u.drops??=[]).push(f.gearDrop);
       u.salvageCredits=(u.salvageCredits||0)+f.credits;
       u.salvageParts=(u.salvageParts||0)+f.parts;
       u.fieldXP=(u.fieldXP||0)+12;
@@ -471,7 +472,7 @@ function interact() {
     report:
       hacked && f === consoleTile
         ? "Daten kopiert · Fluchtzone erreichen"
-        : run.op ? "Beute · +"+f.credits+" Cr · +"+f.parts+" Teile · +12 EP · Munition & Granate"
+        : run.op ? salvageItems[f.gearDrop][0]+" · +"+f.credits+" Cr · +"+f.parts+" Teile · +12 EP · Munition & Granate"
         : "Vorräte · Magazin voll, +1 Splitter, +1 Geräteladung falls begrenzt",
   };
   playSample(4);

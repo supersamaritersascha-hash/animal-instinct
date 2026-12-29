@@ -32,8 +32,8 @@ dialog:has(#hq){
 .hqReturn b{display:block;font:22px slash;text-transform:uppercase;margin-top:3px}
 .hqReturn em{font-size:23px}
 .hqLoss{margin-bottom:8px}
-.hqTabs{gap:4px;padding-bottom:13px}
-#hq .hqTabs button{background:#101f31;border-color:#263e55;color:#a6c1de;border-radius:4px;white-space:nowrap}
+.hqTabs{flex-wrap:wrap;gap:4px;padding-bottom:13px}
+#hq .hqTabs button{flex:1;padding:8px 5px;background:#101f31;border-color:#263e55;color:#a6c1de;border-radius:4px;white-space:nowrap}
 #hq .hqTabs button[aria-pressed=true],#hq .hqList button[aria-pressed=true],#hq .hqChoices button[aria-pressed=true]{color:var(--cyan);background:#123a47;border-color:#50c4c0}
 .hqContent{display:flex;gap:20px;align-items:stretch}
 .hqList{display:flex;flex-direction:column;gap:5px;width:29%;flex-shrink:0;max-height:clamp(300px,38vh,430px);overflow:auto;scrollbar-color:#325174 transparent}
