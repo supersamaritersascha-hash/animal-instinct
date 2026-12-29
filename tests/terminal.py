@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     p.goto(Path("dist/index.html").resolve().as_uri())
     p.set_default_timeout(12000)
     first = p.locator("#recruits article").first
-    first.locator(".keep").click()
+    first.locator("button").click()
     label = first.inner_text()
     p.click("#roll")
     assert first.inner_text() == label
@@ -61,6 +61,6 @@ with sync_playwright() as pw:
         results.append(result)
     p.click(".exit")
     p.click("#practice")
-    assert p.evaluate("size===12 && training && names[0]==='Rocco' && people.length===8")
+    assert p.evaluate("size===12 && training && callsigns.includes(names[0]) && people.length===8")
     assert not errors,errors
     browser.close()

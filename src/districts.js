@@ -25,7 +25,7 @@ function drawMission() {
     poly(color, x - 6, h + 7, x + 6, h + 7, x, h + 13);
     c.restore();
   }
-  for (const v of caches) if (discovered(v)&&onDisplay(v)) pin(v, "VORRAT", yellow);
+  for (const v of caches) if ((discovered(v)||run.op&&currentJob().type==="cargo")&&onDisplay(v)) pin(v, run.op?"BEUTE":"VORRAT", yellow);
   if (run.stage === 1) {
     if (!hacked && onDisplay(consoleTile)) {
       const [x, y] = pos(consoleTile);

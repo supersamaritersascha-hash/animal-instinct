@@ -55,7 +55,7 @@ function openLab(source) {
       load = $("labLoad");
     load.replaceChildren();
     const change = (key, id) => {
-      if (key === "kind") Object.assign(a, species[id]);
+      if (key === "kind") Object.assign(a, species[id], {name:a.name});
       else a[key] = id;
       a.role = roles[a.w] + " · " + modifiers[a.kit];
       a.perks = a.perks.filter((id) => poolFor(a).includes(skillPool(id)));

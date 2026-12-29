@@ -8,6 +8,7 @@ const assets = {
   insect:"characters/insect.png",
   mantis:"characters/mantis.png",
   pibbles: "characters/pibbles.webp",
+  hq:"environment/hq.webp",
   sky: "environment/harbor.png",
   face: "characters/torso.png",
   rear: "characters/rear.png",
@@ -48,6 +49,8 @@ const parts = [
   "combat/powers",
   "variants",
   "lab",
+  "operation",
+  "headquarters",
   "draft",
   "perks",
   "campaign",
@@ -101,7 +104,7 @@ const js = [
   body,
 ].join("\n");
 let html = read("src/index.html")
-  .replace("@@styles", () => read("src/ui.css"))
+  .replace("@@styles", () => read("src/ui.css")+"\n"+read("src/headquarters.css"))
   .replace("@@game", () => js);
 html = html.replace(/@@(\w+)/g, (_, key) =>
   readFileSync("assets/" + assets[key]).toString("base64"),

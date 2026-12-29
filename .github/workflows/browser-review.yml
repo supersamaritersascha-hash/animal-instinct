@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v6
       - run: node build.js
       - run: python -m pip install playwright
+      - run: CHROMIUM="$(which google-chrome)" python -u tests/operation.py
       - run: CHROMIUM="$(which google-chrome)" python -u tests/districts.py
       - run: CHROMIUM="$(which google-chrome)" python -u tests/briefing.py
       - run: CHROMIUM="$(which google-chrome)" python -u tests/lab.py

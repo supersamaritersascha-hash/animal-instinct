@@ -37,6 +37,7 @@ function match() {
   };
   vm.createContext(env);
   const source = [
+    "operation",
     "variants",
     "blocks", "combat/powers",
     "state",

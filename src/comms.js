@@ -25,11 +25,13 @@ function incomingCall(stage) {
     lines[2]="Sechs Wachen sichern die letzte Lieferung. Räumt die Halle. Ich übernehme die Fracht.";
   }
   if(stage===1 && ["hall","park"].includes(run.area))lines[0]="In der Lieferung lag nur ein Telefon. Es klingelte, als ich es herausnahm.";
+  if(run.op)lines.splice(0,lines.length,...operationBrief());
+  const objective=run.op?contractGoals[currentJob().type]:missions[stage][1];
   dlg.innerHTML = `<section id="comms">
-  <div class="channel"><span>● &nbsp; VERSCHLÜSSELTER KANAL</span>GREEN VENOM &nbsp; / &nbsp; 0${stage + 1}</div>
+  <div class="channel"><span>● &nbsp; VERSCHLÜSSELTER KANAL</span>GREEN VENOM &nbsp; / &nbsp; 0${(run.op?.index??stage) + 1}</div>
   <div class="connection"><div class="caller"><img src="data:image/webp;base64,@@pibbles" alt="Mr. Pibbles, ein Koala mit getönter Brille"><b>Mr. Pibbles</b></div>
   <div class="transcript"><h2>${areaNames[pier.area]||missions[stage][0]}</h2><div id="chat" aria-live="polite"></div></div></div>
-  <div class="assignment"><small>DEIN AUFTRAG</small>${missions[stage][1]}</div>
+  <div class="assignment"><small>DEIN AUFTRAG</small>${objective}${run.op?`<small>Gefahr ${run.op.index+1}/6 · ${run.op.credits} Cr · ${run.op.parts} Bauteile · K. o. am Ende = Tod</small>`:""}</div>
   <div class="comActions"><button id="fast">Alles anzeigen</button><button id="accept">Einsatz starten →</button></div></section>`;
   const chat = $("chat"),
     fast = $("fast"),
@@ -66,7 +68,7 @@ function incomingCall(stage) {
     clearTimeout(timer);
     dlg.oncancel = null;
     dlg.close();
-    tip(missions[stage][1], 4200);
+    tip(objective, 4200);
     if(recon){detectGuards();cards()}
   };
   dlg.oncancel = (e) => {

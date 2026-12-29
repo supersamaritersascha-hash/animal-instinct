@@ -173,7 +173,7 @@ function popup(title, body) {
       .insertAdjacentHTML(
         "afterend",
         "<p><em>Green Venom</em> · " +
-          missions[run.stage][1] +
+          (run.op?contractGoals[currentJob().type]+" K. o. bei Missionsende bedeutet dauerhaften Tod. Retten mit J kostet 1 AP. Gerettete pausieren einen Einsatz.":missions[run.stage][1]) +
           " Z zeigt das Ziel. X öffnet Vorräte oder kopiert Daten. Gehe auf das Feld oder direkt daneben. " +
           (run.lab
             ? "W öffnet die Teamansicht und den Testeditor."
@@ -236,6 +236,14 @@ $("end").innerHTML = skillLabel(
 $("end").onclick = endTurn;
 $("mode").onclick = () => confirmReset(!training);
 function confirmReset(free) {
+  if(run?.op){
+    popup("Kampagne aufgeben?",'<p>Die gesamte Operation und ihr automatischer Kontrollpunkt gehen verloren.</p><button id="abandon">Kampagne endgültig beenden</button>');
+    $("abandon").onclick=()=>{
+      try{localStorage.removeItem(memoryKey)}catch{}
+      saved=null;run=null;phase="done";openDraft(true);
+    };
+    return;
+  }
   const mode = free ? "Training" : "Gefecht";
   popup(
     mode + " starten?",
@@ -430,7 +438,7 @@ function refreshActions() {
   $("log").hidden = training;
   $("end").hidden = false;
   $("end").disabled = busy() || training;
-  $("mode").textContent = training ? "Gefecht" : "Training";
+  $("mode").textContent = run?.op?"Aufgeben":training ? "Gefecht" : "Training";
   $("infoHint").hidden=!fieldCombat();
   $("sightHint").hidden = $("sight").hidden = !recon;
   $("sight").classList.toggle("on", sightGuide);
@@ -492,7 +500,7 @@ function cards() {
         ? fieldCombat() && !u.revived
           ? "K. o. · Hilfe [J]"
           : "K. o."
-        : statusText(u) ||
+        : (run?.op&&u.revived?"Verletzt · Pause":statusText(u)) ||
           (u.watch
             ? "Feuerüberwachung"
             : u.w === 4

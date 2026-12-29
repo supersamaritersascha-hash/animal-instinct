@@ -36,7 +36,7 @@ let run = null,
   savedHere = false;
 function checkpoint() {
   if (run?.lab) return;
-  saved = JSON.stringify(run);
+  saved = run.op ? operationJSON() : JSON.stringify(run);
   savedHere = false;
   try {
     localStorage.setItem(memoryKey, saved);
@@ -53,15 +53,21 @@ function readSave() {
 function saveFile() {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(
-    new Blob([JSON.stringify(run)], { type: "application/json" }),
+    new Blob([run.op ? operationJSON() : JSON.stringify(run)], { type: "application/json" }),
   );
-  link.download = "Green_Venom_Mission_" + (run.stage + 1) + ".json";
+  link.download = "Green_Venom_" + (run.op?.hq?"HQ_":"Mission_") + ((run.op?.index??run.stage) + 1) + ".json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
 }
 function resumeGame(text) {
   try {
     const data = JSON.parse(text);
+    if(data?.format===4){
+      run=restoreOperation(data);
+      if(run.op.hq){phase="done";checkpoint();openHQ()}
+      else launchMission();
+      return;
+    }
     if (
       ![1, 2, 3].includes(data?.format) ||
       ![0, 1, 2].includes(data.stage) ||
@@ -69,6 +75,7 @@ function resumeGame(text) {
       data.squad.length !== 4
     )
       throw Error();
+    const taken=new Set();
     const squad = data.squad.map((a) => {
       if (
         ![a.kind, a.w, a.kit, a.life].every(Number.isInteger) ||
@@ -98,6 +105,7 @@ function resumeGame(text) {
         throw Error();
       return {
         ...species[a.kind],
+        name:callsigns.includes(a.name)&&!taken.has(a.name)?(taken.add(a.name),a.name):rollName(taken),
         w: a.w,
         kit: a.kit,
         role: roles[a.w] + " · " + modifiers[a.kit],
@@ -185,7 +193,7 @@ function resumeGame(text) {
 function storageControls(host) {
   host.insertAdjacentHTML(
     "beforeend",
-    '<div id="storage"><span id="saveNote">Automatischer Kontrollpunkt am Missionsstart und im Van</span><button id="loadGame">Fortsetzen</button><button id="importGame">Datei laden</button><input id="readGame" type="file" accept=".json" hidden></div>',
+    '<div id="storage"><span id="saveNote">Automatische Sicherung beim Start und zwischen Einsätzen</span><button id="loadGame">Fortsetzen</button><button id="importGame">Datei laden</button><input id="readGame" type="file" accept=".json" hidden></div>',
   );
   $("loadGame").disabled = !readSave();
   $("loadGame").onclick = () => resumeGame(readSave());
@@ -273,12 +281,15 @@ function initMission() {
     names[10] = "Mantis";
     prepareLeap();
   }
+  if(run.op)applyThreat();
 }
 function missionWon() {
+  if(run?.op)return operationWon();
   if (!run || !run.stage) return !living(false).length;
   return run.stage === 1 ? hacked && living(true).some(atExit) : !people[8].hp;
 }
 function finishMission(win) {
+  if(run.op)return concludeOperation(win);
   const s = run.stage;
   if (run.lab) {
     popup(
@@ -439,6 +450,7 @@ function interact() {
   cancelAim();
   if (f === consoleTile) {
     hacked = true;
+    if(run.op)u.fieldXP=(u.fieldXP||0)+15;
     u.ap--;
   } else {
     caches = caches.filter((a) => a !== f);
@@ -447,6 +459,11 @@ function interact() {
     u.ammo = maxClip(u);
     if (extras[u.kit][2]) u.uses++;
     stock.frag++;
+    if(run.op){
+      u.salvageCredits=(u.salvageCredits||0)+f.credits;
+      u.salvageParts=(u.salvageParts||0)+f.parts;
+      u.fieldXP=(u.fieldXP||0)+12;
+    }
   }
   motion = {
     u,
@@ -454,6 +471,7 @@ function interact() {
     report:
       hacked && f === consoleTile
         ? "Daten kopiert · Fluchtzone erreichen"
+        : run.op ? "Beute · +"+f.credits+" Cr · +"+f.parts+" Teile · +12 EP · Munition & Granate"
         : "Vorräte · Magazin voll, +1 Splitter, +1 Geräteladung falls begrenzt",
   };
   playSample(4);
@@ -487,6 +505,12 @@ function objectiveHud() {
         : !exposed(boss)
           ? "03  /  Mantis aufspüren"
           : "03  /  Mantis  " + boss.hp + "/45 LP · " + bossPhase(boss);
+  if(run.op){
+    const job=currentJob();
+    $("location").firstChild.nodeValue="0"+(job.index+1)+" / "+areaNames[job.area].toUpperCase();
+    $("location").querySelector("small").textContent=contractTitles[job.type]+" · Gefahr "+(job.index+1)+"/6";
+    $("goal").textContent=operationGoal();
+  }
   $("interact").hidden = !f;
   $("interact").disabled = busy() || !u.ap;
   $("interact").textContent =
@@ -496,7 +520,10 @@ function objectiveHud() {
 }
 function findObjective() {
   if (!run) return;
+  const job=run.op&&currentJob();
   const goal =
+    job?.type==="cargo"?caches.slice().sort((a,b)=>dist(people[selected],a)-dist(people[selected],b))[0]:
+    job?.type==="hunt"?living(false).find(v=>v.officer&&exposed(v))||living(false).filter(v=>v.officer).map(v=>recon?.memory.get(v.i)).find(Boolean):
     run.stage === 1
       ? hacked
         ? exitTile
@@ -519,7 +546,7 @@ function findObjective() {
       ? "Büro RELAY · Durch eine Tür eintreten und am Terminal X drücken."
       : run.stage === 1
         ? "Ein Agent in der türkisen Zone genügt."
-        : missions[run.stage][1],
+        : job?contractGoals[job.type]:missions[run.stage][1],
     3500,
   );
 }

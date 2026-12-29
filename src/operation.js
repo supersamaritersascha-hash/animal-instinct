@@ -1,0 +1,302 @@
+// The callsign is the agent's permanent ID, independent of species and combat slot.
+const callsigns = [
+  "Razor","Knox","Havoc","Reaper","Fang","Jett","Grimm","Viper","Diesel","Tank",
+  "Slade","Wraith","Rook","Ash","Vex","Rage","Cobra","Grit","Pike","Hawk",
+  "Brass","Spike","Raven","Blitz","Scar","Onyx","Ghost","Cross","Hex","Bronx",
+  "Steel","Bane","Doom","Frost","Jax","Kane","Vandal","Rex","Crash","Gunner",
+  "Wrecker","Cinder","Crow","Flint","Trigger","Graves","Krait","Riot","Buck","Bolt",
+  "Ripper","Fury","Mace","Locke","Haze","Rogue","Brick","Torque","Rift","Striker",
+  "Slash","Lynx","Colt","Hound","Shiv","Dagger","Claw","Sledge","Lash","Rubble",
+  "Ace","Vulcan","Smoke","Gore","Storm","Breaker","Drake","Knuckle","Saber","Jaws",
+  "Jackal","Bishop","Talon","Crusher","Krieg","Raze","Tusk","Cipher","Voss","Rust",
+  "Magnum","Howl","Axel","Anvil","Hammer","Breach","Raptor","Shard","Mortar","Zero"
+];
+function rollName(taken){
+  const pool=callsigns.filter(n=>!taken.has(n));
+  const name=pool[Math.floor(Math.random()*pool.length)];
+  taken.add(name);
+  return name;
+}
+const xpRanks=[0,90,185,285,400];
+const levelOf=a=>xpRanks.filter(n=>n<=a.xp).length;
+const maxLife=a=>a.hp+(bonuses(a).hp||0);
+const routeAreas=["dock","hall","park"];
+const contractTitles={clear:"Säuberung",data:"Datendiebstahl",cargo:"Bergung",hunt:"Kopfgeld",boss:"Mantis"};
+const contractGoals={
+  clear:"Schalte alle sechs Wachen aus.",
+  cargo:"Sichere beide Vorratskisten mit X. Die Positionen zeigt Z. Du musst nicht alle Wachen ausschalten.",
+  data:"Hacke das Terminal in RELAY mit X und bringe einen Agenten in die türkise Fluchtzone.",
+  hunt:"Eliminiere die beiden Offiziere mit dem goldenen Zielkreuz. Ihre Wachen sind optional.",
+  boss:"Besiege Mantis. Weiche den roten Sprungzonen aus."
+};
+function itinerary(seed,first){
+  let x=seed;
+  const draw=n=>Math.floor(((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296)*n);
+  const rest=routeAreas.filter(a=>a!==first);
+  if(draw(2))rest.reverse();
+  const areas=[first,...rest,[first,rest[0]][draw(2)]];
+  const orders=draw(2)?["clear","cargo","clear","hunt"]:["clear","hunt","cargo","clear"];
+  const list=areas.map((area,i)=>({area,type:orders[i],stage:0}));
+  list.splice(1+draw(3),0,{area:"neon",type:"data",stage:1});
+  list.push({area:"glass",type:"boss",stage:2});
+  const codes=new Set();
+  return list.map((job,i)=>{
+    let code=i?1+draw(999999):seed;
+    while(codes.has(code))code=code%999999+1;
+    codes.add(code);
+    return {...job,code,index:i,pay:80+10*i};
+  });
+}
+function currentJob(op=run.op){return itinerary(op.seed,op.first)[op.index]}
+function setJob(){
+  const {stage,area,code}=currentJob();
+  Object.assign(run,{stage,area,code});
+}
+function operative(a,perkId){
+  const member={...a,perks:[perkId],xp:0,rest:0,missions:0,upgrades:[],offer:null};
+  member.life=maxLife(member);
+  return member;
+}
+function beginOperation(roster,assist,picks,area,seed){
+  const squad=roster.map((a,i)=>operative(a,picks[i]));
+  run={format:4,assist,squad,op:{
+    seed,first:area==="random"?routeAreas[seed%3]:area,index:0,hq:false,
+    roster:squad,active:squad.map(a=>a.name),graves:[],market:[],reports:[],credits:50,parts:0
+  }};
+  setJob();
+  launchMission();
+}
+const hireCost=85;
+function candidates(op){
+  const taken=new Set([...op.roster,...op.graves].map(a=>a.name));
+  return recruit().slice(0,3).map(a=>{
+    const ids=offerPerks(a);
+    return {...a,name:rollName(taken),ids};
+  });
+}
+function upgradeList(a){
+  const gun=a.w>1,kit=a.kit;
+  const side=[
+    ["Widerhaken","+2 Zugschaden","barb",2],["Starkladung","+1 Pistolenschaden","impact",1],
+    ["Keramikklinge","+1 Messerschaden","impact",1],["Traumaset","+3 Heilung","med",3],
+    ["Weitwinkel","+2 Scanradius","radar",2],["Verstärker","+3 Schild","wall",3],
+    ["Hohlladung","+2 Sprengschaden","charge",2],["Hochvolt","+2 Schockschaden","impact",2]
+  ][kit];
+  return [
+    ["Panzerweste","+3 maximale LP","hp",3,35,1],
+    ["Servostiefel","+1 Feld pro AP","pace",1,50,2],
+    [...(gun?["Zieloptik","+10 % Präzision","aim",10]:["Schlagkern","+1 Nahkampfschaden","dmg",1]),40,1],
+    [...side,35,1],
+    [...(gun?["Erweitertes Magazin","+1 Magazinplatz","mag",1]:["Reflexgriff","+1 Konter pro Runde","riposte",1]),55,2],
+    ["Schutzmodul","+2 Schild pro Runde","guard",2,65,2]
+  ];
+}
+function installUpgrade(op,a,id){
+  const spec=upgradeList(a)[id];
+  if(!op.hq||!op.roster.includes(a)||!spec||a.upgrades.includes(id)||op.credits<spec[4]||op.parts<spec[5])return false;
+  op.credits-=spec[4];op.parts-=spec[5];a.upgrades.push(id);a.life=maxLife(a);
+  return true;
+}
+function canHire(op){
+  return op.hq&&op.roster.length<8&&(op.credits>=hireCost||op.roster.filter(a=>!a.rest).length<4);
+}
+function hire(op,candidate,id){
+  if(!canHire(op)||!op.market.includes(candidate)||!candidate.ids.includes(id))return;
+  const {ids,...base}=candidate;
+  const a=operative(base,id);
+  op.market.splice(op.market.indexOf(candidate),1);
+  op.credits-=hireCost;op.roster.push(a);
+  if(op.active.length<4)op.active.push(a.name);
+  return a;
+}
+function promote(a,id){
+  if(!a.offer?.includes(id)||a.perks.length>=levelOf(a))return false;
+  a.perks.push(id);
+  a.life=maxLife(a);
+  a.offer=a.perks.length<levelOf(a)?offerPerks(a,a.offer):null;
+  return true;
+}
+function selectMember(op,a){
+  if(!op.hq||a.rest||!op.roster.includes(a))return;
+  if(op.active.includes(a.name))op.active=op.active.filter(n=>n!==a.name);
+  else if(op.active.length<4)op.active.push(a.name);
+}
+const pendingAgent=op=>op.roster.find(a=>a.offer);
+function leaveBase(){
+  const op=run.op;
+  if(!op.hq||op.active.length!==4||pendingAgent(op))return;
+  const squad=op.active.map(n=>op.roster.find(a=>a.name===n&&!a.rest));
+  if(squad.some(a=>!a)||new Set(squad).size!==4)return;
+  run.squad=squad;op.hq=false;op.market=[];
+  launchMission();
+}
+function applyThreat(){
+  const job=currentJob(),i=job.index;
+  const officers=job.type==="hunt"?[job.code%3,3+Math.floor(job.code/13)%3]:[];
+  people.slice(4).forEach((v,j)=>{
+    v.officer=officers.includes(j);
+    const bonus=v.boss?10:Math.ceil(i*.8)+(v.officer?2:0);
+    v.hp=v.maxHp+=bonus;
+    v.mods={aim:i*2,crit:i};
+    if(v.officer)names[v.i]="Offizier · "+names[v.i];
+    if(i>=3&&!v.boss&&j%2===0)v.barrier=1;
+  });
+  caches.forEach((f,j)=>{
+    // Each crate has fixed contents for a given layout, even after reloading.
+    const n=(Math.imul(job.code+j*7349,2654435761)>>>0)%3;
+    f.parts=n===0?2:1;
+    f.credits=[10,25,40][n];
+  });
+}
+function operationWon(){
+  switch(currentJob().type){
+    case "cargo":return caches.length===0;
+    case "hunt":return !living(false).some(v=>v.officer);
+    case "data":return hacked&&living(true).some(atExit);
+    case "boss":return !people[8].hp;
+    default:return !living(false).length;
+  }
+}
+function operationGoal(){
+  const job=currentJob();
+  const detail={
+    clear:living(false).length+" Wachen",
+    hunt:living(false).filter(v=>v.officer).length+" Offiziere",
+    cargo:(2-caches.length)+"/2 Kisten · X",
+    data:hacked?"Fluchtzone erreichen":"RELAY · EG [H] · Hack [X]",
+    boss:exposed(people[8])?"Mantis · "+people[8].hp+"/"+people[8].maxHp+" LP":"Mantis aufspüren"
+  };
+  return "0"+(job.index+1)+" / 06 · "+detail[job.type];
+}
+function operationBrief(){
+  const job=currentJob();
+  const hook={
+    dock:"Am Kai hat gerade ein Frachter ohne Kennung angelegt. Mantis zahlt den Hafenmeister in bar.",
+    park:"Der Park ist offiziell gesperrt. Die Wachen am Spielplatz sind trotzdem im Dienst.",
+    hall:"Die letzte Schicht ist längst zu Hause. Warum laufen in Halle 7 noch die Förderbänder?",
+    neon:"Ein Signal aus der Neon Alley. Im Spielsalon RELAY liegt eine Kopie von Mantis’ Einsatzplan.",
+    glass:"Das alte Gewächshaus. Mantis hat früher für mich gearbeitet. Jetzt kennt sie eure Namen."
+  };
+  const brief={
+    clear:"Räumt das Gebiet. Was ihr in den Kisten findet, gehört euch.",
+    cargo:"Ich brauche die beiden Sendungen. Holt sie euch und verschwindet, bevor die Ablösung kommt.",
+    hunt:"Zwei Offiziere kennen unsere Frequenz. Die beiden müssen weg. Den Rest könnt ihr umgehen.",
+    data:"H öffnet die Innenansicht. Holt das Protokoll und bringt es zur Fluchtzone.",
+    boss:"Vier bewaffnete Käfer stehen ihr bei. Alle sind alarmiert. Achtet auf ihre Sprünge."
+  };
+  return [job.index?hook[job.area]:"Nennt mich Mr. Pibbles. "+hook[job.area],brief[job.type],
+    job.index===0?"Ein Verwundeter braucht eure Hilfe. Mit J stellt ihr ihn neben euch wieder auf. Wer am Ende noch liegt, kommt nicht zurück.":job.index===5?"Und falls sie euch erzählt, für wen ich arbeite … hört erst mal zu.":"Mein Angebot steht. "+job.pay+" Credits für den Auftrag, dazu der Inhalt der Kisten."];
+}
+// Commit the result once. Only a completed deployment advances recovery timers.
+function settleOperation(win){
+  const op=run.op,job=currentJob(op);
+  if(op.hq||op.result)return;
+  const kills=people.slice(4).filter(v=>!v.hp).length;
+  const report={rounds:turn,kills,credits:win?job.pay:0,parts:win?1:0,cases:2-caches.length,rows:[]};
+  for(const a of op.roster)if(a.rest)a.rest--;
+  run.squad.forEach((a,i)=>{
+    const u=people[i];
+    report.credits+=u.salvageCredits||0;
+    report.parts+=u.salvageParts||0;
+    a.missions++;
+    const dead=!u.hp;
+    const gain=dead||!win?0:80+3*kills+(u.fieldXP||0);
+    const row={name:a.name,kind:a.kind,gain,state:dead?"dead":u.revived?"rest":"fit"};
+    report.rows.push(row);
+    if(dead){
+      op.graves.push({name:a.name,kind:a.kind,at:job.index+1,xp:a.xp});
+      return;
+    }
+    a.rest=u.revived?1:0;
+    a.xp+=gain;
+    a.life=maxLife(a);
+    if(a.perks.length<levelOf(a))a.offer=offerPerks(a);
+  });
+  op.reports.push(report);
+  op.credits+=report.credits;op.parts+=report.parts;
+  op.roster=op.roster.filter(a=>!op.graves.some(g=>g.name===a.name));
+  op.active=op.active.filter(n=>op.roster.some(a=>a.name===n&&!a.rest));
+  for(const a of op.roster)if(!a.rest&&!op.active.includes(a.name)&&op.active.length<4)op.active.push(a.name);
+  if(!win||job.type==="boss"){
+    op.result=win?"won":"lost";
+    return;
+  }
+  op.index++;op.hq=true;op.market=candidates(op);
+}
+function concludeOperation(win){
+  settleOperation(win);
+  if(run.op.result){
+    saved=null;
+    try{localStorage.removeItem(memoryKey)}catch{}
+    showConclusion();
+  }else{
+    setJob();checkpoint();openHQ();
+  }
+}
+
+// A checkpoint stores the roster once, with active slots referring to callsigns.
+// Rebuild labels and statistics from the game catalog, never from imported markup.
+function operationJSON(){
+  const {format,assist,op}=run;
+  return JSON.stringify({format,assist,op});
+}
+function restoreOperation(data){
+  const check=ok=>{if(!ok)throw Error("Ungültiger Einsatzstand")};
+  const num=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<=hi;
+  const list=(a,length)=>Array.isArray(a)&&a.length<=length;
+  const unique=a=>new Set(a).size===a.length;
+  const op=data.op;
+  check(data.format===4&&num(op.seed,1,999999)&&routeAreas.includes(op.first)&&num(op.index,0,5));
+  check(typeof op.hq==="boolean"&&(!op.hq||op.index>0)&&num(op.credits,-1600,5000)&&num(op.parts,0,50));
+  check(list(op.roster,8)&&op.roster.length&&list(op.market,3)&&list(op.active,4)&&unique(op.active));
+  check(list(op.graves,20)&&list(op.reports,5)&&op.reports.length===op.index);
+  const known=[...op.roster,...op.market,...op.graves].map(a=>a.name);
+  check(unique(known)&&known.every(n=>callsigns.includes(n)));
+  const base=a=>{
+    check(num(a.kind,0,7)&&num(a.w,0,9)&&num(a.kit,0,7));
+    return {...species[a.kind],name:a.name,w:a.w,kit:a.kit,role:roles[a.w]+" · "+modifiers[a.kit]};
+  };
+  const offers=(a,row)=>{
+    check(list(row,3)&&row.length===3&&poolFor(a).every((p,i)=>optionsFor(a,p).includes(row[i])));
+    return row;
+  };
+  const roster=op.roster.map(raw=>{
+    const a=base(raw);
+    check(num(raw.xp,0,3000)&&num(raw.missions,0,op.index)&&num(raw.rest,0,1));
+    check(list(raw.upgrades,6)&&unique(raw.upgrades)&&raw.upgrades.every(i=>num(i,0,5)));
+    check(list(raw.perks,5)&&raw.perks.length>0);
+    Object.assign(a,{perks:[],xp:raw.xp,upgrades:raw.upgrades,rest:raw.rest,missions:raw.missions});
+    for(const n of raw.perks){
+      check(!!skill(n)&&poolFor(a).includes(skillPool(n))&&optionsFor(a,skillPool(n)).includes(n));
+      a.perks.push(n);
+    }
+    check(a.perks.length<=levelOf(a));
+    a.offer=a.perks.length<levelOf(a)?offers(a,raw.offer):null;
+    check(op.hq||!a.offer);
+    a.life=maxLife(a);
+    return a;
+  });
+  const squad=op.active.map(n=>roster.find(a=>!a.rest&&a.name===n));
+  check(squad.every(Boolean)&&(op.hq||squad.length===4));
+  const market=op.market.map(raw=>{
+    const a=base(raw);
+    return {...a,ids:offers(a,raw.ids)};
+  });
+  check(op.hq?roster.filter(a=>!a.rest).length+market.length>=4:!market.length);
+  const graves=op.graves.map(({name,kind,at,xp})=>{
+    check(num(kind,0,7)&&num(at,1,op.index)&&num(xp,0,3000));
+    return {name,kind,at,xp};
+  });
+  const reports=op.reports.map(({rounds,kills,credits,parts,cases,rows})=>{
+    check(num(rounds,1,999999)&&num(kills,0,8)&&num(credits,0,500)&&num(parts,0,5)&&num(cases,0,2));
+    check(list(rows,4)&&rows.length===4);
+    return {rounds,kills,credits,parts,cases,rows:rows.map(({name,kind,gain,state})=>{
+      check(known.includes(name)&&num(kind,0,7)&&num(gain,0,500)&&["dead","rest","fit"].includes(state));
+      return {name,kind,gain,state};
+    })};
+  });
+  const {index,seed,first,hq,credits,parts,active}=op;
+  const restored={index,seed,first,hq,credits,parts,active,roster,graves,reports,market};
+  const {stage,area,code}=currentJob(restored);
+  return {format:4,assist:data.assist===true,op:restored,squad,stage,area,code};
+}

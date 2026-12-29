@@ -1,6 +1,6 @@
 // Species and loadouts are sampled separately. Player slots never encode faction art.
 const classicMap = { size: 12, ...pier };
-const classicNames = names.slice(0, 4);
+
 const species = [
   ["Rocco", "Nashorn", 13, 4, "Ansturm", "Ziel höchstens 3 Felder entfernt"],
   ["Finn", "Hai", 10, 5, "Blutspur", "Ziel bereits verwundet"],
@@ -49,6 +49,7 @@ function recruit(locked = []) {
     available({ kind: 8, w: 10, kit: 8 }[key]).filter(
       (i) => !locked.some((a) => a && a[key] === i),
     );
+  const taken=new Set(locked.filter(Boolean).map(a=>a.name));
   const kinds = pool("kind"),
     guns = pool("w"),
     kits = pool("kit");
@@ -58,6 +59,7 @@ function recruit(locked = []) {
       kit = draw(kits);
     return {
       ...species[draw(kinds)],
+      name:rollName(taken),
       w,
       kit,
       role: roles[w] + " · " + modifiers[kit],
@@ -75,7 +77,8 @@ function deploy(roster, free = false, campaign = false) {
       ? variant(run?.stage || 0, run ? run.code : newCode(), run?.lab?.foes, run?.area)
       : classicMap,
   );
-  names.splice(0, 4, ...(team ? team.map((a) => a.name) : classicNames));
+  const usedNames=new Set();
+  names.splice(0, 4, ...(team ? team.map((a) => a.name) : Array.from({length:4},()=>rollName(usedNames))));
   names[10] = "Fliege II";
   names[11] = "Wespe II";
   names[12] = "Panzerbiene II";
@@ -101,10 +104,10 @@ function openDraft(initial = false, inspect = false) {
   dlg.innerHTML = `<div id="brief">
     <div class="briefTop"><div><small>ANIMAL INSTINCT &nbsp; / &nbsp; GREEN VENOM</small>
     <h2>${inspect ? "Dein Einsatzteam" : "Rekrutierung"}</h2></div>
-    <div class="briefMap"><em>3 MISSIONEN</em> &nbsp; / &nbsp; 5 STUFEN</div>
+    <div class="briefMap"><em>${inspect && !run?.op?3:6} EINSÄTZE</em> &nbsp; / &nbsp; 5 STUFEN</div>
     ${inspect ? "" : '<button id="openLab">⚙ Testmodus</button>'}
     ${initial ? "" : '<button id="leaveDraft" aria-label="Zurück">✕</button>'}</div>
-    <div class="briefLine">${inspect && run ? (run.lab ? "Testmodus" : "Stufe " + team[0].perks.length + " / 5") + " · " + missions[run.stage][1] : "Stufe 1 · Wähle je Agent einen Startperk. ✦ Aktive Fähigkeit · einmal je Einsatz mit T. Zeige auf einen Perk für Details."}</div>
+    <div class="briefLine">${inspect && run ? (run.lab ? "Testmodus" : run.op?"Einsatz "+(run.op.index+1)+" / 6":"Stufe " + team[0].perks.length + " / 5") + " · " + (run.op?contractGoals[currentJob().type]:missions[run.stage][1]) : "Stufe 1 · Wähle je Agent einen Startperk. ✦ Aktive Fähigkeit · einmal je Einsatz mit T. Zeige auf einen Perk für Details."}</div>
     <div id="recruits"></div>
     <div class="briefLine"><em>${inspect && run ? "AUFTRAG" : "NACHTSCHICHT"}</em> &nbsp; ${inspect && run ? "Z zeigt das Ziel. X öffnet Vorräte oder hackt das Terminal auf dem eigenen oder einem direkt angrenzenden Feld. Der Spielstand enthält den Missionsbeginn." : "Schalte sechs Wachen aus. Nähe, Beschuss oder Markierung alarmieren die Reserve vorzeitig. X öffnet Vorräte für 1 AP."}</div>
     <div class="briefFoot">
@@ -192,6 +195,14 @@ function openDraft(initial = false, inspect = false) {
   if (!initial) $("leaveDraft").onclick = () => dlg.close();
   if (inspect && run) {
     if (!run.lab) careerView();
+    if(run.op){
+      $("redraft").hidden=true;
+      dlg.querySelectorAll("article").forEach((el,i)=>{
+        const a=team[i];
+        el.querySelector(".stats").textContent="Stufe "+a.perks.length+" · "+a.xp+" EP · "+maxLife(a)+" LP";
+        el.querySelector(".trait").insertAdjacentHTML("afterend",'<div class="trait">'+(a.upgrades.map(id=>upgradeList(a)[id][0]).join(" · ")||"Standardausrüstung")+'</div>');
+      });
+    }
     $("redraft").insertAdjacentHTML(
       "afterend",
       '<button id="backup">Missionsstart exportieren</button>',
@@ -241,13 +252,13 @@ function openDraft(initial = false, inspect = false) {
       );
     const missionLine = $("recruits").nextElementSibling;
     missionLine.innerHTML =
-      '<div class="startRow"><select id="startMission" aria-label="Startmission">' +
+      '<div class="startRow"><select id="startMission" aria-label="Startmission"><option value="-1">Söldnerkampagne · 6 Einsätze</option>' +
       missions
         .map(
           ([name], i) =>
             '<option value="' +
             i +
-            '">Start · 0' +
+            '">Klassisch · 0' +
             (i + 1) +
             " / " +
             name +
@@ -257,7 +268,12 @@ function openDraft(initial = false, inspect = false) {
       '</select><select id="area" aria-label="Erstes Einsatzgebiet"><option value="random">Zufälliges Gebiet</option><option value="dock">Hafen</option><option value="hall">Lagerhalle</option><option value="park">Park</option></select><label>Kartencode <input id="mapCode" type="number" min="1" max="999999" placeholder="Zufall"></label><span id="startHint"></span></div>';
     const stage = $("startMission");
     stage.onchange = () => {
-      $("area").hidden=+stage.value!==0;
+      $("area").hidden=+stage.value>0;
+      dlg.querySelector(".briefMap em").textContent=+stage.value<0?"6 EINSÄTZE":"3 EINSÄTZE";
+      if(+stage.value<0){
+        $("startHint").textContent="EP · Beute · Hauptquartier · Permadeath. Mit J retten, danach ein Einsatz Pause.";
+        return;
+      }
       $("startHint").textContent =
         missions[+stage.value][1] +
         (+stage.value ? " · Frühere Aufstiegsperks werden ausgelost." : "");
@@ -265,7 +281,7 @@ function openDraft(initial = false, inspect = false) {
     stage.onchange();
     $("openLab").onclick = () =>
       openLab({
-        stage: +stage.value,
+        stage: max(0,+stage.value),
         area:$("area").value,
         code:$("mapCode").validity.valid&&+$("mapCode").value||newCode(),
         assist: $("assist").checked,
@@ -277,6 +293,7 @@ function openDraft(initial = false, inspect = false) {
     storageControls($("brief"));
     $("campaign").onclick = () => {
       if(!$("mapCode").reportValidity())return;
+      if(+stage.value===-1)return beginOperation(roster,$("assist").checked,roster.map(a=>choices.get(a).pick),$("area").value,+$("mapCode").value||newCode());
       beginRun(
         roster,
         $("assist").checked,

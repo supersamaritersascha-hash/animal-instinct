@@ -169,6 +169,7 @@ let last = 0;
 function frame(now) {
   let dt = min(0.05, (now - last) / 1000);
   last = now;
+  if(dlg.open&&$("hq")){requestAnimationFrame(frame);return}
   if (!dlg.open) update(dt);
   let k = sc * mag;
   c.imageSmoothingEnabled = false;
@@ -442,6 +443,11 @@ function frame(now) {
       sel = v === (phase === "enemy" ? activeAI : u);
     y -= v.boss ? 137 : [97, 92, 99, 94, 77, 82, 96, 92, 101, 114, 118][v.kind];
     y += round(v.duck * 13 + abs(v.lean) * 3);
+    if(v.officer){
+      rect(ink,x-31,y-53,62,18);
+      c.save();c.font="14px hud";c.textAlign="center";c.fillStyle=yellow;c.fillText("OFFIZIER",x,y-39);c.restore();
+      line(yellow,2,x-38,y-52,x-38,y-36,x-46,y-44,x-30,y-44);
+    }
     const side = moving(v) ? [] : edges(v);
     if (side.length||protectedByGuard(u,v)) {
       const vs = !training && v.i >= 4 && u.w >= 2 && focus === v && !busy();

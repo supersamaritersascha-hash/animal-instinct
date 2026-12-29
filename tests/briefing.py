@@ -21,6 +21,7 @@ with sync_playwright() as pw:
         p.locator(".starters").nth(i).locator("button").nth(i%3).click()
     picks=p.evaluate("Array.from(document.querySelectorAll('[data-starter][aria-pressed=true]'),b=>+b.dataset.starter)")
     if os.getenv("SHOTS"):p.screenshot(path="/tmp/draft54.jpg")
+    p.select_option("#startMission","0")  # Classic three-operation route
     p.click("#campaign")
     for stage in range(3):
         p.wait_for_selector("#comms")

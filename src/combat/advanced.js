@@ -200,6 +200,7 @@ function revive() {
   cancelAim();
   u.ap--;
   cure(v);
+  if(run?.op)u.fieldXP=(u.fieldXP||0)+15;
   Object.assign(v, {
     hp: min(v.maxHp, 4 + perk(u, "rescue")),
     revived: true,
@@ -223,7 +224,7 @@ function revive() {
   motion = {
     u,
     p: [],
-    report: names[v.i] + " wiederbelebt · ab nächster Runde aktiv",
+    report: names[v.i] + " wiederbelebt · ab nächster Runde aktiv"+(run?.op?" · nächster Einsatz Pause":""),
   };
   resolve();
 }
