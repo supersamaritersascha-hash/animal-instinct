@@ -1,5 +1,5 @@
-const health = [13, 10, 15, 11, 7, 8, 12, 10, 6, 8, 11, 8, 13, 6],
-  stride = [4, 5, 4, 4, 5, 5, 4, 4, 6, 4, 3, 7, 4, 6];
+const health = [13, 10, 15, 11, 7, 8, 12, 10, 6, 8, 11, 8, 13, 6,7,7,7,15],
+  stride = [4, 5, 4, 4, 5, 5, 4, 4, 6, 4, 3, 7, 4, 6,5,5,5,3];
 const foe = (a, b) => a.i < 4 !== b.i < 4;
 const living = (side) => people.filter((v) => v.hp > 0 && v.i < 4 === side);
 const busy = () => !!motion || phase !== "player";
@@ -226,12 +226,13 @@ function plan(u, b) {
     damage += huntBonus(u, b);
     if(traitIs(u,11))damage=3+(b.hp<b.maxHp?1:0);
     if(traitIs(u,12))damage=u.jabTurn===turn&&u.jabTarget===b.i?6:4;
-    if (u.kind >= 8 && (u.w === 2 || u.w === 3)) damage--;
+    if(traitIs(u,17))damage=5;
+    if (u.kind >= 8 && u.kind<=10 && (u.w === 2 || u.w === 3)) damage--;
   }
   let hits = times[u.w].length;
   let f = p.at(-1) || u,
     push =
-      u.w === 0 && !traitIs(u,11) && (!traitIs(u,12)||damage===6) && !traitIs(b, 10)
+      u.w === 0 && !traitIs(u,11) && (!traitIs(u,12)||damage===6) && !shieldGuard(b)
         ? layerCell(b.x * 2 - f.x, b.y * 2 - f.y, b)
         : null;
   if (

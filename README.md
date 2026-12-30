@@ -2,6 +2,12 @@
 
 Isometrisches Taktikspiel im Browser. „Kampagne starten“ beginnt Operation Green Venom. Das Terminal Ost und der klassische Pier bleiben einzeln spielbar. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
 
+## Version 0.12.4 · Maritime Gegner
+
+Schiffsdeck-Testmodus: Vier leichte Fischsoldaten (Barrakuda, Barsch und Rotfeuerfisch mit zufälliger Variante) und zwei schwere Krabbenwachen. Alle drei Fischsoldaten können sämtliche zehn regulären Primärwaffen führen; Krabben verwenden ihre animierten Panzerscheren. Fischinfanterie hat 7 LP, 5 Felder pro AP und keine natürliche Rüstung. Krabbenwachen haben 15 LP, 3 Felder pro AP, 2 Rüstung, Standfestigkeit und eine Schutzstellung, die sie und einen Verbündeten direkt hinter ihnen schützt. Die bestehenden Green-Venom-Karten behalten ihren Gegnerpool; auch im Testmodus lassen sich die neuen Gegner einzeln wählen.
+
+Die acht generierten Vorder-/Rückansichten liegen als transparenter Sprite-Atlas in assets/characters/maritime.webp. Gliedmaßen und alle Waffen werden im bestehenden Animationssystem gerendert.
+
 ## Version 0.12.3 · Schiffsdeck, Taktik und Figuren
 
 **Rekrutierung → ⚓ Schiffsdeck testen**: Ein prozeduraler Frachter bildet den Prototyp für den kommenden maritimen Kampagnenabschnitt. Die bestehende Green-Venom-Kampagne und der Godot-Port bleiben eigenständig.

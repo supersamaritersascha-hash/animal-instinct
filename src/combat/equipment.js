@@ -86,7 +86,7 @@ function cone(u, b) {
 }
 function plating(v){
   if(v?.i<4||v?.breached||destructible(v))return 0;
-  return (v?.plating||0)+Number(traitIs(v,11)||traitIs(v,12));
+  return (v?.plating||0)+Number(traitIs(v,11)||traitIs(v,12))+2*Number(traitIs(v,17));
 }
 const penetration=(u,primary=false)=>perk(u,"penetration")+(primary?perk(u,"piercing"):0);
 function armouredDamage(v,n,u,primary){
@@ -121,7 +121,7 @@ function absorb(v, n,u=null,primary=false) {
   return n - saved;
 }
 function pullDestination(u, v) {
-  if (traitIs(v, 10)) return null;
+  if (shieldGuard(v)) return null;
   const dx = v.x - u.x,
     dy = v.y - u.y;
   const to =
@@ -190,7 +190,7 @@ function kitPlan(u, v) {
     ((k === 4 && v.tagged) || (k === 5 && u.barrier) || (k === 7 && v.stunned))
   )
     return { error: "Bereits aktiv" };
-  if (k === 0 && traitIs(v, 10))
+  if (k === 0 && shieldGuard(v))
     return { error: "Standfest · nicht heranziehbar" };
   const to = k === 0 ? pullDestination(u, v) : null;
   if (k === 0 && !to)

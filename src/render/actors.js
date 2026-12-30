@@ -11,7 +11,7 @@ const tint = [
     "#cb3b62",
     "#3df3de",
     "#ff8c44",
-    "#bf89ff",
+    "#bf89ff",null,null,null,"#52d8fa","#9cd854","#ff9f35","#f39149",
   ],
   skin = [
     "#8797ad",
@@ -77,7 +77,7 @@ function crewPad(body,wide,rear){
 // their original mammal species and Mantis's beetle guards keep their own rig.
 const insectFaces = [], insectBacks = [], insectSheet = new Image(), mantisSheet = new Image();
 let mantisFront, mantisBack;
-const insectSkin = ["#435f54", "#b28a38", "#b88634", "#34304c", "#257d80", "#a4562d", "#72529b"];
+const insectSkin = ["#435f54", "#b28a38", "#b88634", "#34304c", "#257d80", "#a4562d", "#72529b",null,null,null,"#31769a","#6f8851","#424c68","#ab4939"];
 // Atlas-specific shoulder and belt anchors (240 x 240 per raster cell).
 // Each small pad silhouette is repainted only where it actually exists.
 const insectRig = [
@@ -104,6 +104,14 @@ const insectRig = [
    pad:[[31,152],[36,138],[48,130],[65,126],[82,132],[97,143],[105,157],[100,169],[86,180],[68,183],[49,182],[33,172]],
    backPad:[[157,142],[169,130],[184,126],[201,132],[213,145],[217,159],[214,171],[202,182],[187,184],[172,179],[159,166]]},
 ];
+// Each fish uses the same light armour with a different generated head.
+// All three atlases have the elbow/pauldron at matching normalized positions.
+for(let id=10;id<=12;id++)insectRig[id]={
+  front:[55,173],far:[197,162],rear:[190,173],backFar:[39,162],
+  arm:6.4,fore:5.8,hand:6.3,thigh:10,shin:7.7,
+  pad:[[23,137],[27,119],[43,110],[61,108],[79,115],[94,127],[95,142],[88,153],[70,162],[49,161],[31,151]],
+  backPad:[[154,126],[165,112],[183,110],[200,118],[213,131],[216,148],[210,160],[194,166],[178,164],[161,155]]
+};
 function insectPoint(wide, point) {
   return [-round(wide * .51) + wide * point[0] / 240,
           -75 + 59 * point[1] / 240];
@@ -151,8 +159,9 @@ function insectGlove(rig,x,y,elbow) {
   c.restore();
 }
 function sprite(u) {
-  if(u.i>=4 && u.kind>=11)return syndicateSprite(u);
-  const insect = u.i >= 4 && u.kind >= 4 && u.kind < 11;
+  if(u.i>=4 && u.kind>=11&&u.kind<=13)return syndicateSprite(u);
+  if(u.i>=4&&u.kind===17)return crabSprite(u);
+  const insect = u.i >= 4 && u.kind >= 4 && (u.kind < 11 || u.kind>=14);
   const tone = insect ? insectSkin[u.kind - 4] : u.kind===8?"#c3d6e4":u.kind===9?"#829267":skin[u.kind];
   const rig = insect ? insectRig[u.kind - 4] : null;
   const frontArt = insect ? insectFaces[u.kind - 4] : faces[u.kind];
@@ -283,7 +292,7 @@ function sprite(u) {
   c.translate(0, -18);
   c.rotate(walkLean + lean * 0.018 + 0.225 * duck + 0.17 * wall);
   c.translate(0, 18);
-  const wide = [59, 57, 62, 56, 52, 53, 60, 55, 53, 56, 61][i];
+  const wide = [59, 57, 62, 56, 52, 53, 60, 55, 53, 56, 61,56,56,56,59,59,59,67][i];
   const body = () => {
     if (u.i>=4 && i >= 8 && !rig) return beetleBody(i, pose.rear || m?.climb, step);
     c.imageSmoothingEnabled = true;

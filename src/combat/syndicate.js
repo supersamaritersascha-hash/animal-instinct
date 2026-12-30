@@ -107,6 +107,12 @@ const doctrines = [
   {role:"Luftunterstützung",passive:"Schwebeflug",trait:"Überwindet Höhen ohne Leiter und koordiniert ihre Gruppe vor deren Angriff.",
     skill:"Multispektrum",rule:"Markiert für +15 Trefferchance, gibt einem Verbündeten 4 Schild oder blendet auf 5 Felder für einen Spielerzug (Sicht 3, −30 Präzision). Wechselt die Funktion. Impuls verursacht 2 Schaden.",
     counter:"Sicht unterbrechen. Polarfilter und Rauchpause helfen gegen Blendung.",cd:0,range:7,safety:2,flank:0,height:2,retreat:2},
+  ...Array.from({length:3},()=>({role:"Marinesoldat",passive:"Leichte Ausrüstung",trait:"7 LP, 5 Felder pro AP. Keine natürliche Panzerung.",
+    skill:"Feuer & Bewegung",rule:"Nutzt reguläre Primärwaffen, sucht Deckung, flankiert und lädt nach. Keine Sonderfähigkeit.",
+    counter:"Aufdecken und aus der Deckung drängen.",cd:0,range:5,safety:1.55,flank:1.4,height:.7,retreat:2})),
+  {role:"Schiffswache",passive:"Massiver Panzer",trait:"2 Rüstung, 15 LP. Kann weder zurückgestoßen noch herangezogen werden.",
+    skill:"Schutzstellung",rule:"Gibt sich und einem Verbündeten direkt hinter ihm Volldeckung nach vorne. Scherenangriff: 5 Schaden.",
+    counter:"Flankieren, unterdrücken oder Durchdringung einsetzen.",cd:2,range:0,safety:.55,flank:.2,height:.1,retreat:0},
 ];
 const insectAI = (u) =>
   !!(
@@ -118,6 +124,7 @@ const insectAI = (u) =>
     !destructible(u)
   );
 const traitIs = (u, k) => u?.kind === k && insectAI(u);
+const shieldGuard = u=>traitIs(u,10)||traitIs(u,17);
 const climber = (u) => traitIs(u, 4) || traitIs(u, 7) || traitIs(u,13);
 const readyIn = (u) => max(0, (u.readyAt || 0) - turn);
 let webs = [];
@@ -146,7 +153,7 @@ function protectedByGuard(a, b) {
       !g.hp ||
       !g.screen ||
       g.stunned ||
-      !traitIs(g, 10) ||
+      !shieldGuard(g) ||
       high(g) !== high(b)
     )
       return false;
@@ -590,7 +597,7 @@ function decideGuard(u, targets) {
       if (support)
         consider(7 + support + priority(v), () => specialMove(u, "mark", v));
     }
-    if (u.kind === 10 && !u.screen) {
+    if (shieldGuard(u) && !u.screen) {
       const behind = shieldAlly(u, v, allies);
       consider((behind ? 12 : weak ? 8 : 6.8) + priority(v) * 0.3, () =>
         specialMove(u, "guard", v),
@@ -600,7 +607,7 @@ function decideGuard(u, targets) {
   explosiveShot(u, targets, consider);
   const sprint = ready && u.kind === 8 && dist(u, close) > 2;
   const ideal = gun
-    ? min([4, 5, 2, 7, 5, 5, 2][u.kind - 4], [0, 0, 2, 6, 9, 6, 3, 7, 7][u.w])
+    ? min([4, 5, 2, 7, 5, 5, 2,1,1,4,5,5,5,1][u.kind - 4], [0, 0, 2, 6, 9, 6, 3, 7, 7,4][u.w])
     : 1;
   // Score positioning independently from attacks. Simulate the remaining AP
   // and the gun's real falloff at the destination, not at the origin.
@@ -618,8 +625,8 @@ function decideGuard(u, targets) {
     if (goal)
       support = clamp((dist(u, goal) - dist(f, goal)) * 0.26, -1.2, 1.2);
     if (vulnerable && dist(f, vulnerable) <= 2)
-      support += u.kind === 10 || u.kind === 6 ? 1.7 : 0.6;
-    if (u.kind === 10 && goal && dist(f, goal) === 1) support += 1;
+      support += shieldGuard(u) || u.kind === 6 ? 1.7 : 0.6;
+    if (shieldGuard(u) && goal && dist(f, goal) === 1) support += 1;
     for (const v of targets) {
       const d = dist(f, v),
         old = dist(u, v);
@@ -636,7 +643,7 @@ function decideGuard(u, targets) {
       if (!gun) score += (old - d) * 0.75;
       if (u.ap > 1 || sprint) {
         // Leave one action for the shield and set it facing a real threat.
-        if (ready && u.kind === 10 && !concealed && d <= sightRange(actor)) {
+        if (ready && shieldGuard(u) && !concealed && d <= sightRange(actor)) {
           const ward = shieldAlly(actor, v, allies);
           if (ward) score += ward.boss || ward.hp * 2 <= ward.maxHp ? 8 : 5;
         }

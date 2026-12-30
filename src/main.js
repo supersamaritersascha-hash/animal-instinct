@@ -71,8 +71,16 @@ function addCrew(sheet){
     insectFaces[kind-4]=insectBacks[kind-4]=f;c=prior;
   }
 }
+function sliceMaritimeAtlas(sheet){
+  for(let col=0;col<4;col++)for(let row=0;row<2;row++){
+    const f=canvas(240,240);
+    f.getContext("2d").drawImage(sheet,col*256,row*256,256,256,0,0,240,240);
+    (row?insectBacks:insectFaces)[10+col]=f;
+  }
+}
 async function boot() {
-  const birds=new Image();
+  const birds=new Image(),maritime=new Image();
+  maritime.src="data:image/webp;base64,@@maritime";
   birds.src="data:image/webp;base64,@@crew11";
   mantisSheet.src = "data:image/png;base64,@@mantis";
   insectSheet.src = "data:image/png;base64,@@insect";
@@ -80,7 +88,7 @@ async function boot() {
   sheet.src = "data:image/png;base64,@@face";
   rearSheet.src = "data:image/png;base64,@@rear";
   await Promise.all([
-    birds.decode(),sky.decode(),
+    birds.decode(),maritime.decode(),sky.decode(),
     rearSheet.decode(),
     sheet.decode(),
     insectSheet.decode(),
@@ -92,6 +100,7 @@ async function boot() {
   sliceInsectAtlas();
   sliceMantisAtlas();
   addCrew(birds);
+  sliceMaritimeAtlas(maritime);
   $("goal").onclick = findObjective;
   $("interact").onclick = interact;
   resize();

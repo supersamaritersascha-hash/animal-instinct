@@ -1359,3 +1359,17 @@ test("Spielstand · die beiden Vögel und Durchdringungsperks bleiben nach dem L
      const reloadedCrew=restoreOperation(JSON.parse(operationJSON())).op.roster;`);
   assert.ok(g("reloadedCrew[0].kind===8 && reloadedCrew[1].kind===9 && reloadedCrew.slice(0,2).every(a=>bonuses(a).active && bonuses(a).piercing===2)"));
 });
+
+test("Maritime Infanterie und Krabbenwachen · Schiffspool, Ausrüstung, Panzer und Schutzstellung",()=>{
+  const g=match();
+  g(`const terminal=${read("maps/terminal.json","utf8")},neonMap=${read("maps/neon.json","utf8")},glassMap=${read("maps/glass.json","utf8")};`);
+  assert.ok(g("Array.from({length:80},(_,i)=>variant(0,i+1,null,'ship')).every(m=>m.foes.length===6&&m.foes.filter(f=>f.kind===17&&f.w===0).length===2&&[14,15,16].every(k=>m.foes.some(f=>f.kind===k)))"));
+  const weapons=g("Array.from(new Set(Array.from({length:100},(_,i)=>variant(0,i+1,null,'ship').foes.filter(f=>f.kind!==17).map(f=>f.w)).flat())).sort((a,b)=>a-b)");
+  assert.equal(weapons.join(","),"0,1,2,3,4,5,6,7,8,9");
+  assert.ok(g("Array.from({length:40},(_,i)=>variant(0,i+1,null,'dock')).every(m=>m.foes.every(f=>f.kind<14))"));
+  g("team=[];props=[];roofs.clear();rooms.clear();boundaries.clear();people.forEach((v,i)=>Object.assign(v,{x:10,y:i,hp:10,maxHp:10,waiting:false}));const a=people[0],crab=people[4],fish=people[5];Object.assign(a,{x:2,y:4,w:3,ap:2});Object.assign(crab,{kind:17,x:4,y:4,w:0,ap:2,hp:15,maxHp:15,pace:3});Object.assign(fish,{kind:14,x:5,y:4,w:3,ap:2,hp:7,maxHp:7,pace:5})");
+  assert.ok(g("plating(crab)===2&&plating(fish)===0&&shieldGuard(crab)&&pullDestination(a,crab)===null"));
+  assert.ok(g("crab.screen={dx:-1,dy:0};protectedByGuard(a,crab)&&protectedByGuard(a,fish)&&cover(a,fish)===40"));
+  assert.ok(g("Object.assign(a,{x:4,y:6});!protectedByGuard(a,fish)"));
+  assert.ok(g("Object.assign(a,{x:3,y:4});plan(crab,a).damage===5"));
+});

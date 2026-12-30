@@ -157,3 +157,61 @@ function syndicateSprite(u){
   }
   c.restore();
 }
+
+// Crab guard: generated armoured bust, articulated chitin forearms and
+// pincers, separately animated so the pauldron is never covered by an arm.
+function crabSprite(u){
+  const [x,y]=pos(u),m=motion?.u===u?motion:null;
+  const walking=!!m?.p?.length,step=walking?m.walk:0,t=walking?0:m?.t||0;
+  const hit=m?.target?sin(PI*clamp((t-.05)/.62,0,1)):0;
+  const [a,b]=viewDelta(...(u.facing||[1,0])),rear=a+b<0;
+  c.save();c.translate(x,y);c.scale(u.dir,1);
+  if(u.down){c.globalAlpha*=1-u.down;c.rotate(1.3*u.down)}
+  c.translate(5*hit-5*u.hurt,0);c.lineJoin=c.lineCap="round";
+  const lift=sin(step),bob=walking?-abs(lift)*2:sin(time*2+u.i);
+  for(const s of [1,-1]){
+    const shift=lift*s*6,up=max(0,lift*s)*5,foot=s*15+shift;
+    limb(s*10,-24,s*13+shift*.5,-12-up,15,"#3d475a","#778094");
+    limb(s*13+shift*.5,-12-up,foot,-4-up,13,"#232e43","#6e5e5e");
+    rect(ink,foot-7,-7-up,19,10);rect("#54677a",foot-5,-7-up,12,3);
+  }
+  c.translate(0,bob);
+  const art=(rear?insectBacks:insectFaces)[13],body=()=>{c.imageSmoothingEnabled=true;c.drawImage(art,-39,-86,78,72);c.imageSmoothingEnabled=false};
+  const guard=!!u.screen||m?.tech==="guard";
+  function arm(far){
+    const ax=rear?(far?-21:24):(far?28:-22),ay=-34;
+    const ex=ax+(far?2:5),ey=ay+5-hit*3;
+    const hx=(rear?(far?-16:34):(far?32:4))+hit*(far?9:15)+(guard?1:0);
+    const hy=(rear?(far?-46:-43):(far?-41:-39))-hit*3-(guard?6:0);
+    limb(ax,ay,ex,ey,9,"#a84433","#e98948");
+    articulatedForearm(ex,ey,hx,hy,10,"#8c352d","#d96b3d",null);
+    const angle=Math.atan2(hy-ey,hx-ex)*.35;
+    c.save();c.translate(hx,hy);c.rotate(angle);
+    // Broad chela base, two jointed pincers. They close on the strike.
+    oval(ink,0,0,10,8);oval("#b44c35",0,-1,8.5,6.6);
+    poly("#ed8850",-7,-3,-5,-6,2,-6,6,-3,2,-1,-4,-1);
+    const open=guard?1.5:3.2-2.8*hit;
+    // Curved organically tapering pincers rather than rectangular pliers.
+    for(const side of [-1,1]){
+      c.save();c.scale(1,side);
+      c.beginPath();c.moveTo(2,2);
+      c.bezierCurveTo(6,7,10,9+open,15,7+open);
+      c.bezierCurveTo(19,5+open,20,1+open,17,-2+open);
+      c.bezierCurveTo(16,2+open,12,3,9,1);
+      c.bezierCurveTo(6,-1,4,-2,2,2);c.closePath();
+      c.fillStyle=side<0?"#d85a36":"#af4432";c.fill();
+      c.lineWidth=1.6;c.strokeStyle=ink;c.stroke();
+      c.beginPath();c.moveTo(6,4);c.quadraticCurveTo(12,9+open,17,4+open);
+      c.lineWidth=1.3;c.strokeStyle=side<0?"#fdab6b":"#e17c46";c.stroke();
+      c.restore();
+    }
+    for(const k of [-3,2])line("#702e29",1.2,k,-4,k+1,4);
+    c.restore();
+  }
+  arm(true);
+  if(rear){arm(false);body()}else{
+    body();arm(false);
+    atlasOccluder(body,78,72,-39,-86,[[13,108],[18,87],[31,78],[49,72],[62,78],[75,90],[76,105],[68,121],[50,132],[33,132],[21,122]]);
+  }
+  c.restore();
+}

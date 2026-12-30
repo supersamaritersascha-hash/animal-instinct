@@ -118,7 +118,7 @@ function openLab(source) {
     config.area=$("labArea").value;
     if(config.area==="ship"&&!config.code)config.code=+$("labCode").value||newCode();
     $("labCode").value=config.code;
-    opposition(false);
+    opposition(true);
   };
   function opposition(randomize = false) {
     $("labRegion").hidden=config.stage!==0;
@@ -150,7 +150,7 @@ function openLab(source) {
       menu(
         row,
         "Waffe " + (i + 1),
-        naturalArms[f.kind]?[[0,naturalArms[f.kind]]]:[0, 1, 2, 3, 4, 5, 6, 8].map((w) => [w, weapons[w]]),
+        naturalArms[f.kind]?[[0,naturalArms[f.kind]]]:(f.kind>=14&&f.kind<=16?[0,1,2,3,4,5,6,7,8,9]:[0, 1, 2, 3, 4, 5, 6, 8]).map((w) => [w, weapons[w]]),
         f.w,
         (w) => (f.w = w),
       );

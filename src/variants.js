@@ -8,9 +8,10 @@ const enemyLabels = [
   "Hirschkäfer",
   "Panzerkäfer",
   "Kakerlake","Marienkäfer","Libellendrohne",
+  "Barrakuda-Soldat","Barsch-Soldat","Rotfeuerfisch-Soldat","Krabbenwache",
 ];
-const enemyArms = [3, 1, 2, 3, 6, 3, 2, 0, 0, 0];
-const naturalArms={11:"Beißwerkzeuge",12:"Bandagierte Fäuste",13:"Impulsprojektor"};
+const enemyArms = [3, 1, 2, 3, 6, 3, 2, 0, 0, 0,3,2,6,0];
+const naturalArms={11:"Beißwerkzeuge",12:"Bandagierte Fäuste",13:"Impulsprojektor",17:"Panzerscheren"};
 const newCode = () => 1 + Math.floor(Math.random() * 999999);
 const baseMap = (stage) => [terminal, neonMap, glassMap][stage];
 const cardinal = [
@@ -62,6 +63,14 @@ function variant(stage, code, custom = null, area = null) {
     [3, 5, 3, 4],
     [2, 3, 2, 5],
   ];
+  if(stage===0&&area==="ship"){
+    // Four lightweight fish infantry and two heavy guards. Seeded selection
+    // uses a separate stream; all existing map seeds and Green Venom stay stable.
+    const crew=shuffle([14,15,16,14+draw(3),17,17]);
+    const pool=[0,1,2,3,4,5,6,7,8,9];
+    const maritime=crew.map((kind,i)=>custom?.[i]||{kind,w:kind===17?0:pool[draw(pool.length)]});
+    return modularMap("ship",code||1,maritime);
+  }
   const foes = kinds.map((kind, i) => {
     const roll = Math.imul(code + stage * 397 + i * 101, 0x9e3779b1) >>> 30;
     return (

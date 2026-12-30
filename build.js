@@ -6,6 +6,7 @@ const json = (p) =>
   JSON.stringify(JSON.parse(read(p))).replaceAll("<", "\\u003c");
 const assets = {
   crew11:"characters/crew11.webp",
+  maritime:"characters/maritime.webp",
   insect:"characters/insect.png",
   mantis:"characters/mantis.png",
   pibbles: "characters/pibbles.webp",

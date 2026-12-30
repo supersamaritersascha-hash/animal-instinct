@@ -447,7 +447,7 @@ function enemyStep() {
         let score = q.error ? -6 - d : value(q);
         if (u.kind === 4 || u.kind === 8)
           score += safety * 1.3 - (q.armor || 0) * 0.09 - abs(d - 4) * 0.36;
-        if (u.kind === 6 || u.kind === 10) score -= d * 0.85;
+        if (u.kind === 6 || shieldGuard(u)) score -= d * 0.85;
         if (u.kind === 7 || u.kind === 9)
           score += safety * 2 - abs(d - 5) * 0.37;
         if (high(actor)) score += 1.25;

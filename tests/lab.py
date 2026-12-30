@@ -70,6 +70,7 @@ with sync_playwright() as pw:
     assert p.evaluate("pier.area==='ship'&&run.lab&&run.code===7825")
     assert p.evaluate("!playableDeck(0,0)&&blocked(0,0)&&props.some(o=>o.skin==='shipHelm')")
     assert p.evaluate("pier.buildings[0].kind==='bridge'&&pier.blocks.length===6")
+    assert p.evaluate("people.slice(4).filter(v=>v.kind===17).length===2&&[14,15,16].every(k=>people.some(v=>v.kind===k))")
     assert p.evaluate("rangeFor(people[0],people[0].ap*movePace(people[0])).every(f=>playableDeck(f.x,f.y))")
     for rotation in range(4):
         p.evaluate("rotateView(1)")

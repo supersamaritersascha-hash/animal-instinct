@@ -8,7 +8,7 @@ function point(x, y) {
         let [i, j] = pos(v);
         return (
           abs(a - i - (j - b > 25 ? v.lean * 12 : 0)) < 26 &&
-          b > j - (v.boss ? 112 : v.i < 4 ? 82 : v.kind===11?47:v.kind===12?94:73) + v.duck * 13 &&
+          b > j - (v.boss ? 112 : v.i < 4 ? 82 : v.kind===11?47:v.kind===12||v.kind===17?94:v.kind>=14?82:73) + v.duck * 13 &&
           b < j + 6
         );
       });
