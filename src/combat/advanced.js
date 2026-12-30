@@ -111,9 +111,8 @@ function counter(move) {
   for (const u of living(true)) {
     if (
       u.w >= 2 ||
-      dist(u, v) !== 1 ||
-      !canStep(u, v) ||
-      wallTrace(u, v, true) ||
+      !meleeReach(u,v) ||
+      (!diagonalStrike(u,v) && wallTrace(u, v, true)) ||
       high(u) !== high(v)
     )
       continue;

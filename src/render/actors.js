@@ -157,7 +157,7 @@ function sprite(u) {
     hit = u.hurt > 0,
     acc = u.i < 4 && i >= 4 ? cyan : tint[i],
     fat = bodyScale[i],
-    sway = round(sin(time * 3 + i * 8)),
+    sway = u.down ? 0 : round(sin(time * 3 + i * 8)),
     gait = walking ? -cos(step) : 0,
     bob = walking ? round(abs(sin(step)) * 3) : sway;
   const pose = pistol || gunPose(u, m),
@@ -192,7 +192,7 @@ function sprite(u) {
   if(jump)c.rotate(.24*jump);
   c.lineCap = "round";
   c.lineJoin = "round";
-  if (u.down) {
+  if (u.down && u.i>=4) {
     c.globalAlpha = 1 - u.down;
     c.translate(0, -6 * sin(u.down * PI));
     c.rotate(-u.down * 1.45);
@@ -251,7 +251,16 @@ function sprite(u) {
     );
     c.imageSmoothingEnabled = false;
   };
-  if (pistol) pistolSprite(pistol, body, i);
+  if(u.down && u.i<4){
+    pose.rear=false;
+    for(const side of [-1,1]){
+      const elbow=side*23;
+      limb(side*14,-39,elbow,-29,9,tone,tone);
+      limb(elbow,-29,side*26,-16,8,"#16263d","#4c6481");
+      oval(ink,side*26,-15,5,5);
+    }
+    body();
+  }else if (pistol) pistolSprite(pistol, body, i);
   else if (
     m?.climb ||
     m?.grenade ||
@@ -488,6 +497,19 @@ function sprite(u) {
   let [x, y] = firingPos(u, m);
   c.save();
   c.translate(round(x), round(y));
+  if(u.i<4 && u.down){
+    // Pivot the complete sprite outside the atlas so head and boots stay intact.
+    const t=u.down, fall=t*t*(3-2*t);
+    c.save();
+    c.globalAlpha*=fall*.8;
+    oval("#030913",0,3,38,12);
+    c.restore();
+    c.scale(facing,1);
+    c.translate(30*fall,3*fall-8*sin(t*PI));
+    c.scale(1-.21*fall,1-.42*fall);
+    c.rotate(-1.32*fall);
+    c.scale(facing,1);
+  }
   c.scale(facing * fat * 1.12, fat * 1.1);
   c.imageSmoothingEnabled = true;
   c.drawImage(fig, -75, -111, 160, 134);

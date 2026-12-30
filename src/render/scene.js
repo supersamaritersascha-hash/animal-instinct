@@ -365,10 +365,10 @@ function frame(now) {
     .filter((o) => o.t > 2 && o.t !== 13 && onDisplay(o))
     .concat(
       people
-        .filter((v) => exposed(v) && (v.hp || v.down < 1))
-        .map((v) => ({ v, z: groundPos(v)[1] + heightAt(v) })),
+        .filter((v) => exposed(v) && (v.hp || v.down < 1 || (v.i<4 && onDisplay(v))))
+        .map((v) => ({ v, z: groundPos(v)[1] + (v.hp?0:-1) })),
     )
-    .concat(frontRails(),clouds.filter(onDisplay).map(f=>({cloud:f,z:groundPos(f)[1]+heightAt(f)+11})))
+    .concat(depthRails(),clouds.filter(onDisplay).map(f=>({cloud:f,z:groundPos(f)[1]+11})))
     .sort((a, b) => a.z - b.z);
   for (const o of items) {
     if(o.rail){drawRail(...o.rail);continue}
@@ -414,6 +414,7 @@ function frame(now) {
       if (fallen.hp || fallen.revived || !onDisplay(fallen)) continue;
       const [x, y] = pos(fallen);
       c.save();
+      c.translate(0,-29);
       glow("#ff304779", x, y - 8, 27 + sin(time * 3) * 4);
       rect(ink, x - 20, y - 25, 40, 25);
       rect(red, x - 12, y - 20, 5, 15);

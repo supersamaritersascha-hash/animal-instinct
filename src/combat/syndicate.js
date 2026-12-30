@@ -506,7 +506,7 @@ function decideGuard(u, targets) {
     if (
       !q.error &&
       !q.p.some(burning) &&
-      !(!gun && wallTrace(q.p.at(-1) || u, v, true))
+      (gun || diagonalStrike(q.p.at(-1)||u,v) || !wallTrace(q.p.at(-1) || u, v, true))
     )
       consider(attackValue(q) - (knownFire(q.p, targets) ? 4 : 0), () =>
         perform(q),
@@ -599,7 +599,7 @@ function decideGuard(u, targets) {
             score += attackValue(q) * 0.77;
             if (cover(u, v) && !q.armor) score += spec.flank;
           }
-        } else if (!gun && d === 1 && canStep(f, v) && !wallTrace(f, v, true))
+        } else if (!gun && (diagonalStrike(f,v) || (d === 1 && canStep(f, v) && !wallTrace(f, v, true))))
           score += 5 + priority(v);
       }
       if (sprint && d <= old) score += 1.2;

@@ -119,9 +119,9 @@ function plan(u, b) {
     if (error && u.w !== 7 && u.w !== 9) peek = cornerShot(u, b);
     if (error && !peek) return { error };
   }
-  let p = target && gun ? [] : path(u, b, target);
+  let p = target && gun ? [] : path(u, b, target ? meleeReach : false);
   if (!p || (!target && !p.length)) return { error: "Weg versperrt" };
-  if (target && !gun && u.i < 4 && wallTrace(p.at(-1) || u, b, true))
+  if (target && !gun && !diagonalStrike(p.at(-1)||u,b) && wallTrace(p.at(-1) || u, b, true))
     return { error: "Tür versperrt den Angriff · mit B aufbrechen" };
   let cost = Math.ceil(p.length / movePace(u)) + (target ? 1 : 0);
   if (!free && cost > u.ap)
@@ -226,6 +226,7 @@ function plan(u, b) {
   if (
     push &&
     (blocked(push.x, push.y, push.deck) ||
+      (push.x!==b.x && push.y!==b.y && !diagonalStrike(b,push)) ||
       (!high(b) && !passage(b, push)) ||
       (!high(b) && high(push)))
   )

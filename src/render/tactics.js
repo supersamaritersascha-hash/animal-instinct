@@ -25,10 +25,6 @@ function drawTerrain() {
         y,
       );
     }
-  if(!groundView)for(const r of pier.rails||[]){
-    const [x,y,dx,dy]=r,[a,b]=viewDelta(dx,dy);
-    if(a+b<0 && roofs.has(x*size+y))drawRail(...r);
-  }
   for (const f of fires) {
     if (!onDisplay(f)) continue;
     const [x, y] = pos(f);
@@ -174,14 +170,15 @@ function drawLadders(o) {
     }
 }
 
-// Front rail segments enter the same depth order as feet and cover.
-function frontRails(){
+// Project the edge midpoint onto the ground for depth. Elevation changes
+// screen position only, never which side of a railing a unit stands on.
+function depthRails(){
   if(groundView)return [];
   const result=[];
   for(const rail of pier.rails||[]){
     const [x,y,dx,dy]=rail,[a,b]=viewDelta(dx,dy);
     const f=roofs.get(x*size+y);
-    if(f&&a+b>0&&onDisplay(f))result.push({rail,z:groundPos(f)[1]+heightAt(f)+12})
+    if(f&&onDisplay(f))result.push({rail,z:groundPos(f)[1]+(a+b)*12})
   }
   return result
 }
@@ -192,8 +189,16 @@ function drawRail(x,y,dx,dy){
       const h = u - v,
         k = u + v;
       c.save();
-      c.translate(a + h * 27, b + k * 12);
+      clipSolids(masksFor(roofs.get(x * size + y)));
+      if(k>0 && people.slice(0,4).some(v=>!v.hp && v.x===x && v.y===y && high(v)))c.globalAlpha*=.35;
+      c.translate(a + h * 28, b + k * 12);
       c.transform(h, (-k * 3) / 7, 0, 1, 0, 0);
+      // Two visible faces and a narrow top lip parallel to the roof edge.
+      const offset=4*h;
+      poly("#071325",-24,-21,24,-21,24+offset,-25,-24+offset,-25);
+      poly("#809db3",-23,-21,23,-21,23+offset,-24,-23+offset,-24);
+      const end=24*h;
+      poly("#1b3045",end,-21,end+offset,-25,end+offset,-3,end,1);
       rect(ink, -24, -21, 48, 22);
       rect("#45617a", -22, -19, 44, 17);
       rect("#182e45", -19, -15, 38, 10);

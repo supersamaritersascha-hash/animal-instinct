@@ -2,6 +2,12 @@
 
 Isometrisches Taktikspiel im Browser. „Kampagne starten“ beginnt Operation Green Venom. Das Terminal Ost und der klassische Pier bleiben einzeln spielbar. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
 
+## Version 0.10.2 · Nahkampf und Darstellung
+
+- Schläger, Katana und Messer erreichen auf gleicher Höhe auch diagonale Nachbarn. An einer Gebäudeecke oder einem Container genügt eine freie Seite. Für einen direkten Angriff fällt kein Bewegungs-AP an. Auch ein Konter kann diagonal auslösen.
+- Ausgeschaltete Agenten bleiben auf ihrem Feld liegen. Ein rotes Kreuz über der Figur bedeutet, dass eine Rettung mit J noch möglich ist.
+- Die Kamera sortiert beide Geländerseiten anhand der projizierten Kante. Über einem Verwundeten wird das vordere Geländer durchsichtig.
+
 ## Version 0.10.1 · Söldnerkampagne
 
 Wähle zu Beginn für jeden der vier Agenten einen Startperk und starte die voreingestellte **Söldnerkampagne**. Die drei klassischen Einsätze bleiben im Auswahlmenü. Die HTML-Datei läuft offline.

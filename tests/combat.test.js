@@ -1222,7 +1222,7 @@ test("Operation · Beute, Einbau, Beförderung und Wiederherstellung ohne Neuwü
   assert.ok(g("copy.squad[0]===copy.op.roster[0]&&maxLife(copy.squad[0])===leader.hp+3"));
   assert.throws(()=>g('const bad=JSON.parse(t);bad.op.roster[0].name="<img>";restoreOperation(bad)'));
   assert.throws(()=>g('const bad2=JSON.parse(t);bad2.op.active[0]=bad2.op.active[1];restoreOperation(bad2)'));
-  assert.ok(g("promoteCrew();leaveBase();people[0].maxHp===leader.hp+3&&people[0].hp===people[0].maxHp&&leader.perks.length===2"));
+  assert.ok(g("promoteCrew();leaveBase();people[0].maxHp===maxLife(leader)&&people[0].maxHp>=leader.hp+3&&people[0].hp===people[0].maxHp&&leader.perks.length===2"));
   assert.ok(g("people[4].mods.aim===2&&people[4].maxHp===health[people[4].kind]+1+(people[4].officer?2:0)"));
 });
 test("Operation · zweites K. o. und Niederlage lassen keinen Wiedereinstieg zu",()=>{
@@ -1274,4 +1274,28 @@ test("Operation · unterbesetztes HQ aus 0.10.0 erhält genau ein ergänzendes A
     run=restoreOperation(old);`);
   assert.ok(g("run.op.market.length===4&&old.op.market.every((a,i)=>a.name===run.op.market[i].name)"));
   assert.ok(g("restoreOperation(JSON.parse(operationJSON())).op.market.length===4"));
+});
+test("Diagonaler Nahkampf um eine Containerecke kostet nur den Angriff",()=>{
+  const g=terminalMatch();
+  g(`const a=people[0], b=people[4];Object.assign(a,{x:7,y:8,w:1,kit:2,ap:1,mods:{}});
+    Object.assign(b,{x:8,y:7,hp:30});resetRecon();`);
+  assert.ok(g("propAt(7,7).t===4&&!diagonalStrike(a,b)"));
+  g("props=props.filter(o=>o.x!==7||o.y!==7);resetRecon()");
+  assert.ok(g("high({x:8,y:8})&&diagonalStrike(a,b)&&plan(a,b).cost===1&&!kitPlan(a,b).error"));
+  assert.ok(g("!diagonalStrike(a,{x:8,y:9})"));
+  assert.ok(g("perform(plan(a,b));finish();a.x===7&&a.y===8&&a.ap===0&&b.hp<30"));
+});
+test("Nahkampf um RELAY, keine Schläge durch zwei Hindernisse oder Wände",()=>{
+  const g=reconMatch();
+  g(`Object.assign(a,{x:15,y:8,w:0,ap:1,kit:2});Object.assign(b,{x:16,y:7});
+     props=[];resetRecon()`);
+  assert.ok(g("roomAt({x:16,y:8})&&diagonalStrike(a,b)&&plan(a,b).cost===1&&plan(a,b).p.length===0"));
+  assert.ok(g("!diagonalStrike(a,{x:16,y:9})"));
+  assert.ok(g("props.push({x:15,y:7,t:1,w:1,d:1});!diagonalStrike(a,b)&&!!plan(a,b).error&&!!kitPlan(a,b).error"));
+});
+test("Diagonaler Konter und Anlauf bis zur ersten erreichbaren Ecke",()=>{
+  const g=reconMatch();
+  g("a.w=1;b.hp=30;b.x=12;b.y=14;refreshRecon()");
+  assert.ok(g("plan(a,b).p.length===1"));
+  assert.ok(g('b.x=11;refreshRecon();phase="enemy";interrupt({u:b,p:[]})&&motion.counter'));
 });

@@ -163,9 +163,11 @@ function kitPlan(u, v) {
             : "Gegner wählen",
     };
   const peek = k === 1 && lineBlocked(u, v) ? cornerShot(u, v) : null;
-  if (!(k === 4 && recon) && !peek && wallTrace(u, v, [2, 7].includes(k)))
+  const knifeCorner=k===2 && diagonalStrike(u,v);
+  if (!knifeCorner && !(k === 4 && recon) && !peek && wallTrace(u, v, [2, 7].includes(k)))
     return { error: "Gebäude im Weg" };
-  if (dist(u, v) > range)
+  if (k===2 && abs(u.x-v.x)===1 && abs(u.y-v.y)===1 && !knifeCorner) return {error:"Ecke versperrt"};
+  if (!knifeCorner && dist(u,v)>range)
     return { error: "Außer Reichweite · " + range + " Felder" };
   if ([0, 2, 7].includes(k) && high(u) !== high(v))
     return { error: "Nur auf gleicher Ebene" };

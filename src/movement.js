@@ -192,7 +192,7 @@ function travel(a, b, adj = false, limit = Infinity) {
     if (
       b &&
       (adj
-        ? dist(f, b) <= 1 && canStep(f, b) && !!b.deck === !!f.deck
+        ? typeof adj==="function" ? adj(f,b) : dist(f, b) <= 1 && canStep(f, b) && !!b.deck === !!f.deck
         : cellId(f) === cellId(b))
     )
       return f.p;
@@ -337,6 +337,25 @@ const blocked = (x, y, deck = false, knownOnly = false) =>
       !!u.deck === !!deck &&
       (!knownOnly || exposed(u)),
   );
+// A swing can pass around either side of a corner. Walking still needs both.
+function diagonalStrike(a,b){
+  if(abs(a.x-b.x)!==1 || abs(a.y-b.y)!==1 || heightAt(a)!==heightAt(b))return false;
+  return [layerCell(a.x,b.y,a),layerCell(b.x,a.y,a)].some(f=>{
+    if(heightAt(f)!==heightAt(a))return false;
+    const o=propAt(f.x,f.y);
+    if(o&&!high(f))return false;
+    return passage(a,f)&&passage(f,b)&&!wallTrace(a,f,true)&&!wallTrace(f,b,true);
+  });
+}
+function meleeReach(a,b){
+  return diagonalStrike(a,b)||(dist(a,b)===1 && !!a.deck===!!b.deck && canStep(a,b));
+}
 function path(a, b, adj = false) {
-  return travel(a, b, adj);
+  const result=travel(a,b,adj);
+  // On equal approaches keep the straight knockback direction when possible.
+  if(adj===meleeReach && a.w===0 && result?.length && diagonalStrike(result.at(-1),b)){
+    const straight=travel(a,b,true,result.length);
+    if(straight && !wallTrace(straight.at(-1)||a,b,true))return straight;
+  }
+  return result;
 }

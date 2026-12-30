@@ -24,6 +24,7 @@ function sightRange(a) {
 }
 function sees(a, f) {
   if (dist(a, f) > sightRange(a)) return false;
+  if ((a.w<2 || a.kit===2) && diagonalStrike(a,f) && !clouds.some(v=>sameTile(v,a)||sameTile(v,f))) return true;
   if (
     dist(a, f) <= 1 &&
     high(a) === high(f) &&

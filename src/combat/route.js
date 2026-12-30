@@ -4,8 +4,8 @@ export function route(a, b, adj, blocked, step = () => true, limit = Infinity) {
   for (let f of q) {
     if (
       b &&
-      (!adj || step(f, b)) &&
-      Math.hypot(f.x - b.x, f.y - b.y) < (adj ? 1.1 : 0.1)
+      (typeof adj === "function" ? adj(f,b) :
+        (!adj || step(f, b)) && Math.hypot(f.x - b.x, f.y - b.y) < (adj ? 1.1 : 0.1))
     )
       return f.p;
     if (f.p.length >= limit) continue;
