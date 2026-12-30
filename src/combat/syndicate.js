@@ -98,6 +98,15 @@ const doctrines = [
     height: 0.2,
     retreat: 0,
   },
+  {role:"Hetzer",passive:"Panzerplatten",trait:"1 Rüstung. Schneller Bodenjäger auf sechs Beinen.",
+    skill:"Festbeißen",rule:"3 Schaden, gegen Verwundete 4. Ein Biss senkt das Bewegungstempo im nächsten Spielerzug um 2 Felder pro AP.",
+    counter:"Auf erhöhte Positionen ausweichen oder mit Durchdringung abfangen.",cd:0,range:1,safety:.15,flank:0,height:0,retreat:0},
+  {role:"Kneipenschläger",passive:"Harte Schale",trait:"1 Rüstung. Greift ausschließlich mit den Fäusten an.",
+    skill:"Eins-zwei",rule:"Die erste Faust trifft für 4. Der zweite Schlag auf dasselbe Ziel im selben Zug trifft für 6 und stößt zurück.",
+    counter:"Abstand halten oder unterdrücken, damit nur ein Schlag bleibt.",cd:0,range:1,safety:.3,flank:0,height:0,retreat:0},
+  {role:"Luftunterstützung",passive:"Schwebeflug",trait:"Überwindet Höhen ohne Leiter und koordiniert ihre Gruppe vor deren Angriff.",
+    skill:"Multispektrum",rule:"Markiert für +15 Trefferchance, gibt einem Verbündeten 4 Schild oder blendet auf 5 Felder für einen Spielerzug (Sicht 3, −30 Präzision). Wechselt die Funktion. Impuls verursacht 2 Schaden.",
+    counter:"Sicht unterbrechen. Polarfilter und Rauchpause helfen gegen Blendung.",cd:0,range:7,safety:2,flank:0,height:2,retreat:2},
 ];
 const insectAI = (u) =>
   !!(
@@ -109,14 +118,15 @@ const insectAI = (u) =>
     !destructible(u)
   );
 const traitIs = (u, k) => u?.kind === k && insectAI(u);
-const climber = (u) => traitIs(u, 4) || traitIs(u, 7);
+const climber = (u) => traitIs(u, 4) || traitIs(u, 7) || traitIs(u,13);
 const readyIn = (u) => max(0, (u.readyAt || 0) - turn);
 let webs = [];
 function webAt(f) {
   return webs.some((w) => sameTile(w, f)) && !burning(f);
 }
 function movePace(u) {
-  return u.i < 4 && webAt(u) ? max(1, Math.floor(u.pace / 2)) : u.pace;
+  const pace=max(1,u.pace-(u.bit?2:0));
+  return u.i < 4 && webAt(u) ? max(1, Math.floor(pace / 2)) : pace;
 }
 function webTiles(v) {
   const tiles = [];
@@ -238,6 +248,7 @@ function skillSignal(u, text) {
   if (!exposed(u)) return;
   const [x, y] = pos(u);
   fx.push({ type: 4, x, y: y - 100, t: 0, life: 1.15, text, col: yellow });
+  if(u.i<4||u.kind>=11){sfx(u.kind===13?970:390,.14,.08,.54);return}
   playSample(
     [17, 1, 0, 11, 6, 4, 4][u.kind - 4],
     0.85,
@@ -256,7 +267,7 @@ function specialMove(u, action, v, p = []) {
     u.ap = 0;
   else if (action !== "evade" && action !== "sprint") u.ap--;
   faceToward(u, v);
-  const title = action === "warn" ? "Giftstachel vorbereitet" : spec.skill;
+  const title = ({warn:"Giftstachel vorbereitet",flash:"Blendimpuls",ward:"Schutzfeld",lock:"Ziel erfasst",pulse:"Impuls"})[action]||spec.skill;
   skillSignal(u, title);
   motion = {
     u,
@@ -275,6 +286,14 @@ function updateTechnique(m, dt) {
   m.t += dt;
   if (!m.applied && m.t >= 0.34) {
     m.applied = true;
+    if(traitIs(u,13)){
+      if(k==="lock"){v.designated=true;v.locked=true}
+      if(k==="ward"){v.barrier=max(v.barrier||0,4);v.ward=true}
+      if(k==="flash"&&!perk(v,"filter"))v.blind=true;
+      if(k==="pulse")m.report+=" −"+wound(v,2)+" LP";
+      m.report+=" · "+names[v.i];
+      refreshRecon();
+    }
     if (k === "warn") {
       u.sting = { id: v.i, due: turn + 1 };
       m.report += " · " + names[v.i];
@@ -453,7 +472,35 @@ function explosiveShot(u, targets, consider) {
     if (value > 0) consider(2 + value, () => perform(q));
   }
 }
+// One support action per turn. Prefer an unspent function and a clear line.
+function droneTurn(u,targets){
+  const friends=living(false).filter(a=>a!==u&&!a.waiting&&dist(u,a)<=6&&!lineBlocked(u,a)&&!a.ward)
+    .sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp);
+  const seen=targets.filter(v=>dist(v,u)<=7&&!lineBlocked(u,v));
+  const options=[
+    ["lock",seen.find(v=>!v.designated)],
+    ["ward",friends[0]],
+    ["flash",seen.find(v=>dist(v,u)<=5&&!v.blind&&!perk(v,"filter"))]
+  ];
+  if(u.supportTurn!==turn && !u.pinned){
+    for(let i=0;i<3;i++){
+      const index=((u.cycle??(u.i%3))+i)%3;
+      const [action,v]=options[index];
+      if(!v || (action==="lock"&&!living(false).some(w=>w!==u&&w.ap&&w.w>=2)))continue;
+      u.supportTurn=turn;u.cycle=(index+1)%3;
+      return specialMove(u,action,v);
+    }
+  }
+  if(seen.length){u.ap=1;return specialMove(u,"pulse",seen[0])}
+  return searchSector(u);
+}
 function decideGuard(u, targets) {
+  if(traitIs(u,13))return droneTurn(u,targets);
+  if(traitIs(u,11)||traitIs(u,12)){
+    const bites=targets.map(v=>plan(u,v)).filter(q=>!q.error&&!q.p.some(burning));
+    bites.sort((a,b)=> (b.damage-a.damage)*10 + a.target.hp-b.target.hp + a.p.length-b.p.length);
+    if(bites.length)return perform(bites[0]);
+  }
   const spec = doctrines[u.kind - 4];
   if (u.sting && u.sting.due <= turn) {
     const target = targets.find((a) => a.i === u.sting.id);

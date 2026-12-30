@@ -34,7 +34,7 @@ function strike(m) {
         v.hp,
         absorb(
           v,
-          m.damage + (critical ? 2 : 0) + (m.hits === 1 ? perk(u, "blade") : 0),
+          m.damage + (critical ? 2 : 0) + (m.hits === 1 ? perk(u, "blade") : 0),u,true,
         ),
       )
     : m.damage;
@@ -52,7 +52,9 @@ function strike(m) {
       m.total += loss;
       v.hp -= loss;
       if(loss)hurtVoice(v,loss);
+      if(traitIs(u,12)){u.jabTurn=turn;u.jabTarget=v.i}
       if (loss && v.hp) {
+        if(traitIs(u,11))v.bit=true;
         if (w === 1) inflict(v, "bleed");
         if (w === 8 || (u.i >= 4 && u.kind === 7))
           inflict(v, "poison", 1 + perk(u, "toxin"));
@@ -77,7 +79,7 @@ function strike(m) {
       text: landed ? (critical ? "KRIT −" : "−") + actual : "Daneben",
     });
   if (!m.object) shake = w === 4 ? 6 : w === 0 ? 8 : w === 1 ? 4.5 : w === 2 ? 4 : 1.6;
-  if (w === 0 && !m.object && !m.counter) {
+  if (w === 0 && !m.object && !m.counter && !traitIs(u,11) && (!traitIs(u,12)||m.damage===6)) {
     let dx = v.x - u.x,
       dy = v.y - u.y;
     if (m.destination) {

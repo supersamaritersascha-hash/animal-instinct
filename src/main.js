@@ -48,14 +48,39 @@ function sliceMantisAtlas() {
     else mantisFront=f;
   }
 }
+function addCrew(sheet){
+  const temp=canvas(sheet.width,sheet.height), g=temp.getContext("2d");
+  g.drawImage(sheet,0,0);
+  const a=g.getImageData(0,0,temp.width,temp.height), p=a.data;
+  for(let i=0;i<p.length;i+=4){
+    const spill=min(p[i],p[i+2])-p[i+1];
+    if(spill>90 && p[i]>130)p[i+3]=0;
+    else if(spill>35 && p[i+1]<65){p[i]=min(p[i],p[i+1]+14);p[i+2]=min(p[i+2],p[i+1]+20)}
+  }
+  g.putImageData(a,0,0);
+  for(let row=0;row<2;row++)for(let col=0;col<3;col++){
+    const face=canvas(180,180);
+    face.getContext("2d").drawImage(temp,col*256,row*256,256,256,0,0,180,180);
+    if(col<2)(row?backs:faces)[8+col]=face;
+    else (row?insectBacks:insectFaces)[8]=face;
+  }
+  for(const kind of [11,13]){
+    const f=canvas(180,180),prior=c;
+    c=f.getContext("2d");c.translate(90,kind===11?122:96);c.scale(1.7,1.7);
+    if(kind===11)roach(0,0,false);else dragonfly(0,false);
+    insectFaces[kind-4]=insectBacks[kind-4]=f;c=prior;
+  }
+}
 async function boot() {
+  const birds=new Image();
+  birds.src="data:image/webp;base64,@@crew11";
   mantisSheet.src = "data:image/png;base64,@@mantis";
   insectSheet.src = "data:image/png;base64,@@insect";
   sky.src = "data:image/png;base64,@@sky";
   sheet.src = "data:image/png;base64,@@face";
   rearSheet.src = "data:image/png;base64,@@rear";
   await Promise.all([
-    sky.decode(),
+    birds.decode(),sky.decode(),
     rearSheet.decode(),
     sheet.decode(),
     insectSheet.decode(),
@@ -66,6 +91,7 @@ async function boot() {
   sliceAtlas(rearSheet, backs);
   sliceInsectAtlas();
   sliceMantisAtlas();
+  addCrew(birds);
   $("goal").onclick = findObjective;
   $("interact").onclick = interact;
   resize();

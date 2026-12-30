@@ -10,6 +10,8 @@ const species = [
   ["Wiesel", 9, 5, "Flanke", "Ziel ohne wirksame Deckung"],
   ["Keiler", 14, 4, "Auftakt", "Angriff mit mindestens 2 AP begonnen"],
   ["Wolf", 11, 5, "Rudel", "Verbündeter im Umkreis von 3 Feldern"],
+  ["Hahn",10,5,"Visier","Ziel markiert oder gepanzert"],
+  ["Ente",12,4,"Kalter Rauch","Ziel höchstens 4 Felder entfernt"],
 ].map(([animal, hp, pace, trait, trigger], kind) => ({
   animal,
   hp,
@@ -45,7 +47,7 @@ function recruit(locked = []) {
   const draw = (pool) =>
     pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
   const pool = (key) =>
-    available({ kind: 8, w: 10, kit: 8 }[key]).filter(
+    available({ kind: species.length, w: 10, kit: 8 }[key]).filter(
       (i) => !locked.some((a) => a && a[key] === i),
     );
   const taken=new Set(locked.filter(Boolean).map(a=>a.name));
@@ -159,7 +161,7 @@ function openDraft(initial = false, inspect = false) {
           const b = document.createElement("button");
           const source = [a.animal, weapons[a.w], extras[a.kit][0]][j];
           b.dataset.starter = id;
-          b.classList.toggle("activeSkill",id>=182);
+          b.classList.toggle("activeSkill",isPower(id));
           b.setAttribute("aria-label",source+" · "+perkName(id)+" · "+skill(id)[1]);
           b.onpointerenter=()=>{if(audio)sfx(510,.04,.027,.1)};
           b.setAttribute("aria-pressed", choice.pick === id);

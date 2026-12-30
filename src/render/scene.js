@@ -100,6 +100,10 @@ function showTargetHUD(u, v, q, kind = null, detail = "") {
       .replace(weapon + " · ", "")
       .replace(/ · (?:1 AP|Wurf bestätigen|Ziel wählen|Bestätigen)(?=$)/g, "");
   }
+  if(!q.error && v.i>=4 && !destructible(v) && (!kind||kind==="kit")){
+    const r=plating(v),pen=penetration(u,!kind);
+    if(r || pen || v.barrier)details=[r?"Rüstung "+r:"",pen?"Durchdringung "+pen:"",v.barrier?"Schild "+v.barrier:"",details].filter(Boolean).join(" · ");
+  }
   const instruction = q.error
     ? "Wähle ein anderes Ziel"
     : training && !kind
@@ -442,7 +446,7 @@ function frame(now) {
     }
     let [x, y] = pos(v),
       sel = v === (phase === "enemy" ? activeAI : u);
-    y -= v.boss ? 137 : [97, 92, 99, 94, 77, 82, 96, 92, 101, 114, 118][v.kind];
+    y -= v.boss ? 137 : [97, 92, 99, 94, 77, 82, 96, 92, 101, 114, 118, 75, 110, 97][v.kind];
     y += round(v.duck * 13 + abs(v.lean) * 3);
     if(v.officer){
       rect(ink,x-31,y-53,62,18);
@@ -458,11 +462,14 @@ function frame(now) {
           : cover(u, v)
         : protectedByGuard(u,v)?40:side[0].value;
       const blockedShot = vs && u.w !== 7 && lineBlocked(u, v) && !cornerShot(u,v);
-      shield(x + 36, y, blockedShot ? 40 : effective);
+      shield(x + (plating(v) ? 58 : 36), y, blockedShot ? 40 : effective);
     }
     let col = sel ? yellow : v.i < 4 ? cyan : red;
     if (!training) {
       statusIcon(v, x - 38, y);
+      if(plating(v)){
+        c.save();rect(ink,x+25,y-9,21,18);c.font="13px hud";c.textAlign="center";c.fillStyle="#ffcc68";c.fillText("R"+plating(v),x+35,y+5);c.restore();
+      }
       if (v.waiting || v.tagged || v.stunned || v.barrier) {
         const msg = v.waiting
           ? "R " + v.alarm

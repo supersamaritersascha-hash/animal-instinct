@@ -20,6 +20,7 @@ function resetRecon() {
   refreshRecon();
 }
 function sightRange(a) {
+  if(a.blind)return 3;
   return (a.boss || a.w === 4 ? 11 : 8) + (high(a) ? 2 : 0) + perk(a, "vision");
 }
 function sees(a, f) {
@@ -93,7 +94,7 @@ function refreshRecon() {
   const r = recon,
     alive = living(true);
   const stamp = [
-    ...alive.map((a) => a.i + "." + cellId(a) + "." + a.w),
+    ...alive.map((a) => a.i + "." + cellId(a) + "." + a.w+"."+sightRange(a)),
 
     props.length,
     ...clouds.map(cellId),

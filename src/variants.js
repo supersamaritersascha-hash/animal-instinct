@@ -7,8 +7,10 @@ const enemyLabels = [
   "Laufkäfer",
   "Hirschkäfer",
   "Panzerkäfer",
+  "Kakerlake","Marienkäfer","Libellendrohne",
 ];
-const enemyArms = [3, 1, 2, 3, 6, 3, 2];
+const enemyArms = [3, 1, 2, 3, 6, 3, 2, 0, 0, 0];
+const naturalArms={11:"Beißwerkzeuge",12:"Bandagierte Fäuste",13:"Impulsprojektor"};
 const newCode = () => 1 + Math.floor(Math.random() * 999999);
 const baseMap = (stage) => [terminal, neonMap, glassMap][stage];
 const cardinal = [
@@ -41,6 +43,15 @@ function variant(stage, code, custom = null, area = null) {
     else for (let j = 4; j < count; j++) kinds[j] = 4 + draw(4);
     shuffle(kinds);
   }
+  // Sample without replacement, on an independent stream so layouts stay stable.
+  if(code && stage!==2 && !custom){
+    let state=(Math.imul(code,2654435761)+stage*97)>>>0;
+    const bag=[4,5,6,7,8,9,10,11,12,13];
+    for(let i=0;i<count;i++){
+      state=(Math.imul(state,1664525)+1013904223)>>>0;
+      kinds[i]=bag.splice(Math.floor(state/4294967296*bag.length),1)[0];
+    }
+  }
   // Separate stream keeps the map and its props stable for an existing code.
   const arsenal = [
     [3, 6, 3, 8],
@@ -56,7 +67,7 @@ function variant(stage, code, custom = null, area = null) {
     return (
       custom?.[i] || {
         kind,
-        w: code ? arsenal[kind - 4][roll] : enemyArms[kind - 4],
+        w: naturalArms[kind]?0:code ? arsenal[kind - 4][roll] : enemyArms[kind - 4],
       }
     );
   });

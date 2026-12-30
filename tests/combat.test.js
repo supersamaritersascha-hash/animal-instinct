@@ -1299,3 +1299,63 @@ test("Diagonaler Konter und Anlauf bis zur ersten erreichbaren Ecke",()=>{
   assert.ok(g("plan(a,b).p.length===1"));
   assert.ok(g('b.x=11;refreshRecon();phase="enemy";interrupt({u:b,p:[]})&&motion.counter'));
 });
+
+test("Kakerlake · Biss verlangsamt genau einen Zug, Verwundete nehmen mehr Schaden",()=>{
+  const g=insectMatch(11,0,14);
+  assert.ok(g("plating(b)===1 && plan(b,a).damage===3"));
+  assert.ok(g("decideGuard(b,[a]);finish(); a.bit && movePace(a)===4 && plan(b,a).damage===4"));
+  assert.ok(g("startTurn();movePace(a)===4"));
+  assert.ok(g("endTurn();movePace(a)===6"));
+});
+test("Marienkäfer · der Aufwärtshaken folgt einem Treffer am selben Gegner",()=>{
+  const g=insectMatch(12,0,14);
+  g("critOdds=()=>0");
+  assert.ok(g("plating(b)===1 && plan(b,a).damage===4 && !plan(b,a).push"));
+  assert.ok(g("decideGuard(b,[a]);finish();plan(b,a).damage===6 && plan(b,a).push"));
+  assert.ok(g("decideGuard(b,[a]);finish();a.y===16 && a.hp===20"));
+});
+test("Libellendrohne · markiert, schützt und blendet, Polarfilter verhindert die Blendung",()=>{
+  for(const [index,check] of ["a.designated","ally.ward && ally.barrier===4","a.blind"].entries()){
+    const g=insectMatch(13,0);
+    g("const ally=people[5];Object.assign(ally,{x:11,y:11,hp:3,ap:2,w:3,waiting:false});b.cycle="+index);
+    assert.ok(g("decideGuard(b,[a]);finish();startTurn();"+check));
+    assert.ok(g("endTurn(); !ally.ward && !ally.barrier && !a.blind && !a.designated"));
+  }
+  const g=insectMatch(13,0);
+  assert.ok(g("a.mods=bonuses({perks:[192]});specialMove(b,'flash',a);finish();!a.blind"));
+});
+test("Hahn und Ente · Zielanalyse bricht Rüstung, Rauchpause heilt und entfernt Drohneneffekte",()=>{
+  const g=insectMatch(11,0);
+  g("phase='player';selected=0;a.kind=8;a.mods=bonuses({perks:[190]});b.plating=1");
+  assert.ok(g("absorb(b,5,a,true)===3 && !powerPlan(a,b).error"));
+  assert.ok(g("aimTile=b;usePower(b);finish();b.tagged && b.breached && absorb(b,5,a,true)===5"));
+  assert.ok(g("endTurn();!b.breached"));
+  g("startTurn();Object.assign(a,{kind:9,spent:false,hp:20,mods:bonuses({perks:[191]}),blind:true,designated:true,locked:true})");
+  assert.ok(g("aimTile=a;usePower(a);finish();a.hp===23 && !a.blind && !a.designated && !a.locked"));
+});
+test("Durchdringung · alle zehn Waffen, Chitin, Sekundärangriff und additive Perks",()=>{
+  const g=insectMatch(12,0);
+  g("b.plating=1");
+  for(let i=0;i<10;i++){
+    assert.ok(g(`a.w=${i};a.mods=bonuses({perks:[206+a.w]});optionsFor(a,8+a.w).includes(206+a.w)&&absorb(b,6,a,true)===6&&absorb(b,6,a,false)===4`));
+  }
+  assert.ok(g("b.kind=6;a.mods=bonuses({perks:[193,209]});absorb(b,5,a,true)===5"));
+  assert.ok(g("a.mods=bonuses({perks:[198]});a.mods.crit===15&&penetration(a)===2"));
+});
+test("Zufallspool · alle zehn Typen sind im Hafen und im Stadtviertel erreichbar",()=>{
+  const g=insectMatch(11,0);
+  g(`const terminal=${read("maps/terminal.json", "utf8")},neonMap=${read("maps/neon.json", "utf8")},glassMap=${read("maps/glass.json", "utf8")};`);
+  for(const stage of [0,1])assert.ok(g(`new Set(Array.from({length:60},(_,i)=>variant(${stage},i+1).foes.map(f=>f.kind)).flat()).size===10`));
+});
+test("Spielstand · die beiden Vögel und Durchdringungsperks bleiben nach dem Laden erhalten",()=>{
+  const g=mercenaryMatch();
+  g(`Object.assign(leader,species[8],{perks:[190]});
+     Object.assign(casualty,species[9],{perks:[191]});
+     debrief();
+     for(const member of [leader,casualty]){
+       member.offer[1]=206+member.w;
+       promote(member,member.offer[1]);
+     }
+     const reloadedCrew=restoreOperation(JSON.parse(operationJSON())).op.roster;`);
+  assert.ok(g("reloadedCrew[0].kind===8 && reloadedCrew[1].kind===9 && reloadedCrew.slice(0,2).every(a=>bonuses(a).active && bonuses(a).piercing===2)"));
+});

@@ -59,7 +59,7 @@ with sync_playwright() as pw:
         shot(area+"-90")
         p.evaluate("rotateView(-1)")
     # Render powers in a controlled encounter so every species is exercised.
-    for k in range(8):
+    for k in range(10):
         p.evaluate("""k=>{
           deploy(null);
           team=[...species.slice(0,4)];
@@ -71,7 +71,7 @@ with sync_playwright() as pw:
           cards();focusAgent(a);
           $("power").click();
           if(mode!=="power")throw Error("Fähigkeit nicht bereit");
-          const f=[2,7].includes(k)?a:[1,3].includes(k)?b:{x:4,y:6};
+          const f=[2,7,9].includes(k)?a:[1,3,8].includes(k)?b:{x:4,y:6};
           command(f);if(!motion)command(f);
           if(!motion?.power)throw Error("Fähigkeit fehlt "+k);
         }""",k)

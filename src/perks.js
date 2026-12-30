@@ -161,12 +161,16 @@ const skills = [
     ["Kondensator", "+1 Ladung", "uses", 1],
   ],
 ];
-const poolFor = (a) => [a.kind, 8 + a.w, 18 + a.kit];
+// IDs 0–189 remain valid in earlier campaigns. Bird branches follow the gear pools.
+const speciesPool=k=>k<8?k:k+18;
+const isPower=id=>id>=182&&id<192;
+const poolFor = (a) => [speciesPool(a.kind), 8 + a.w, 18 + a.kit];
 const perk = (u, key) => u?.mods?.[key] || 0;
 function bonuses(a) {
   const mods = {};
   for (const n of a.perks || []) {
     const [, , key, value] = skill(n);
+    if(n===198)mods.crit=(mods.crit||0)+15;
     mods[key] = (mods[key] || 0) + value;
   }
   if(a.module!==undefined){
@@ -423,11 +427,31 @@ const effectText = {
   charge: "+@ Sprengschaden gegen Feinde",
   chargeSafe: "Sprengladungen verschonen dein Team",
 };
+const birdSkills=[
+ ["Polarfilter","Immun gegen Blendung","filter",1],
+ ["Röntgenblick","Ignoriere 1 Rüstungspunkt","penetration",1],
+ ["Weitsicht","+3 Sichtweite","vision",3],
+ ["Fadenkreuz","+14 Prozentpunkte Präzision","aim",14],
+ ["Sporntritt","+2 Primärschaden bis 2 Felder","close",2],
+ ["Morgenrot","+2 AP im ersten Zug","first",2],
+ ["Sollbruchstelle","Ignoriere 2 Rüstungspunkte und erhalte +15 Prozentpunkte Krit-Chance","penetration",2],
+ ["Dicke Federn","Erster Treffer pro Runde −2 Schaden","soak",2],
+ ["Glutkern","Ignoriere 1 Rüstungspunkt","penetration",1],
+ ["Flachgang","Gegnerische Schüsse −12 Prozentpunkte","avoid",12],
+ ["Nachschlag","+1 Primärschaden gegen Verwundete","hunt",1],
+ ["Feldflasche","+2 LP pro Runde","regen",2],
+ ["Hafenkneipe","Benachbarte Verbündete heilen 3 LP pro Runde","aura",3],
+ ["Letzter Zug","+4 Primärschaden unter halben LP","rage",4]
+];
+const breachNames=["Brechkopf","Panzerklinge","Sabotgeschoss","Hartkern","Wolframkern","Gurtbrecher","Stahlspitze","Tandemladung","Panzerbolzen","Schmelzstrahl"];
 const skillPool = (id) =>
-  id >=182 ? id-182 : id < 78 ? Math.floor(id / 3) : Math.floor((id - 78) / 4);
+  id>=206 ? 8+id-206 : id>=192 ? 26+Math.floor((id-192)/7) :
+  isPower(id) ? speciesPool(id-182) : id < 78 ? Math.floor(id / 3) : Math.floor((id - 78) / 4);
 function skill(id) {
-  if (!Number.isInteger(id) || id < 0 || id >= 190) return null;
-  if(id>=182)return [...powers[id-182],"active",1];
+  if (!Number.isInteger(id) || id < 0 || id >= 216) return null;
+  if(id>=206)return [breachNames[id-206],"Primärwaffe ignoriert 2 Rüstungspunkte","piercing",2];
+  if(id>=192)return birdSkills[id-192];
+  if(isPower(id))return [...powers[id-182],"active",1];
   if (id < 78) return skills[skillPool(id)][id % 3];
   const [title, key, n] = advanced[skillPool(id)][(id - 78) % 4];
   return [
@@ -441,6 +465,7 @@ function skill(id) {
   ];
 }
 function branchIds(k) {
+  if(k>=26)return Array.from({length:7},(_,i)=>192+(k-26)*7+i);
   const x = 78 + 4 * k;
   return [3 * k, 3 * k + 1, 3 * k + 2, x, x + 1, x + 2, x + 3];
 }
@@ -448,6 +473,9 @@ function optionsFor(a, k) {
   const level = (a.perks?.length || 0) + 1;
   const ids = branchIds(k);
   const pool=level===5 ? ids.slice(5) : ids.slice(0,Math.min(5,level+2));
-  if(k<8&&level<5)pool.push(182+k);
+  if(level<5){
+    if(k<8||k>=26)pool.push(182+(k>=26?k-18:k));
+    if(k>=8&&k<18)pool.push(206+k-8);
+  }
   return pool.filter((id) => !a.perks?.includes(id));
 }

@@ -1,5 +1,5 @@
-const health = [13, 10, 15, 11, 7, 8, 12, 10, 6, 8, 11],
-  stride = [4, 5, 4, 4, 5, 5, 4, 4, 6, 4, 3];
+const health = [13, 10, 15, 11, 7, 8, 12, 10, 6, 8, 11, 8, 13, 6],
+  stride = [4, 5, 4, 4, 5, 5, 4, 4, 6, 4, 3, 7, 4, 6];
 const foe = (a, b) => a.i < 4 !== b.i < 4;
 const living = (side) => people.filter((v) => v.hp > 0 && v.i < 4 === side);
 const busy = () => !!motion || phase !== "player";
@@ -142,6 +142,8 @@ function plan(u, b) {
       !cover(u, b) || b.tagged || u.w === 8,
       u.ap >= 2,
       living(true).some((a) => a.i !== u.i && dist(a, u) <= 3),
+      !!b.tagged || plating(b)>0,
+      d<=4,
     ][u.kind];
   if (u.w === 7 || u.w === 9) {
     if (
@@ -156,6 +158,7 @@ function plan(u, b) {
         area.damage.get(b) + (instinct ? 1 : 0) + primaryBonus(u, b, d),
       );
     tuneBlast(area, perk(u, "blast"), perk(u, "safe"));
+    area.source=u;area.primary=true;
     return {
       ...q,
       area,
@@ -197,7 +200,7 @@ function plan(u, b) {
             (b.designated ? 15 : 0) +
             commandBonus(u) +
             (traitIs(u, 8) && !armor && edges(b).length ? 10 : 0) +
-            perk(u, "aim") -
+            perk(u, "aim") - (u.blind?30:0) -
             perk(b, "avoid") -
             (u.pinned ? 30 : 0) -
             (b.boss ? 15 : 0) +
@@ -215,12 +218,14 @@ function plan(u, b) {
   if (u.i >= 4) {
     damage = [4, 2, d <= 3 ? 5 : 4, 2, 6, 1, 1, 5, 5, 5][u.w];
     damage += huntBonus(u, b);
+    if(traitIs(u,11))damage=3+(b.hp<b.maxHp?1:0);
+    if(traitIs(u,12))damage=u.jabTurn===turn&&u.jabTarget===b.i?6:4;
     if (u.kind >= 8 && (u.w === 2 || u.w === 3)) damage--;
   }
   let hits = times[u.w].length;
   let f = p.at(-1) || u,
     push =
-      u.w === 0 && !traitIs(b, 10)
+      u.w === 0 && !traitIs(u,11) && (!traitIs(u,12)||damage===6) && !traitIs(b, 10)
         ? layerCell(b.x * 2 - f.x, b.y * 2 - f.y, b)
         : null;
   if (
@@ -267,7 +272,7 @@ function describe(q) {
     return (
       weapons[u.w] +
       " · " +
-      damage +
+      armouredDamage(v,damage,u,true) +
       (q.instinct ? " Schaden am Ziel · Instinkt +1" : " Schaden") +
       (q.crit ? " · Kritisch " + q.crit + " % am Ziel" : "") +
       warning(q.area) +
@@ -295,7 +300,7 @@ function describe(q) {
     v.hp +
     " LP  |  " +
     (hits > 1 ? hits + " × " : "") +
-    damage +
+    armouredDamage(v,damage,u,true) +
     " Schaden · " +
     chance +
     " %" +
@@ -316,8 +321,8 @@ function describe(q) {
       : "") +
     (v.boss && u.w > 1 ? " · Ausweichen −15 %" : "") +
     (v.vulnerable ? " · Ungeschützt +20 %" : "") +
-    (traitIs(v, 6) && v.chitinTurn !== turn
-      ? " · Chitin −2 beim ersten Treffer"
+    (traitIs(v, 6) && !v.breached && v.chitinTurn !== turn && penetration(u,true)<2+plating(v)
+      ? " · Chitin −"+(2-max(0,penetration(u,true)-plating(v)))+" beim ersten Treffer"
       : "") +
     (q.bonus ? " · Höhe +15 %" : "") +
     (q.penalty

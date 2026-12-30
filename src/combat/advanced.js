@@ -27,6 +27,9 @@ function inflict(v, type, strength = 1) {
 }
 function statusText(v) {
   return [
+    v.blind && "GEBLENDET",
+    v.bit && "BISS",
+    v.breached && "RÜSTUNG OFFEN",
     v.designated && "Ziel",
     incomingSting(v) && "STACHEL !",
     v.vulnerable && "Offen",

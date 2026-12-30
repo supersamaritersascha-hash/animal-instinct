@@ -107,8 +107,9 @@ function insectGlove(rig,x,y,elbow) {
   c.restore();
 }
 function sprite(u) {
+  if(u.i>=4 && u.kind>=11)return syndicateSprite(u);
   const insect = u.i >= 4 && u.kind >= 4 && u.kind < 11;
-  const tone = insect ? insectSkin[u.kind - 4] : skin[u.kind];
+  const tone = insect ? insectSkin[u.kind - 4] : u.kind===8?"#c3d6e4":u.kind===9?"#829267":skin[u.kind];
   const rig = insect ? insectRig[u.kind - 4] : null;
   const frontArt = insect ? insectFaces[u.kind - 4] : faces[u.kind];
   const rearArt = insect ? insectBacks[u.kind - 4] : backs[u.kind];
@@ -240,7 +241,7 @@ function sprite(u) {
   c.translate(0, 18);
   const wide = [59, 57, 62, 56, 52, 53, 60, 55, 53, 56, 61][i];
   const body = () => {
-    if (i >= 8 && !rig) return beetleBody(i, pose.rear || m?.climb, step);
+    if (u.i>=4 && i >= 8 && !rig) return beetleBody(i, pose.rear || m?.climb, step);
     c.imageSmoothingEnabled = true;
     c.drawImage(
       pose.rear || m?.climb ? rearArt : frontArt,
@@ -476,7 +477,7 @@ function sprite(u) {
       glove(hx, hy);
       // Rim of the shoulder overlaps the forearm.
       c.imageSmoothingEnabled = true;
-      if (i < 8)
+      if (u.i<4 || i < 8)
         c.drawImage(
           rearArt,
           123,

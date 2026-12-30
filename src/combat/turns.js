@@ -2,6 +2,12 @@ function endTurn() {
   if (training || busy()) return;
   if (!team) home();
   cancelAim();
+  for(const a of living(true)){a.bit=false;a.blind=false;a.locked=false;a.designated=false}
+  for(const v of living(false)){
+    v.breached=false;
+    if(v.ward){v.ward=false;v.barrier=0}
+  }
+  refreshRecon();
   phase = "enemy";
   activeAI = null;
   delay = 0.75;
@@ -213,11 +219,11 @@ function startTurn() {
   phase = "player";
   activeAI = null;
   for (const v of people) {
-    v.designated = false;
+    v.designated = !!v.locked;
     v.pinned = 0;
     v.tagged = false;
     // A guard’s single-use plate remains until hit, including on reserve units.
-    v.barrier = min(v.barrier || 0, v.armorPlate || 0);
+    if(!v.ward)v.barrier = min(v.barrier || 0, v.armorPlate || 0);
     v.stunned = false;
   }
   clouds = [];
@@ -389,7 +395,7 @@ function advance(dt) {
 // Each enemy compares legal attacks with positions reachable for one AP.
 function enemyStep() {
   const active = living(false).filter((a) => a.ap);
-  const u = active.find((g) => traitIs(g, 9) && !readyIn(g)) || active[0];
+  const u = active.find(g=>traitIs(g,13)&&g.supportTurn!==turn) || active.find((g) => traitIs(g, 9) && !readyIn(g)) || active[0];
   if (!u) {
     const guard = living(false).find(
       (v) => v.waiting && v.walkedOn !== turn && !v.stunned,

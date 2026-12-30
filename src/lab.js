@@ -12,7 +12,7 @@ function openLab(source) {
  <label id="labRegion">Gebiet<select id="labArea"><option value="random">Zufall</option><option value="dock">Hafen</option><option value="hall">Lagerhalle</option><option value="park">Park</option></select></label>
  <label title="0 = ursprüngliche Karte">Kartencode<input type="number" id="labCode" min="0" max="999999" step="1" value="${config.code}"></label>
  <button id="labShuffle">⟳ Neue Variante</button></div>
- <div class="labColumns"><div><div class="labTitle">01 &nbsp; Einsatzteam <small>Agent auswählen</small></div>
+ <div class="labColumns"><div><div class="labTitle">01 &nbsp; Einsatzteam <button id="labCrew">Hahn &amp; Ente testen</button></div>
  <div id="labAgents"></div><div id="labLoad"></div>
  <div class="labTitle">02 &nbsp; Perks <small id="labCount"></small></div>
  <div id="labPerks"></div></div>
@@ -91,14 +91,14 @@ function openLab(source) {
     $("labPerks").replaceChildren();
     for (let j = 0; j < 8; j++)
       poolFor(a).forEach((pool, branch) => {
-        if(j===7&&branch!==0)return;
-        const id = j===7?182+pool:branchIds(pool)[j],
+        if(j===7&&branch===2)return;
+        const id = j===7?(branch===0?182+a.kind:206+a.w):branchIds(pool)[j],
           [name, desc] = skill(id),
           chosen = a.perks.includes(id),
           btn = document.createElement("button");
         btn.setAttribute("aria-pressed", chosen);
         btn.disabled = !chosen && a.perks.length >= 5;
-        btn.innerHTML = `<small>${j===7 ? "✦ T · " : j >= 5 ? "★ " : ""}${[a.animal, weapons[a.w], extras[a.kit][0]][branch]}</small><b>${chosen ? "✓ " : ""}${name}</b><small>${desc}</small>`;
+        btn.innerHTML = `<small>${j===7 ? (branch===0?"✦ T · ":"◆ ") : j >= 5 ? "★ " : ""}${[a.animal, weapons[a.w], extras[a.kit][0]][branch]}</small><b>${chosen ? "✓ " : ""}${name}</b><small>${desc}</small>`;
         btn.onclick = () => {
           a.perks = chosen
             ? a.perks.filter((k) => k !== id)
@@ -136,7 +136,7 @@ function openLab(source) {
         "Gegner " + (i + 1),
         enemyLabels
           .map((s, i) => [i + 4, s])
-          .filter(([k]) => stage !== 2 || k >= 8),
+          .filter(([k]) => stage !== 2 || (k >= 8 && k<=10)),
         f.kind,
         (id) => {
           f.kind = id;
@@ -147,7 +147,7 @@ function openLab(source) {
       menu(
         row,
         "Waffe " + (i + 1),
-        [0, 1, 2, 3, 4, 5, 6, 8].map((w) => [w, weapons[w]]),
+        naturalArms[f.kind]?[[0,naturalArms[f.kind]]]:[0, 1, 2, 3, 4, 5, 6, 8].map((w) => [w, weapons[w]]),
         f.w,
         (w) => (f.w = w),
       );
@@ -213,6 +213,23 @@ function openLab(source) {
       config.code = +code.value;
       opposition(true);
     }
+  };
+  $("labCrew").onclick = () => {
+    $("labStage").value = config.stage = 0;
+    $("labArea").value = config.area = "dock";
+    code.value = config.code = 110;
+    $("labStart").disabled = false;
+    $("labFog").checked = false;
+    const preset = [[8,3,4],[9,2,3],[0,0,5],[1,1,1]];
+    preset.forEach(([kind,w,kit],i) => {
+      Object.assign(config.squad[i], species[kind], {
+        w, kit, role:roles[w]+" · "+modifiers[kit], perks:[182+kind,206+w],
+      });
+    });
+    config.foes = [11,12,13,4,5,6].map(kind=>({kind,w:enemyArms[kind-4]}));
+    active=0;
+    agents();
+    opposition();
   };
   $("labShuffle").onclick = () => {
     code.value = newCode();

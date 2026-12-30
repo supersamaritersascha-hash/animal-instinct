@@ -84,10 +84,20 @@ function cone(u, b) {
   }
   return { centers, damage, tiles: affected, cone: tiles, objects, exploding };
 }
-function absorb(v, n) {
-  if (n > 0 && traitIs(v, 6) && v.chitinTurn !== turn) {
+function plating(v){
+  if(v?.i<4||v?.breached||destructible(v))return 0;
+  return (v?.plating||0)+Number(traitIs(v,11)||traitIs(v,12));
+}
+const penetration=(u,primary=false)=>perk(u,"penetration")+(primary?perk(u,"piercing"):0);
+function armouredDamage(v,n,u,primary){
+  if(!u||n<=0)return n;
+  return max(1,n-max(0,plating(v)-penetration(u,primary)));
+}
+function absorb(v, n,u=null,primary=false) {
+  n=armouredDamage(v,n,u,primary);
+  if (n > 0 && !v.breached && traitIs(v, 6) && v.chitinTurn !== turn) {
     v.chitinTurn = turn;
-    n = max(0, n - 2);
+    n = max(0,n-max(0,2-max(0,penetration(u,primary)-plating(v))));
     skillSignal(v, "Chitinpanzer");
   }
   if (n > 0 && perk(v, "soak") && v.soaked !== turn) {
@@ -192,7 +202,7 @@ function kitPlan(u, v) {
     : clamp(
         85 +
           (v.vulnerable ? 20 : 0) +
-          perk(u, "laser") -
+          perk(u, "laser") - (u.blind?30:0) -
           (v.boss ? 15 : 0) +
           (v.tagged ? 15 : -cover(peek || u, v)) +
           (high(u) && !high(v) ? 15 : 0),
@@ -201,14 +211,14 @@ function kitPlan(u, v) {
       );
   const detail = [
     "Heranziehen" + (to && burning(to) ? " · Feuer −2 LP" : ""),
-    3 + perk(u, "impact") + " Schaden · " + chance + " %",
-    4 + perk(u, "impact") + " Schaden · Blutung",
+    armouredDamage(v,3+perk(u,"impact"),u,false) + " Schaden · " + chance + " %",
+    armouredDamage(v,4+perk(u,"impact"),u,false) + " Schaden · Blutung",
     "+" + min(5 + perk(u, "med"), v.maxHp - v.hp) + " LP",
     (recon ? "Scan · Radius " + scanRadius(u) + " Felder" : "") +
       (enemy ? " · Markierung +15 %" : ""),
     5 + perk(u, "wall") + " Schaden abfangen",
     area ? 7 + perk(u, "charge") + " Schaden" + warning(area) : "",
-    2 + perk(u, "impact") + " Schaden · Betäubung",
+    armouredDamage(v,2+perk(u,"impact"),u,false) + " Schaden · Betäubung",
   ][k];
   return {
     u,
@@ -348,7 +358,7 @@ function updateKit(m, dt) {
       if (perk(u, "kitPoison")) inflict(v, "poison");
       m.report +=
         " −" +
-        wound(v, (k === 1 ? 3 : k === 2 ? 4 : 2) + perk(u, "impact")) +
+        wound(v, (k === 1 ? 3 : k === 2 ? 4 : 2) + perk(u, "impact"),u) +
         " LP" +
         (v.hp ? (k === 7 ? " · Betäubt" : "") : " · K. o.");
     }

@@ -23,7 +23,7 @@ function hqHead(op,title){
 function hqOffers(a,ids,hireMode=false){
   return `<div class="hqChoices">${ids.map((n,j)=>`<button data-ability="${n}" ${hireMode?'aria-pressed="false"':""}>
     <small>${[a.animal,weapons[a.w],extras[a.kit][0]][j]}</small>
-    <b>${n>=182?"✦ ":""}${perkName(n)}</b><span>${skill(n)[1]}</span>
+    <b>${isPower(n)?"✦ ":""}${perkName(n)}</b><span>${skill(n)[1]}</span>
     </button>`).join("")}</div>`;
 }
 function agentDetails(a){

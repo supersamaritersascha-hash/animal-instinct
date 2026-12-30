@@ -37,8 +37,8 @@ with sync_playwright() as pw:
     assert not p.is_visible("#dossier")
     assert p.evaluate("""()=>{
       delete testFoe.sting;
-      for(let kind=4;kind<=11;kind++){
-        testFoe.kind=kind;testFoe.boss=kind===11;
+      for(let kind=4;kind<=14;kind++){
+        testFoe.kind=kind===14?10:kind;testFoe.boss=kind===14;
         inspectGuard(testFoe);
         const info=document.querySelector('#dossier')?.textContent;
         if(!dlg.open||!info.includes(testFoe.boss?'Reflexsprung':doctrines[kind-4].skill))return false;

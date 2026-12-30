@@ -168,6 +168,7 @@ function applyThreat(){
     v.mods={aim:i*2,crit:i};
     if(v.officer)names[v.i]="Offizier · "+names[v.i];
     if(i>=3&&!v.boss&&j%2===0)v.barrier=v.armorPlate=1;
+    if(i>=2 && (v.boss||v.officer||v.kind===10||((j+job.code)%4<i-2)))v.plating=1;
   });
   caches.forEach((f,j)=>{
     // Each crate has fixed contents for a given layout, even after reloading.
@@ -287,7 +288,7 @@ function restoreOperation(data){
   const known=[...op.roster,...op.market,...op.graves].map(a=>a.name);
   check(unique(known)&&known.every(n=>callsigns.includes(n)));
   const base=a=>{
-    check(num(a.kind,0,7)&&num(a.w,0,9)&&num(a.kit,0,7));
+    check(num(a.kind,0,9)&&num(a.w,0,9)&&num(a.kit,0,7));
     return {...species[a.kind],name:a.name,w:a.w,kit:a.kit,role:roles[a.w]+" · "+modifiers[a.kit]};
   };
   const offers=(a,row)=>{
@@ -325,7 +326,7 @@ function restoreOperation(data){
   }
   check(op.hq?available+market.length>=4:!market.length);
   const graves=op.graves.map(({name,kind,at,xp})=>{
-    check(num(kind,0,7)&&num(at,1,op.index)&&num(xp,0,3000));
+    check(num(kind,0,9)&&num(at,1,op.index)&&num(xp,0,3000));
     return {name,kind,at,xp};
   });
   const reports=op.reports.map(({rounds,kills,credits,parts,cases,loot=[],rows})=>{
@@ -333,7 +334,7 @@ function restoreOperation(data){
     check(list(rows,4)&&rows.length===4);
     check(list(loot,cases)&&loot.every(validModule));
     return {rounds,kills,credits,parts,cases,loot,rows:rows.map(({name,kind,gain,state})=>{
-      check(known.includes(name)&&num(kind,0,7)&&num(gain,0,500)&&["dead","rest","fit"].includes(state));
+      check(known.includes(name)&&num(kind,0,9)&&num(gain,0,500)&&["dead","rest","fit"].includes(state));
       return {name,kind,gain,state};
     })};
   });

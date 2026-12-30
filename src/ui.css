@@ -1568,3 +1568,4 @@ dialog:has(#dossier){padding:0;width:min(410px,94vw);max-height:91dvh;background
 #actions #power:not(.on){border-color:#b78ce9;background:linear-gradient(140deg,#382c57,#181f3b)}
 #actions #power svg{color:#e6bcff}
 @media(max-width:520px){#recruits .starters button{font-size:13px;overflow-wrap:anywhere}#recruits .starters small{font-size:11px}#recruits .starters button:first-child{width:68%;left:16%}#recruits .starters button:first-child span{width:140%;left:-20%}.startRow{gap:5px}}
+#lab #labCrew{width:auto;padding:5px 12px;font:17px hud;color:var(--acid);background:#102e36;border:1px solid #47787d}

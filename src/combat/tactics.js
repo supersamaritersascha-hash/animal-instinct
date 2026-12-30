@@ -118,7 +118,7 @@ function warning(area) {
   for (const [v, n] of area.damage)
     if (exposed(v))
       (v.i < 4 ? allies : enemies).push(
-        names[v.i] + " −" + min(max(0, n - (v.barrier || 0)), v.hp),
+        names[v.i] + " −" + min(max(0, armouredDamage(v,n,area.source||people[selected],area.primary)-(v.barrier||0)),v.hp),
       );
   return (
     (area.exploding?.size
@@ -130,8 +130,8 @@ function warning(area) {
     (allies.length ? " · ACHTUNG! " + allies.join(", ") : "")
   );
 }
-function wound(v, n) {
-  const loss = min(v.hp, absorb(v, n));
+function wound(v,n,u=null,primary=false) {
+  const loss = min(v.hp, absorb(v,n,u,primary));
   v.hurt = 1;
   if (training) return 0;
   v.hp -= loss;
@@ -215,7 +215,7 @@ function destroy(m, f, kind) {
   }
   props = props.filter((o) => !area.objects.has(o));
   for (const [v, n] of area.damage) {
-    const loss = wound(v, n);
+    const loss = wound(v,n,m.u,kind==="launcher"||kind==="fire");
     if (loss && v.i >= 4) {
       if (kind === "launcher" && perk(m.u, "shrapnel")) inflict(v, "bleed");
       if (kind === "fire" && perk(m.u, "gas")) inflict(v, "poison");

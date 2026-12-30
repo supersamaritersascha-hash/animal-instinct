@@ -2,6 +2,16 @@
 
 Isometrisches Taktikspiel im Browser. „Kampagne starten“ beginnt Operation Green Venom. Das Terminal Ost und der klassische Pier bleiben einzeln spielbar. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
 
+## Version 0.11.0 · Hahn, Ente und drei neue Gegner
+
+**Testmodus → Hahn & Ente testen → Test starten** lädt eine Hafenmission mit beiden Neuzugängen, ihren aktiven Fähigkeiten und allen drei neuen Gegnertypen. Der Kampagnenspielstand bleibt erhalten.
+
+- Der Hahn hat 10 LP und bewegt sich 5 Felder pro AP. Sein Visier bevorzugt markierte oder gepanzerte Ziele. **Zielanalyse** markiert ein Ziel in bis zu 7 Feldern Entfernung und setzt Rüstung und Chitin für diesen Spielerzug außer Kraft.
+- Die Ente hat 12 LP und bewegt sich 4 Felder pro AP. Ihr Instinkt greift bis 4 Felder. **Rauchpause** heilt im selben Radius 3 LP und entfernt Markierungen und Blendung. Beide Fähigkeiten kosten 1 AP und sind mit dem passenden Perk einmal pro Mission über T verfügbar.
+- Kakerlaken jagen Verwundete und bremsen mit einem Biss. Marienkäfer setzen nach einem Fausttreffer gegen dasselbe Ziel einen Aufwärtshaken mit Rückstoß. Libellendrohnen markieren, schützen Kameraden oder blenden. Mit I über einem sichtbaren Gegner öffnest du sein Profil.
+- Alle drei erscheinen im allgemeinen Zufallspool inklusive Stadtviertel. Die feste Mantis-Begleitung und die Originalbesetzung bei Kartencode 0 bleiben erhalten.
+- R1 und R2 senken Waffenschaden pro Treffer um 1 bzw. 2 bis auf mindestens 1. Kakerlaken und Marienkäfer haben von Anfang an R1. Ab dem dritten Einsatz können zusätzliche Panzerplatten hinzukommen. Jede Primärwaffe hat einen neuen Perk mit 2 Durchdringung. Überschüssige Durchdringung wirkt gegen Chitin. Schilde bleiben wirksam.
+
 ## Version 0.10.2 · Nahkampf und Darstellung
 
 - Schläger, Katana und Messer erreichen auf gleicher Höhe auch diagonale Nachbarn. An einer Gebäudeecke oder einem Container genügt eine freie Seite. Für einen direkten Angriff fällt kein Bewegungs-AP an. Auch ein Konter kann diagonal auslösen.

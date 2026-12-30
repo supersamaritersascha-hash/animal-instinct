@@ -5,6 +5,7 @@ const read = (p) => readFileSync(p, "utf8");
 const json = (p) =>
   JSON.stringify(JSON.parse(read(p))).replaceAll("<", "\\u003c");
 const assets = {
+  crew11:"characters/crew11.webp",
   insect:"characters/insect.png",
   mantis:"characters/mantis.png",
   pibbles: "characters/pibbles.webp",
@@ -37,6 +38,7 @@ const parts = [
   "render/architecture",
   "render/pose",
   "render/beetles",
+  "render/agents11",
   "render/actors",
   "combat/actions",
   "render/effects",

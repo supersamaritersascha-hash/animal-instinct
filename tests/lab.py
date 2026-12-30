@@ -21,6 +21,11 @@ with sync_playwright() as pw:
     p.click("#labBack")
     assert p.locator('[data-starter][aria-pressed=true]').count()==1
     p.click("#openLab")
+    p.click("#labCrew")
+    assert p.locator("#labLoad select").first.input_value()=="8"
+    assert [s.input_value() for s in p.locator("#labFoes select").all()[::2]][:3]==["11","12","13"]
+    p.click("#labBack")
+    p.click("#openLab")
     p.select_option("#labStage","2")
     p.fill("#labCode","7825")
     p.locator("#labLoad select").nth(0).select_option("0")
@@ -30,7 +35,7 @@ with sync_playwright() as pw:
         item.click()
     for i in [0,3,6,9,12]:
         p.locator("#labPerks button").nth(i).click()
-    assert p.locator("#labPerks button:disabled").count()==17
+    assert p.locator("#labPerks button:disabled").count()==18
     p.locator("#labFoes select").nth(0).select_option("9")
     p.locator("#labFoes select").nth(1).select_option("8")
     p.click("#labStart")

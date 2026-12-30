@@ -46,8 +46,8 @@ with sync_playwright() as pw:
                 for row in p.locator(".offerRow").all():
                     row.locator("button").first.click()
                 p.click("#travel")
-    p.evaluate("let old=JSON.parse(readSave());old.format=1;old.squad.forEach(a=>a.perks=[3*a.kind,3*(a.w+8)]);resumeGame(JSON.stringify(old))")
-    assert p.evaluate("run.format===3&&team.every(a=>a.perks.length===5&&a.perks[0]===3*a.kind&&a.perks[1]===3*(a.w+8))")
+    p.evaluate("let old=JSON.parse(readSave());old.format=1;old.squad.forEach((a,i)=>a.kind=i);old.squad.forEach(a=>a.perks=[branchIds(poolFor(a)[0])[0],3*(a.w+8)]);resumeGame(JSON.stringify(old))")
+    assert p.evaluate("run.format===3&&team.every(a=>a.perks.length===5&&a.perks[0]===branchIds(poolFor(a)[0])[0]&&a.perks[1]===3*(a.w+8))")
     assert not errors,errors
     browser.close()
     print("Briefings, recruitment, save and legacy load OK")

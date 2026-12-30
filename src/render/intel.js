@@ -30,7 +30,7 @@ function inspectGuard(v) {
       : readyIn(v)
         ? "In " + readyIn(v) + (readyIn(v) === 1 ? " Runde" : " Runden")
         : "Bereit";
-  const detail = v.boss
+  const detail = !d.cd&&!v.boss?"Jede Runde":v.boss
     ? ""
     : (d.range ? d.range + " Felder" : "Bis " + v.pace + " Felder") +
       " · " +
@@ -42,8 +42,8 @@ function inspectGuard(v) {
       : statusText(v);
   dlg.innerHTML = `<article id="dossier">
  <div class="intelHeader"><span>SYNDIKAT &nbsp; / &nbsp; KONTAKT ${String(v.i).padStart(2, "0")}</span><button aria-label="Schließen">✕</button></div>
- <div class="identity"><canvas width="180" height="180"></canvas><div><small>${d.role} &nbsp; / &nbsp; ${active}</small><h2>${names[v.i]}</h2><strong>${v.boss ? "Vierarmig · Klingen und Pistolen" : weapons[v.w] + (v.w >= 2 ? " · " + v.ammo + "/" + maxClip(v) : "")}</strong></div></div>
- <div class="intelStats"><span>${v.hp} / ${v.maxHp} LP</span><span>${v.pace} Felder / AP</span><span>Sicht ${sightRange(v)}</span></div>
+ <div class="identity"><canvas width="180" height="180"></canvas><div><small>${d.role} &nbsp; / &nbsp; ${active}</small><h2>${names[v.i]}</h2><strong>${v.boss ? "Vierarmig · Klingen und Pistolen" : (naturalArms[v.kind]||weapons[v.w]) + (v.w >= 2 ? " · " + v.ammo + "/" + maxClip(v) : "")}</strong></div></div>
+ <div class="intelStats"><span>${v.hp} / ${v.maxHp} LP${plating(v)?" · Rüstung "+plating(v):""}</span><span>${v.pace} Felder / AP</span><span>Sicht ${sightRange(v)}</span></div>
  ${warning ? '<div class="intelWarning">⚠ ' + warning + "</div>" : ""}
  <section><small>PASSIV</small><h3>${d.passive}</h3>${d.trait}${traitIs(v, 6) && v.chitinTurn === turn ? " In dieser Runde verbraucht." : ""}</section>
  <section><b>${state}</b><small>SPEZIAL</small><h3>${d.skill}</h3>${d.rule}<small>${detail}</small></section>
@@ -130,6 +130,15 @@ function techniqueEffects() {
         x - 12 + n * 6,
         y - n * 10,
       );
+  } else if(traitIs(m.u,13)){
+    const col={lock:"#ff596c",ward:"#45ffeb",flash:"#ffe288",pulse:"#de82ff"}[m.tech];
+    c.globalAlpha=clamp(1.7-m.t*2,0,1);
+    line(col,2,x,y-46,x+(a-x)*p,y-46+(b-y+14)*p);
+    if(p===1){
+      glow(col+"99",a,b-36,53);
+      if(m.tech==="ward")oval("#48ffd53d",a,b-36,32,46);
+      if(m.tech==="flash")for(let j=0;j<10;j++)line(col,2,a,b-41,a+cos(j*.628)*36,b-41+sin(j*.628)*36);
+    }
   } else if (m.tech === "web") {
     if (p < 1)
       oval(
