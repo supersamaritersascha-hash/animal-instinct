@@ -72,7 +72,6 @@ function powerPlan(u,f){
 function usePower(f){
   const u=people[selected],q=powerPlan(u,f);
   if(q.error){aimTile=null;refreshActions();return tip(q.error)}
-  if(!sameTile(aimTile,f)){aimTile=f;until=0;refreshActions();return}
   cancelAim();
   u.ap--;u.spent=true;
   faceToward(u,f);
@@ -83,10 +82,10 @@ function usePower(f){
 function powerPreview(u,f){
   const [title,desc]=powers[u.kind],q=f&&powerPlan(u,f);
   if(q&&!q.error){
-    for(const p of q.tiles)tile("#70fff55c",...pos(p),.93);
+    drawSurfaceBatch(q.tiles,p=>tile("#70fff55c",...pos(p),.93));
     if(q.landing)for(let i=1;i<=16;i++)oval(yellow,...arcPoint(u,q.landing,i/16),2,2);
   }
-  return title+" · "+(q?.error||desc)+(aimTile?" · Bestätigen":"");
+  return title+" · "+(q?.error||desc)+(q&&!q.error?" · Klick zum Einsatz":" · Ziel anklicken");
 }
 function updatePower(m,dt){
   const {u,origin,landing,tiles}=m,k=u.kind;

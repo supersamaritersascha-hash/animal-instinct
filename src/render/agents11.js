@@ -82,6 +82,13 @@ function dragonfly(phase,rear){
   if(!rear)head();
   c.restore();
 }
+// Short, bent guard pose; two successive arm extensions within each attack.
+function ladyPunchPose(t,hook=false,attacking=true){
+  const pulse=(a,b,d)=>{if(!attacking||t<=a||t>=d)return 0;
+    const k=t<b?(t-a)/(b-a):(d-t)/(d-b);return k*k*(3-2*k)};
+  const first=pulse(.035,.17,.30),second=pulse(.25,.42,.64);
+  return {far:hook?second:first,near:hook?first:second,drive:Math.max(first,second)};
+}
 function syndicateSprite(u){
   const [x,y]=pos(u),m=motion?.u===u?motion:null;
   const stride=m?.p.length?m.walk:0,t=stride?0:m?.t||0;
@@ -89,7 +96,9 @@ function syndicateSprite(u){
   const [a,b]=viewDelta(...(u.facing||[1,0])),rear=a+b<0;
   c.save();c.translate(x,y);c.scale(u.dir,1);
   if(u.down){c.globalAlpha*=1-u.down;c.rotate(1.3*u.down)}
-  c.translate(attack*9-5*u.hurt,0);
+  const hook=u.kind===12&&m?.damage===6;
+  const punches=ladyPunchPose(t,hook,!!m?.target&&!m?.p?.length);
+  c.translate((u.kind===12?6*punches.drive:attack*9)-5*u.hurt,0);
   if(u.kind===11){
     c.translate(0,-abs(sin(stride))*2);roach(stride,attack,rear);
   }else if(u.kind===13){
@@ -97,26 +106,54 @@ function syndicateSprite(u){
   }else{
     c.lineJoin=c.lineCap="round";
     const step=sin(stride)*8;
-    for(const side of [-1,1]){
-      const foot=side*(13+step);
-      limb(8*side,-26,foot+3,-16,15,"#46506a","#79869a");
-      limb(foot+3,-16,foot,-4,13,"#232433","#614447");
-      rect(ink,foot-7,-8,20,10);rect("#85635b",foot-5,-7,14,3);
+    for(const side of [1,-1]){
+      const delta=step*side*.68,lift=max(0,side*sin(stride))*5;
+      const foot=side*13+delta,knee=side*10+delta*.6+2,ky=-15-lift*.45;
+      limb(8*side,-26,knee,ky,13,"#46506a","#79869a");
+      limb(knee,ky,foot,-4-lift,11,"#232433","#614447");
+      rect(ink,foot-6,-8-lift,18,10);rect("#85635b",foot-4,-7-lift,12,3);
     }
     c.translate(0,-abs(step)*.45+sin(time*3)*1.3);
-    const hook=u.jabTurn===turn&&u.jabTarget===m?.target?.i&&m?.damage===6;
-    const fist=s=>{
-      const hit=(hook?s<0:s>0)?attack:0;
-      const hx=18+s*15+hit*(s<0?50:20),hy=-42+s*5-hit*(hook?25:5);
-      const ex=s*25+hit*17,ey=-24-hit*13;
-      limb(s*18,-42,ex,ey,13,"#852a32","#e54942");
-      limb(ex,ey,hx,hy,12,"#4f3538","#94665b");
-      oval(ink,hx,hy,13,12);oval("#a8775e",hx,hy,11,10);
-      rect("#d5be8d",hx-10,hy-5,20,9);
-      for(let j=-7;j<=7;j+=5)line("#785347",2,hx+j,hy-5,hx+j-2,hy+4);
-      line("#fff1b7",2,hx-7,hy-5,hx+7,hy-5);
+    const armPose=far=>{
+      const hit=far?punches.far:punches.near;
+      // Raster already shows the upper red chitin arm. The moving elbow
+      // starts at its lower edge, not on the shoulder shell or vest.
+      const ax=rear?(far?-23:19):(far?24:-18),ay=rear?-32:-32;
+      const ex=ax+hit*(far?7:15),ey=ay-hit*6;
+      const restX=rear?(far?-17:28):(far?28:4);
+      const restY=rear?(far?-44:-41):(far?-42:-39);
+      const hx=restX+hit*(rear?(far?47:15):(far?14:28));
+      const hy=restY-hit*(hook?6:1);
+      return {ax,ay,ex,ey,hx,hy,far};
     };
-    fist(1);c.drawImage(rear?insectBacks[8]:insectFaces[8],-38,-92,76,76);fist(-1);
+    const fore=({ax,ay,ex,ey,hx,hy,far})=>{
+      // A tiny moving elbow segment only; no duplicate upper bicep.
+      if(hypot(ex-ax,ey-ay)>1)limb(ax,ay,ex,ey,8,"#8a302f","#cc5148");
+      articulatedForearm(ex,ey,hx,hy,9.5,"#513239","#8f6657",null);
+      const theta=Math.atan2(hy-ey,hx-ex);
+      c.save();c.translate(hx,hy);c.rotate(theta*.38);
+      oval(ink,0,0,9.2,8.5);oval("#9c7055",0,0,7.6,7);
+      rect("#d5be8d",-6.5,-3.3,13,6.6);
+      for(let j=-4;j<=4;j+=4)line("#785347",1.2,j,-3,j-1,2.7);
+      line("#fff1b7",1.1,-5,-3.4,5,-3.4);
+      c.restore();
+    };
+    // Anatomical depth: both upper arms attach behind the sprite's shoulder
+    // armour. The nearer forearm can cross the chest, never the shoulder.
+    // The visible shoulder changes with the rear-facing atlas.
+    const near=armPose(false),far=armPose(true);
+    const art=rear?insectBacks[8]:insectFaces[8],body=()=>c.drawImage(art,-38,-92,76,76);
+    fore(far);
+    if(rear){
+      // A rear-facing fighter's arms lie forward of the torso, not across
+      // the back of the wing cases. Only the visible outer ends survive.
+      fore(near);body();
+    }else{
+      body();fore(near);
+      // Restore exactly the black pauldron and red upper chitin arm above
+      // the elbow. Do not copy a rectangle containing the chest/fist.
+      atlasOccluder(body,76,76,-38,-92,[[18,108],[23,96],[32,87],[44,85],[57,91],[65,104],[69,116],[67,128],[61,137],[50,145],[39,147],[27,141],[20,132]]);
+    }
   }
   c.restore();
 }

@@ -252,11 +252,6 @@ function useKit(v) {
     return tip(q.error);
   }
   until = 0;
-  if (!sameTile(aimTile, v)) {
-    aimTile = v;
-    refreshActions();
-    return;
-  }
   if (!training) {
     u.ap--;
     if (extras[u.kit][2]) u.uses--;

@@ -106,7 +106,7 @@ const js = [
   body,
 ].join("\n");
 let html = read("src/index.html")
-  .replace("@@styles", () => read("src/ui.css")+"\n"+read("src/headquarters.css"))
+  .replace("@@styles", () => read("src/ui.css")+"\n"+read("src/headquarters.css")+read("src/tactical.css"))
   .replace("@@game", () => js);
 html = html.replace(/@@(\w+)/g, (_, key) =>
   readFileSync("assets/" + assets[key]).toString("base64"),

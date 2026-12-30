@@ -59,6 +59,23 @@ with sync_playwright() as pw:
     p.click("#loadGame")
     p.click("#accept")
     assert p.evaluate(key)==city
+    # New maritime test mode: real UI entry, physical deck, seeded replay.
+    p.evaluate("openDraft(true)")
+    p.click("#shipLab")
+    assert p.input_value("#labArea")=="ship"
+    p.fill("#labCode","7825")
+    p.click("#labStart")
+    p.click("#accept")
+    p.wait_for_function("!busy()")
+    assert p.evaluate("pier.area==='ship'&&run.lab&&run.code===7825")
+    assert p.evaluate("!playableDeck(0,0)&&blocked(0,0)&&props.some(o=>o.skin==='shipHelm')")
+    assert p.evaluate("pier.buildings[0].kind==='bridge'&&pier.blocks.length===6")
+    assert p.evaluate("rangeFor(people[0],people[0].ap*movePace(people[0])).every(f=>playableDeck(f.x,f.y))")
+    for rotation in range(4):
+        p.evaluate("rotateView(1)")
+        p.wait_for_timeout(150)
+        assert not errors,errors
+    assert p.evaluate("readSave()")==snapshot
     assert not errors,errors
-    print("Editor, alarm, test replay and unchanged campaign OK")
+    print("Editor, alarm, test replay, maritime map and unchanged campaign OK")
     browser.close()

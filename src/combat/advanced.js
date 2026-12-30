@@ -98,12 +98,6 @@ function suppress(v) {
     refreshActions();
     return tip(q.error);
   }
-  if (aimTile !== v) {
-    aimTile = v;
-    until = 0;
-    refreshActions();
-    return;
-  }
   perform(q);
 }
 // Interrupt only after a completed step. A counter never pushes the mover

@@ -274,6 +274,10 @@ function update(dt) {
     faceToward(u, v, m.peek || u);
     m.angle = Math.atan2(b - y, abs(a - x));
     m.t += dt;
+    if(traitIs(u,12)&&!m.jabShown&&m.t>=.17){
+      m.jabShown=true;
+      if(exposed(u)) playSample(1,.28,1.3);
+    }
     if (m.hits < m.hitsPlanned && m.t > times[u.w][m.hits]) {
       strike(m);
       m.hits++;

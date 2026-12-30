@@ -65,6 +65,15 @@ function projectProp(o) {
   return o;
 }
 const propDepth = (o) => (viewTurn % 2 ? o.w : o.d);
+function renderBays(o){
+  if(!["rack","shelf"].includes(o.skin))return [o];
+  const alongX=o.w>=o.d, count=alongX?o.w:o.d;
+  return Array.from({length:count},(_,i)=>projectProp({
+    ...o,x:o.x+(alongX?i:0),y:o.y+(alongX?0:i),w:1,d:1,
+    skin:i===Math.floor(count/2)?"rackBayMiddle":"rackBayEnd",
+    renderTurn:(viewTurn+(alongX?0:1))%4,renderParent:o
+  }));
+}
 // A building has two independent walkable surfaces above the same grid cells.
 // Containers and catwalks still occupy their full ground footprint.
 const rooms = new Map(),
@@ -101,7 +110,7 @@ function makeRooms() {
             ([a, b, h, k]) => x === a && y === b && dx === h && dy === k,
           );
           const glass =
-            !door && n > 0 && n < len - 1 && (n % 3 !== 0 || r.kind === "lab");
+            !door && (r.kind==="bridge" ? dy===-1 || n>0&&n<len-1 : n > 0 && n < len - 1 && (n % 3 !== 0 || r.kind === "lab"));
           const wall = { x, y, dx, dy, n, len, door, glass };
           Object.defineProperty(wall, "r", { value: r });
           r.walls.push(wall);
@@ -115,6 +124,7 @@ function partition(a, b) {
   return boundaries.get(boundaryId(a.x, a.y, b.x, b.y));
 }
 function passage(a, b) {
+  if(!playableDeck(a.x,a.y)||!playableDeck(b.x,b.y))return false;
   if (a.deck || b.deck) return !!a.deck === !!b.deck && roomAt(a) === roomAt(b);
   if (!rooms.size || roomAt(a) === roomAt(b)) return true;
   const edge = partition(a, b);
@@ -187,7 +197,7 @@ function travel(a, b, adj = false, limit = Infinity) {
     for (let i = o.x; i < o.x + o.w; i++)
       for (let j = o.y; j < o.y + o.d; j++)
         if (!(o.t <= 2 && high({ x: i, y: j }))) solid.add(i * size + j);
-  const occupied = (f) => taken.has(cellId(f)) || solid.has(cellId(f));
+  const occupied = (f) => !playableDeck(f.x,f.y)||taken.has(cellId(f)) || solid.has(cellId(f));
   for (const f of q) {
     if (
       b &&
@@ -259,7 +269,13 @@ function openRoom(r) {
       ))
   );
 }
+function playableDeck(x,y){
+  if(pier.area!=="ship"||!pier.deckCells)return true;
+  x=round(x);y=round(y);
+  return x>=0&&x<size&&y>=0&&y<size&&!!pier.deckCells[x*size+y];
+}
 function onDisplay(f) {
+  if(!playableDeck(f.x,f.y))return false;
   if (high(f)) return !groundView && (!f.deck || !openRoom(roomAt(f)));
   const r = roomAt(f);
   return !r || openRoom(r);
@@ -296,6 +312,7 @@ const high = ({ x, y, deck }) =>
   (!rooms.has(x * size + y) || !!deck);
 const heightAt = (f) => (high(f) ? (f.deck ? 92 : 54) : 0);
 function canStep(a, b) {
+  if(!playableDeck(a.x,a.y)||!playableDeck(b.x,b.y))return false;
   if (high(a) === high(b)) return passage(a, b);
   const [top, base] = high(a) ? [a, b] : [b, a];
   if (high(a) && !roomAt(b) && dist(a, b) === 1) return true;
@@ -316,6 +333,7 @@ function dist(a, b) {
   return hypot(a.x - b.x, a.y - b.y);
 }
 const blocked = (x, y, deck = false, knownOnly = false) =>
+  !playableDeck(x,y) ||
   x < 0 ||
   y < 0 ||
   x >= size ||

@@ -70,7 +70,7 @@ function sweep(center, radius, callback) {
       y++
     ) {
       const f = { x, y };
-      if (dist(center, f) > radius) continue;
+      if (dist(center, f) > radius||!playableDeck(x,y)) continue;
       callback(f);
       const roof = roofs.get(x * size + y);
       if (roof?.deck) callback(roof);
@@ -133,6 +133,7 @@ function refreshRecon() {
   for (const v of people.slice(4)) {
     if (!v.hp) {
       r.memory.delete(v.i);
+      r.sounds.delete(v.i);
       continue;
     }
     v.spotted =
@@ -182,6 +183,18 @@ function intelTurn() {
   recon.scans = [];
   recon.stamp = "";
   refreshRecon();
+}
+function faceIdleGuards(){
+  if(training||motion)return;
+  const allies=living(true);
+  for(const u of living(false)){
+    if(u.waiting||u.stunned||u.down||!u.hp)continue;
+    // Use the enemy's own sight and corner rules, not the player's knowledge.
+    const candidates=allies.filter(a=>!recon&&!insectAI(u)||sees(u,a)||(dist(u,a)<=sightRange(u)&&cornerShot(u,a)));
+    const nearest=candidates.sort((a,b)=>dist(u,a)-dist(u,b)||a.i-b.i)[0];
+    if(nearest)faceToward(u,nearest);
+    else if(u.trail&&turn-u.trail.turn<=2)faceToward(u,u.trail);
+  }
 }
 function watchTargets(u) {
   if (!recon && !insectAI(u)) return living(true);

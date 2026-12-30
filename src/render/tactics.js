@@ -69,7 +69,7 @@ function arcPoint(u, f, t) {
 function blastPreview(f, kind) {
   const area = blast(f, kind),
     smoke = kind === "smoke";
-  for (const p of area.tiles) {
+  drawSurfaceBatch(area.tiles,p=>{
     const [x, y] = pos(p);
     tile(smoke ? "#8aeaff66" : "#ff381969", x, y, 0.94);
     line(
@@ -86,7 +86,7 @@ function blastPreview(f, kind) {
       x - 52,
       y,
     );
-  }
+  });
   return warning(area);
 }
 function grenadePreview(u, f) {
@@ -102,7 +102,7 @@ function grenadePreview(u, f) {
     (mode === "frag"
       ? "4 Schaden" + warn
       : "Blockiert Schüsse bis zur nächsten Runde") +
-    (aimTile ? " · Wurf bestätigen" : " · Ziel wählen")
+    " · Klick zum Werfen"
   );
 }
 function statusIcon(v, x, y) {
@@ -193,6 +193,23 @@ function drawRail(x,y,dx,dy){
       if(k>0 && people.slice(0,4).some(v=>!v.hp && v.x===x && v.y===y && high(v)))c.globalAlpha*=.35;
       c.translate(a + h * 28, b + k * 12);
       c.transform(h, (-k * 3) / 7, 0, 1, 0, 0);
+      if(propAt(x,y)?.skin==="slidePlatform"){
+        // Open protective bars, matching the game's normal 22 px half-cover edge.
+        // On the chute-facing edge the narrow horizontal bar leaves entry below visible.
+        for(const X of [-24,24]){
+          line(ink,7,X,0,X,-23);line("#367c82",4,X,0,X,-23);
+          line("#9fece1",1,X-1,-1,X-1,-23);
+        }
+        line(ink,7,-24,-23,24,-23);line("#ef795b",4,-24,-23,24,-23);
+        line("#ffd1a0",1,-23,-25,23,-25);
+        if(dx!==1){
+          line(ink,5,-23,-11,23,-11);line("#df9a51",3,-23,-11,23,-11);
+          for(const X of [-12,0,12]){
+            line(ink,4,X,-2,X,-22);line("#b76847",2,X,-2,X,-22);
+          }
+        }
+        c.restore();return;
+      }
       // Two visible faces and a narrow top lip parallel to the roof edge.
       const offset=4*h;
       poly("#071325",-24,-21,24,-21,24+offset,-25,-24+offset,-25);

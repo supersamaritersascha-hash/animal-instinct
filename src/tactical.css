@@ -1,0 +1,19 @@
+
+
+/* Offset tactical card and compact range legend. Never cover the crosshair or central action. */
+#targetHUD{top:clamp(150px,18vh,182px);left:auto;right:clamp(56px,6vw,86px);transform:none;width:min(278px,36vw);padding:9px 11px}
+#targetHUD.on-left{left:2.4vw;right:auto}
+#targetHUD #thTitle{font-size:21px}
+#targetHUD .th-metrics{gap:9px}
+#tacticalLegend{position:absolute;z-index:3;top:111px;left:2.4vw;pointer-events:none;background:#071321e9;border:1px solid #446477;border-radius:4px;padding:7px 9px;color:#e8f1f8;font:14px hud;letter-spacing:.3px;white-space:nowrap}
+#tacticalLegend i{display:inline-block;width:10px;height:10px;margin:0 4px 0 0;border:1px solid currentColor;vertical-align:0}
+#tacticalLegend .ap1{background:#26dace;color:#54f4e3}
+#tacticalLegend .ap2{background:#eeb23c;color:#ffca50}
+#tacticalLegend .ap3{background:#ff8554;color:#ff986d}
+#tacticalLegend .shot{background:#fb7374;color:#ff867e}
+#tacticalLegend .special{background:#69dfee;color:#a7f1ff}
+@media(max-width:700px){#tacticalLegend{top:106px;left:2vw;font-size:12px;padding:5px 6px}
+#targetHUD{top:149px;right:42px;width:min(225px,50vw);padding:6px 8px}#targetHUD.on-left{left:2vw;right:auto}
+#targetHUD #thTitle{font-size:18px}#targetHUD .th-metrics strong{font-size:22px}#targetHUD .th-metrics{gap:5px}#targetHUD #thDetail{max-height:52px;font-size:12px}}
+@media(max-height:500px){#tacticalLegend{top:73px;font-size:11px;padding:3px 6px}
+#targetHUD{top:103px;right:48px;width:min(230px,30vw);padding:5px 8px}#targetHUD.on-left{left:2vw;right:auto}#targetHUD .th-metrics{padding:4px 0}#targetHUD .th-metrics strong{font-size:23px}}

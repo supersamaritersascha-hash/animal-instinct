@@ -31,7 +31,7 @@ with sync_playwright() as pw:
         assert p.evaluate("team.every((a,i)=>a.perks.length===2*run.stage+1&&new Set(a.perks).size===a.perks.length&&people[i].maxHp===a.hp+(bonuses(a).hp||0))")
         p.wait_for_function("document.querySelector('#chat p').textContent.length>2")
         p.click("#fast")
-        assert p.locator("#chat p").count()==3
+        assert p.locator("#chat p").count()==p.evaluate("legacyBrief(run.stage,pier.area).length")
         if os.getenv("SHOTS") and not stage:p.screenshot(path="/tmp/call54.jpg")
         p.click("#accept")
         p.wait_for_function("!dlg.open")

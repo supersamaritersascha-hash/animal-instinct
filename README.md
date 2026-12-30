@@ -2,6 +2,16 @@
 
 Isometrisches Taktikspiel im Browser. „Kampagne starten“ beginnt Operation Green Venom. Das Terminal Ost und der klassische Pier bleiben einzeln spielbar. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
 
+## Version 0.12.3 · Schiffsdeck, Taktik und Figuren
+
+**Rekrutierung → ⚓ Schiffsdeck testen**: Ein prozeduraler Frachter bildet den Prototyp für den kommenden maritimen Kampagnenabschnitt. Die bestehende Green-Venom-Kampagne und der Godot-Port bleiben eigenständig.
+
+- Sechs variable Frachtbereiche, durchgängige Gänge, Reling als Deckung, Rettungsboote und begehbare Schiffsbrücke mit Steuerstand, Kartentisch und Funkanlage. Wasser ist kein Spielfeld. Panoramafenster und transparente Vorderwände erhalten den Überblick bei Kameradrehungen.
+- HD-Schiffsobjekte und getrennte Kistenstapel; korrigierte Schulter-, Arm- und Handgelenke in den Front- und Rückansichten. Der Marienkäfer schlägt abwechselnd mit beiden Armen, ohne Änderung des mechanischen Treffers.
+- Blau bedeutet nach der Bewegung verbleibende AP, Gelb das Ende des Agentenzugs. Erhöhte Flächen behalten ihren eigenen Bewegungsbereich; Zielinformationen stehen seitlich. Spezialaktionen werden mit einem Klick auf das Ziel ausgelöst.
+- Beutebeschriftungen bleiben im Vordergrund; Geräuschhinweise verschwinden beim Entdecken ihres jeweiligen Gegners. Pibbles liefert vor den Einsätzen eine erzählerische Einweisung in Mantis' Netzwerk.
+- Rutschenplattform mit drei Deckungsseiten und Leiter; verbesserte Tiefensortierung in Lagerhallen.
+
 ## Version 0.11.0 · Hahn, Ente und drei neue Gegner
 
 **Testmodus → Hahn & Ente testen → Test starten** lädt eine Hafenmission mit beiden Neuzugängen, ihren aktiven Fähigkeiten und allen drei neuen Gegnertypen. Der Kampagnenspielstand bleibt erhalten.

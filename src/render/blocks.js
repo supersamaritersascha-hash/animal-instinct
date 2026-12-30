@@ -10,23 +10,23 @@ function createBlockSprites(){
 const createCanvas=canvas;
 const ink="#091527", dark="#1b2e45", steel="#55738a", light="#a6c4ca", gold="#ffbc43", ice="#61fff1", pink="#ff5998";
 const metals=[light,steel,dark],night=["#425776","#20324e","#122036"],wood=["#ffcb78","#b66b3b","#774339"],red=["#ff9474","#d64748","#852e45"],yellow=["#ffe38b","#eb9129","#a0562b"],blue=["#75dfdf","#218598","#155268"];
-let c,turn,seed=1;
+let c,turn,seed=1,detail=1;
 function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 function pt(x,y,z=0){
  for(let i=0;i<turn;i++)[x,y]=[-y,x];
- return [Math.round(28*(x-y)),Math.round(12*(x+y)-z*.5)];
+ return detail>1?[28*(x-y),12*(x+y)-z*.5]:[Math.round(28*(x-y)),Math.round(12*(x+y)-z*.5)];
 }
 function poly(color,points,stroke){
  c.beginPath();for(const v of points)c.lineTo(...v);c.closePath();c.fillStyle=color;c.fill();
  if(stroke){c.lineWidth=1;c.strokeStyle=stroke;c.stroke()}
 }
-function rect(col,x,y,w,h){c.fillStyle=col;c.fillRect(Math.floor(x),Math.floor(y),w,h)}
+function rect(col,x,y,w,h){c.fillStyle=col;c.fillRect(detail>1?x:Math.floor(x),detail>1?y:Math.floor(y),w,h)}
 function line(col,w,a,b){c.beginPath();c.moveTo(...a);c.lineTo(...b);c.lineWidth=w;c.strokeStyle=col;c.stroke()}
 function oval(col,x,y,w,h){c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=col;c.fill()}
 function box(x,y,z,w,d,h,p,edge=ink){
  let X=w/2,Y=d/2;
  let v=[[-X,-Y],[X,-Y],[X,Y],[-X,Y]].map(([u,v])=>pt(x+u,y+v,z));
- let roof=v.map(([a,b])=>[a,b-Math.round(h/2)]);
+ let roof=v.map(([a,b])=>[a,b-(detail>1?h/2:Math.round(h/2))]);
  for(let i=0;i<4;i++){let j=(i+1)%4;if(v[i][0]>v[j][0])poly(p[v[i][1]>v[j][1]?1:2],[v[i],v[j],roof[j],roof[i]],edge)}
  poly(p[0],roof,edge)
 }
@@ -93,13 +93,61 @@ function prop(name){
    for(let dx of [-.27,.27])rod(light,1,[x+dx,0,66],[x+dx,.1,16]);
    box(x,.1,13,.64,.34,4,red)
   }break;
- case "slide":
-  for(let x of [-1.18,-.56])for(let y of [-.3,.3])rod(ice,2,[x,y,0],[x,y,68])
-  box(-.88,0,44,.78,.78,6,yellow);box(-.88,0,67,.86,.86,6,red)
-  for(let z=6;z<46;z+=8)rod(gold,2,[-1.18,-.32,z],[-1.18,.32,z]);
-  poly("#ffcc48",[pt(-.56,-.27,49),pt(1.05,-.27,5),pt(1.05,.27,5),pt(-.56,.27,49)],ink);
-  for(let y of [-.29,.29]){rod("#ff5f3c",3,[-.6,y,54],[1.04,y,8]);rod("#ff5f3c",3,[1.04,y,8],[1.4,y,8])}
-  break;
+ case "slidePlatform":{
+  // Pixel-art support tower. The upper walking surface is at exactly 54 world pixels.
+  const posts=[[-.42,-.42],[-.42,.42],[.42,-.42],[.42,.42]];
+  const depth=([x,y])=>pt(x,y,0)[1];
+  posts.sort((a,b)=>depth(a)-depth(b));
+  const post=([x,y])=>{
+   box(x,y,0,.19,.19,4,night);
+   rod("#399994",3,[x,y,4],[x,y,50]);
+   rod("#9cece0",1,[x-.02,y,4],[x-.02,y,50]);
+   box(x,y,43,.13,.13,7,metals);
+  };
+  posts.forEach(post);
+  box(0,0,47,1,1,7,red);
+  box(0,0,50,.96,.96,4,yellow);
+  for(let x=-.36;x<=.38;x+=.18)rod("#ae693c",1,[x,-.44,54],[x,.44,54]);
+  // No roof or upper pillars: the separately depth-sorted guardrails frame this field.
+  break;}
+ case "slideChute":{
+  // Two ground squares under the descending slide; top aligns with platform x+0.5.
+  for(let y of [-.31,.31]){
+   rod("#398e92",3,[.15,y,0],[.15,y,25]);
+   box(.15,y,0,.14,.18,4,night);
+  }
+  // One continuous moulded chute, with the rim tapering into a single
+  // rounded run-out. Draw the strips in camera depth order so a far-facing
+  // landing never overpaints the steeper section in front of it.
+  const ramp=[[-1,54,6],[-.79,50,6],[-.16,30,6],[.40,12,5],[.68,5,3],[.94,3,0]];
+  const depth=([x])=>pt(x,0,0)[1];
+  const side=pt(0,.35,0)[1]>pt(0,-.35,0)[1]?1:-1;
+  const segments=ramp.slice(0,-1).map((a,i)=>[a,ramp[i+1]]);
+  segments.sort((a,b)=>(depth(a[0])+depth(a[1]))-(depth(b[0])+depth(b[1])));
+  const end=ramp.at(-1),endFace=()=>poly("#b35c34",[
+   pt(end[0],-.34,end[1]-2),pt(end[0],.34,end[1]-2),
+   pt(end[0],.34,end[1]),pt(end[0],-.34,end[1])],ink);
+  const endNear=depth(end)>depth(ramp[0]);
+  if(!endNear)endFace();
+  // Fill the uninterrupted bed below the depth-sorted face strips, preventing
+  // antialias gaps at the shared cross sections.
+  poly("#ffe283",[...ramp.map(([x,z])=>pt(x,-.34,z)),...ramp.slice().reverse().map(([x,z])=>pt(x,.34,z))],null);
+  for(const [a,b] of segments){
+   const [x,z,h]=a,[xx,zz,hh]=b;
+   const near=.34*side,far=-near;
+   // The underside, far rim, smooth yellow bed and near rim are layered as
+   // connected faces, not a series of independent rods or triangles.
+   poly("#9e5032",[pt(x,near,z-2),pt(xx,near,zz-2),pt(xx,near,zz),pt(x,near,z)],null);
+   poly("#ad4334",[pt(x,far,z),pt(xx,far,zz),pt(xx,far,zz+hh),pt(x,far,z+h)],null);
+   poly("#ffe283",[pt(x,-.34,z),pt(xx,-.34,zz),pt(xx,.34,zz),pt(x,.34,z)],null);
+   poly("#fff0ac",[pt(x,-.23,z),pt(xx,-.23,zz),pt(xx,-.15,zz),pt(x,-.15,z)],null);
+   poly("#ff9971",[pt(x,far,z+h),pt(xx,far,zz+hh),pt(xx,far+side*.045,zz+hh),pt(x,far+side*.045,z+h)],null);
+   poly("#d85a40",[pt(x,near,z),pt(xx,near,zz),pt(xx,near,zz+hh),pt(x,near,z+h)],null);
+   // Continuous raised edge with flush end: no floating caps.
+   poly("#ff9971",[pt(x,near,z+h),pt(xx,near,zz+hh),pt(xx,near-side*.045,zz+hh),pt(x,near-side*.045,z+h)],null);
+  }
+  if(endNear)endFace();
+  break;}
  case "kiosk":case "wc":case "neon":{
   const wc=name==="wc",nightclub=name==="neon",accent=wc?ice:nightclub?pink:gold;
   box(0,0,0,1.86,1.86,72,wc?metals:night)
@@ -119,6 +167,102 @@ function prop(name){
   box(0,0,0,.78,.6,9,night);box(0,0,9,.55,.49,78,blue);
   for(let i=0;i<3;i++)sign(i===1?"X":"86",0,0,27+i*22,i===1?ice:pink,20);
   break;
+ case "shipBollard":
+  box(0,0,0,.8,.44,5,metals);for(const x of [-.23,.23]){box(x,0,4,.21,.23,22,night);box(x,0,25,.32,.32,5,metals)}
+  break;
+ case "shipWinch":{
+  box(0,0,0,.9,.82,8,night);
+  for(const x of [-.34,.34])box(x,0,8,.18,.7,36,metals);
+  box(0,0,15,.58,.52,23,wood);
+  for(let x=-.22;x<=.25;x+=.09)rod("#e1b877",2,[x,-.27,33],[x,.27,33]);
+  box(.36,.1,8,.21,.32,17,yellow);break;}
+ case "shipCoil":
+  for(let n=0;n<6;n++)oval(n%2?"#876b49":"#bd9b61",0,-3-n*.4,22-n*2.7,9-n*1.1);
+  oval(ink,0,-4,6,2.4);rod("#e1c287",2,[.2,.12,2],[.44,.45,2]);break;
+ case "shipHatch":{
+  box(0,0,0,1.9,1.9,24,metals);
+  box(0,0,23,1.71,1.71,6,blue);
+  for(const x of [-.62,.62])for(const y of [-.62,.62])box(x,y,29,.16,.18,7,yellow);
+  for(let z=-.6;z<=.6;z+=.2)rod("#527c88",1,[z,-.8,29],[z,.8,29]);break;}
+ case "shipCrate":case "shipCargoStack":case "shipPallet":{
+  const stacked=name==="shipCargoStack",pallet=name==="shipPallet",heights=stacked?[5,29]:[pallet?12:5];
+  if(pallet){
+    // A real slatted loading pallet, with a matching high-detail crate above.
+    for(const x of [-.32,0,.32])box(x,0,0,.13,.86,6,["#907154","#674839","#49362e"]);
+    for(const y of [-.32,-.16,0,.16,.32])box(0,y,6,.89,.135,6,wood);
+  }else box(0,0,0,.9,.9,5,wood);
+  const sx=turn<2?1:-1,sy=turn===0||turn===3?1:-1;
+  for(const z of heights){
+    const w=stacked&&z===29?.72:.80,d=w,h=22;
+    const top=["#d9b17a","#99704c","#76503d"];
+    box(0,0,z,w,d,h,top);
+    // Planks and braces stay strictly on their own faces.
+    for(const a of [-.24,0,.24]){
+      line("#946a45",.65,pt(a,-d/2,z+h+.2),pt(a,d/2,z+h+.2));
+      line("#c49b66",.7,pt(sx*(w/2+.002),a,z+2),pt(sx*(w/2+.002),a,z+h-2));
+      line("#d09c64",.7,pt(a,sy*(d/2+.002),z+2),pt(a,sy*(d/2+.002),z+h-2));
+    }
+    for(const b of [z+2,z+h-2]){
+      line("#e0bc88",1.1,pt(-w/2,sy*d/2,b),pt(w/2,sy*d/2,b));
+      line("#b79469",1.1,pt(sx*w/2,-d/2,b),pt(sx*w/2,d/2,b));
+    }
+    line("#d2b081",1.4,pt(-w/2,sy*d/2,z+2),pt(w/2,sy*d/2,z+h-2));
+    line("#c09e73",1.4,pt(sx*w/2,-d/2,z+2),pt(sx*w/2,d/2,z+h-2));
+    const [a,b]=pt(0,sy*d/2,z+15);rect("#f3e5b7",a-3,b-2,6,3);
+  }
+  // Two straps follow the upper crate and its nearest vertical face, rather
+  // than drawing diagonals through boxes or across neighboring stacks.
+  if(stacked)for(const x of [-.23,.23]){
+    line("#594530",2.3,pt(x,-.37,51),pt(x,.37,51));
+    line("#e3ca8e",1.1,pt(x,-.37,51.3),pt(x,.37,51.3));
+    line("#d7b986",1.2,pt(x,sy*.37,51),pt(x,sy*.41,4));
+  }
+  break;}
+ case "shipConsole":case "shipHelm":{
+  box(0,0,0,.80,.62,25,night);box(0,0,25,.89,.76,4,metals);
+  box(0,-.20,29,.82,.29,13,night);
+  for(const x of [-.24,.15]){
+    box(x,-.20,41,.25,.24,1,blue);
+    for(let j=0;j<3;j++)line("#a4f5d2",.6,pt(x-.09,-.28+j*.06,42),pt(x+.09,-.28+j*.06,42));
+  }
+  for(const x of [-.31,-.17,.23,.33])box(x,.15,29,.06,.06,2,x<0?yellow:blue);
+  if(name==="shipHelm"){
+    box(0,.27,29,.12,.12,9,metals);
+    const [a,b]=pt(0,.26,39);oval("#101b2b",a,b,8,7);oval("#8bafaf",a,b,6.8,5.8);oval("#253947",a,b,4.7,3.8);
+    line("#b6c8c0",1,[a-5,b],[a+5,b]);line("#b6c8c0",1,[a,b-5],[a,b+5]);
+  }
+  break;}
+ case "shipChartDesk":{
+  for(const x of [-.30,.30])for(const y of [-.27,.27])box(x,y,0,.08,.08,27,night);
+  box(0,0,26,.88,.79,5,metals);box(-.08,0,31,.55,.49,.5,["#e2d7ac","#b6b18a","#819a90"]);
+  for(let n=0;n<4;n++)line("#708a85",.55,pt(-.30,-.20+n*.12,32),pt(.14,.02+n*.06,32));
+  box(.29,.12,31,.12,.10,5,blue);break;}
+ case "shipRadio":{
+  box(0,0,0,.74,.72,43,night);box(0,0,42,.80,.78,3,metals);
+  const sx=turn<2?1:-1,sy=turn===0||turn===3?1:-1;
+  for(const z of [12,25,36]){
+    // Recessed radio drawers and indicator lights on the visible faces.
+    line("#b3c5ca",1.3,pt(-.32,sy*.363,z),pt(.32,sy*.363,z));
+    line("#6d8491",1.3,pt(sx*.373,-.30,z),pt(sx*.373,.30,z));
+    const [a,b]=pt(.12,sy*.367,z+4);rect("#70dcad",a-2,b-1,4,2);
+  }
+  rod(gold,1,[.25,0,45],[.25,0,62]);break;}
+ case "shipLifeboat":{
+  // Enclosed rescue capsule, lengthwise along the hull, with davit frame.
+  const old=turn;turn=(turn+1)%4;
+  for(const x of [-.66,.66]){box(x,0,0,.13,.8,14,metals);rod(steel,3,[x,-.38,0],[x,-.38,69]);rod(steel,3,[x,-.38,69],[x,.25,69])}
+  const p=[[-1,-.28],[-.64,-.42],[.64,-.42],[1,-.20],[1,.20],[.64,.42],[-.64,.42],[-1,.28]];
+  const base=p.map(([x,y])=>pt(x,y,19)),roof=p.map(([x,y])=>pt(x,y,51));
+  for(let i=0;i<p.length;i++){const j=(i+1)%p.length;if(base[i][0]>base[j][0])poly("#a34d30",[base[i],base[j],roof[j],roof[i]],ink)}
+  poly("#ffb05b",roof,ink);box(0,0,48,1.05,.48,13,yellow);
+  for(const x of [-.30,.30])box(x,0,60,.26,.27,2,blue);
+  for(const x of [-.66,.66])rod("#e3e1cf",1,[x,.25,69],[x,.25,47]);turn=old;break;}
+ case "shipMast":
+  box(0,0,0,.82,.82,10,night);box(0,0,8,.15,.15,113,metals);
+  for(const x of [-.45,.45])rod(steel,2,[0,0,23],[x,0,7]);
+  box(0,0,111,.5,.5,10,night);rod(light,3,[-.8,0,124],[.8,0,124]);
+  box(-.6,0,125,.53,.18,9,metals);box(.6,0,125,.53,.18,9,metals);
+  rod(gold,2,[0,0,128],[0,0,152]);oval("#f15c4c",...pt(0,0,152),3,3);break;
  case "pallet":
   for(let i=0;i<3;i++)box(0,0,i*5,.89,.85,4,wood)
   stack(0,0,15,.74,.72);break;
@@ -133,6 +277,23 @@ function prop(name){
   for(let i=-7;i<=7;i++)rod(light,2,[i*.19,-.32,27],[i*.19,.32,27])
   for(let y of [-.4,.4])rod(gold,2,[-1.49,y,27],[1.49,y,27])
   stack(-.81,0,28,.38,.45);break;
+ case "rackBayMiddle":case "rackBayEnd":{
+  const middle=name==="rackBayMiddle";
+  // A full shelf bay at its own grid-cell anchor. The continuous shelves join
+  // at the uprights, and the empty top middle compartment keeps the old detail.
+  for(const z of [2,35,68]){
+   box(0,0,z,1.0,.84,6,yellow);
+   if(z!==68||!middle)stack(0,0,z+7,.84,.70);
+  }
+  // Draw only the front posts over the boxes; far posts are behind the cargo.
+  for(const x of [-.46,.46])for(const y of [-.40,.40]){
+   const [px,py]=pt(x,y);
+   if(py< -2)continue;
+   box(x,y,0,.065,.075,96,metals);
+   for(const z of [7,40,73])box(x,y,z,.095,.095,6,red);
+  }
+  if(middle)sign("A 04",0,0,73,gold,23);
+  break;}
  case "rack":case "shelf":{
   let old=turn;if(name==="shelf")turn=(turn+1)%4
   for(let z of [2,35,68]){
@@ -161,7 +322,7 @@ function prop(name){
   break; // Actual ladders and rails are drawn by the terrain pass.
  }
 }
-const colors={pave:"#646475",grass:"#275954",path:"#9c8262",rubber:"#b45652",concrete:"#374658",lane:"#4c5860",sidewalk:"#3a475e",club:"#294361",violet:"#573269",cafe:"#885052",garage:"#3f5060"};
+const colors={shipDeck:"#4b6469",shipLane:"#637474",pave:"#646475",grass:"#275954",path:"#9c8262",rubber:"#b45652",concrete:"#374658",lane:"#4c5860",sidewalk:"#3a475e",club:"#294361",violet:"#573269",cafe:"#885052",garage:"#3f5060"};
 function tile(name,i){
  let green=name==="grass",road=name==="lane",floor=["club","cafe","garage","violet"].includes(name);
  const diamond=[[0,-12],[28,0],[0,12],[-28,0]];
@@ -181,11 +342,12 @@ function tile(name,i){
  c.restore()
 }
 const frames={};
-for(const name of [...Object.keys(colors),"tree","shrub","lamp","slide","swing","bench","wc","fountain","kiosk","neon","sign","pallet","rack","shelf","belt","column","locker","fork","bandstand","wall"]){
+for(const name of [...Object.keys(colors),"tree","shrub","lamp","slidePlatform","slideChute","swing","bench","wc","fountain","kiosk","neon","sign","pallet","rack","shelf","rackBayMiddle","rackBayEnd","belt","column","locker","fork","bandstand","shipBollard","shipWinch","shipCoil","shipHatch","shipCrate","shipCargoStack","shipPallet","shipConsole","shipHelm","shipChartDesk","shipRadio","shipLifeboat","shipMast","wall"]){
  frames[name]=[];
  for(turn=0;turn<4;turn++){
   seed=name.length*4951+68+(colors[name]?turn:0);
-  const a=createCanvas(224,192);c=a.getContext("2d");c.translate(112,126);
+  detail=name.startsWith("ship")?3:1;
+  const a=createCanvas(224*detail,192*detail);c=a.getContext("2d");c.scale(detail,detail);c.translate(112,126);
   if(colors[name])tile(name,turn);
   else {if(name!=="wall")oval("#020a1f7c",0,1,20,8);prop(name)}
   frames[name].push(a)

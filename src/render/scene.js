@@ -43,6 +43,8 @@ function showTargetHUD(u, v, q, kind = null, detail = "") {
     return false;
   }
   const isMarked = !!(marked || aimTile);
+  const screenX=pos(v)[0]*sc*mag+ox;
+  box.classList.toggle("on-left",screenX>W*.53);
   const title =
     v.i != null
       ? (v.car
@@ -106,11 +108,13 @@ function showTargetHUD(u, v, q, kind = null, detail = "") {
   }
   const instruction = q.error
     ? "Wähle ein anderes Ziel"
-    : training && !kind
-      ? "Klicken · Angriff"
-      : isMarked
-        ? "Leertaste / gelbe Aktion bestätigen"
-        : "Klicken · Ziel auswählen";
+    : kind
+      ? "Ziel anklicken · sofort einsetzen"
+      : training
+        ? "Klicken · Angriff"
+        : isMarked
+          ? "Ziel erneut anklicken / Leertaste"
+          : "Klicken · Ziel auswählen";
   const status = q.peek
     ? "AUS DER DECKUNG"
     : q.error
@@ -169,6 +173,56 @@ function showTargetHUD(u, v, q, kind = null, detail = "") {
   return true;
 }
 
+const moveColors=[null,["#26dace29","#54f4e360","#54f4e3b0"],["#eeb23c2b","#ffca5060","#ffca50b0"],["#ff85542d","#ff986d60","#ff986db0"]];
+function outlineTile(f,color,width=2,s=.90){
+  const [x,y]=pos(f),a=56*s,b=24*s;
+  line(color,width,x-a,y,x,y-b,x+a,y,x,y+b,x-a,y);
+}
+function moveZoneClass(cost,remaining){
+  // Yellow always means the chosen agent will have no AP after this move.
+  // This includes moving a single AP when only one remains.
+  return cost>=remaining?2:1;
+}
+function drawMoveZones(fields,remaining=people[selected]?.ap??2){
+  const costs=new Map(fields.map(f=>[cellId(f),moveZoneClass(f.cost,remaining)]));
+  drawSurfaceBatch(fields,f=>{
+    const group=moveZoneClass(f.cost,remaining);
+    const [x,y]=pos(f),[fill,col,border]=moveColors[group];
+    tile(fill,x,y,.95);
+    if(heightAt(f)>0)outlineTile(f,"#10162287",2.4,.95);
+    outlineTile(f,col,1.15,.95);
+    for(const [dx,dy] of cardinal){
+      const nx=f.x+dx,ny=f.y+dy;
+      const neighbor=nx>=0&&nx<size&&ny>=0&&ny<size?costs.get(cellId({x:nx,y:ny,deck:f.deck})):undefined;
+      if(neighbor===group)continue;
+      const [vx,vy]=viewDelta(dx,dy),h=vx-vy,k=vx+vy;
+      line(border,1.65,x+h*53.2,y,x,y+k*22.8);
+    }
+  });
+}
+function drawAimZones(tact,moveView){
+  const col=mode?"#a7f1ff":"#ff867e";
+  // In movement view, only the actually selectable targets get an extra halo.
+  drawSurfaceBatch(tact.cells.filter(f=>!moveView||f.target),f=>{
+    const [x,y]=pos(f);
+    tile(f.target?(mode?"#8ce8ff70":"#fb73746b"):(mode?"#69dfee40":"#d64e654d"),x,y,.89);
+    outlineTile(f,f.target?col:(mode?"#8cdeeb90":"#ffa399c4"),f.target?3.5:2.1,.89);
+    if(f.target){
+      oval("#061321c9",x,y,13,7);
+      line(col,2.5,x-8,y,x+8,y);line(col,2.5,x,y-5,x,y+5);
+    }
+  });
+}
+let lastLegend="";
+function updateTacticalLegend(tact,moveView,u){
+  const box=$("tacticalLegend");
+  const content=!tact||training||!u.ap?"":mode?
+    '<i class="special"></i> Fähigkeit · Ziel anklicken':
+    moveView?(u.ap>1?'<i class="ap1"></i> AP übrig &nbsp; ':'')+'<i class="ap2"></i> Zugende'+(u.w>=2&&u.ammo?' &nbsp; <i class="shot"></i> Ziel erreichbar':''):
+    '<i class="shot"></i> '+(u.w>=2?'Schussbereich · Ziel anklicken':'Angriffsziel anklicken');
+  box.hidden=!content;
+  if(content!==lastLegend){lastLegend=content;box.innerHTML=content}
+}
 let last = 0;
 function frame(now) {
   let dt = min(0.05, (now - last) / 1000);
@@ -190,12 +244,13 @@ function frame(now) {
       ? "#410d4b88"
       : run?.stage === 2
         ? "#001d19ed"
-        : pier.area==="hall"?"#101725":pier.area==="park"?"#09252b":"#020d2250",
+        : pier.area==="ship"?"#082c3b":pier.area==="hall"?"#101725":pier.area==="park"?"#09252b":"#020d2250",
     0,
     0,
     W,
     H,
   );
+  if(pier.area==="ship")drawSeaSurface();
   c.save();
   c.translate(
     round(ox + shake * (Math.random() - 0.5)),
@@ -207,41 +262,33 @@ function frame(now) {
   c.imageSmoothingEnabled = false;
   drawTerrain();
   fogLayer();
+  missionLabels=[];
   if (run) drawMission();
   hot = mouse && !drag && !busy() ? point(...mouse) : null;
-  if (grid)
-    for (let i = 0; i < size; i++)
-      for (let j = 0; j < size; j++) {
-        const f = roofs.get(i * size + j);
-        let [x, y] = pos(f && onDisplay(f) ? f : { x: i, y: j });
-        tile(
-          discovered({ x: i, y: j }) && blocked(i, j, false, true)
-            ? "#ee5e671e"
-            : "#8af5ff2c",
-          x,
-          y,
-          0.93,
-        );
-      }
+  if (grid){
+    const fields=[];
+    for(let i=0;i<size;i++)for(let j=0;j<size;j++){
+      const roof=roofs.get(i*size+j);
+      fields.push(roof&&onDisplay(roof)?roof:{x:i,y:j});
+    }
+    drawSurfaceBatch(fields,f=>tile(
+      discovered(f)&&blocked(f.x,f.y,!!f.deck,true)?"#ee5e671e":"#8af5ff2c",
+      ...pos(f),.93));
+  }
   let note = "",
     u = people[selected];
   V.style.cursor = drag ? "grabbing" : hot?.i != null ? "pointer" : "crosshair";
-  if (!busy() && !training && !mode)
-    for (const f of reach) {
-      if (!onDisplay(f)) continue;
-      let [x, y] = pos(f);
-      tile(f.cost === 1 ? "#1ae4d628" : "#ffc23718", x, y, 0.95);
-      if (f.cost === 1) oval("#53e6dc93", x, y, 3, 1.5);
-      else rect("#ffd45d90", x - 2, y - 1, 4, 2);
-    }
+  const tact = !busy() && !dlg.open ? tacticalOverlay(u) : null;
+  const moveView=!mode&&!aimView&&!marked;
+  if (tact && !training && moveView)
+    drawMoveZones(reach,u.ap);
+  if(tact)drawAimZones(tact,moveView);
+  updateTacticalLegend(tact,moveView,u);
   drawIntel();drawGuardSignals();
-  const focus = aimTile || marked || hot;
+  const focus = mode ? hot || aimTile : marked || (aimView && hot?.i==null?null:hot);
   let targetHUDShown = false;
   if (mode === "suppress") {
     note = "Unterdrücken · Feind wählen · 1 AP · 1 Munition · Kein Schaden";
-    for (const enemy of contacts())
-      if (onDisplay(enemy) && !suppressionPlan(u, enemy).error)
-        tile("#ffac4955", ...pos(enemy), 0.96);
     if (focus) {
       const q = suppressionPlan(u, focus);
       if (q.error) note = q.error;
@@ -254,7 +301,7 @@ function frame(now) {
           " · −" +
           (1 + perk(u, "pin")) +
           " AP · −30 % Präzision · " +
-          (aimTile ? "Bestätigen" : "Ziel wählen");
+          "Klick zum Einsatz";
       }
     }
   } else if(mode==="power"){
@@ -278,22 +325,21 @@ function frame(now) {
           blastPreview(focus, "launcher");
           for (let j = 1; j <= 24; j++)
             oval(yellow, ...arcPoint(u, focus, j / 24), 2, 2);
-        } else for (const f of q.area.tiles) tile("#ff622c70", ...pos(f), 0.94);
+        } else drawSurfaceBatch(q.area.tiles,f=>tile("#ff622c70",...pos(f),.94));
       }
       if (q.object && focus.car?.damage) blastPreview(focus, "vehicle");
       if (q.object && focus.t === 4) blastPreview(focus, "barrel");
-      tile(q.error ? "#fa455136" : "#ffdc753a", x, y, 0.97);
-      line(color, 2, x - 54, y, x, y - 23, x + 54, y, x, y + 23, x - 54, y);
-      for (const f of q.p || []) {
-        const [a, b] = pos(f);
-        oval(cyan, a, b, 4, 2);
-      }
+      drawOnSurface(focus,f=>{
+        tile(q.error ? "#fa455136" : "#ffdc753a", x, y, 0.97);
+        line(color, 2, x - 54, y, x, y - 23, x + 54, y, x, y + 23, x - 54, y);
+      });
+      drawSurfaceBatch(q.p||[],f=>oval(cyan,...pos(f),4,2));
       if (q.push) {
         let [a, b] = pos(q.push);
         tile("#ff67466e", a, b, 0.9);
         line(red, 3, x, y, a, b);
       }
-      if (!q.error && !q.target) drawEdges(focus, "#ebffff");
+      if (!q.error && !q.target) drawOnSurface(focus,f=>drawEdges(f,"#ebffff"));
       if (q.target && u.w >= 2 && !q.area) {
         const [a, b] = pos(q.peek||u);
         c.setLineDash([6, 5]);
@@ -334,10 +380,7 @@ function frame(now) {
             shots.length +
             (shots.length === 1 ? " Ziel" : " Ziele") +
             " danach";
-          for (let v of shots) {
-            let [a, b] = pos(v);
-            tile("#ff506230", a, b, 0.92);
-          }
+          drawSurfaceBatch(shots,v=>tile("#ff506230",...pos(v),.92));
         }
       } else if (q.target) note = names[focus.i] + " · " + weapons[u.w];
       if (!q.error && !q.target) note += coverInfo(focus);
@@ -367,15 +410,18 @@ function frame(now) {
   }
   let items = props
     .filter((o) => o.t > 2 && o.t !== 13 && onDisplay(o))
+    .flatMap(renderBays)
     .concat(
       people
         .filter((v) => exposed(v) && (v.hp || v.down < 1 || (v.i<4 && onDisplay(v))))
         .map((v) => ({ v, z: groundPos(v)[1] + (v.hp?0:-1) })),
     )
-    .concat(depthRails(),clouds.filter(onDisplay).map(f=>({cloud:f,z:groundPos(f)[1]+11})))
+    .concat(depthRails(),shipRailItems(),bridgeCutWalls(),clouds.filter(onDisplay).map(f=>({cloud:f,z:groundPos(f)[1]+11})))
     .sort((a, b) => a.z - b.z);
   for (const o of items) {
     if(o.rail){drawRail(...o.rail);continue}
+    if(o.shipRail){drawShipRail(...o.shipRail);continue}
+    if(o.bridgeWall){drawBridgeCutWall(o.bridgeWall);continue}
     if(o.cloud){smokePlume(o.cloud);continue}
     if (o.v) {
       actorWithCover(o.v);
@@ -389,7 +435,7 @@ function frame(now) {
         const [x, y] = pos(v);
         return (
           y < o.z &&
-          y > o.z - (o.t === 14 ? 208 : o.t === 5 ? 112 : span * 0.5 + 44) &&
+          y > o.z - (o.skin==="shipCargoStack"?65:o.t === 14 ? 208 : o.t === 5 ? 112 : span * 0.5 + 44) &&
           abs(x - o.a) < span
         );
       })
@@ -504,6 +550,11 @@ function frame(now) {
       rect(col, x - 22, y - 3, (bar * v.hp) / v.maxHp, 6);
       for (let j = v.boss ? 5 : 1; j < v.maxHp; j += v.boss ? 5 : 1)
         rect("#08112575", x - 22 + (j * bar) / v.maxHp, y - 3, 1, 6);
+      if(tact?.targets.has(v)&&v.i>=4){
+        const bx=x-34,by=y-3;
+        c.save();oval("#071321e8",bx,by,9,9);oval(mode?"#a7f1ff":"#ff867e",bx,by,6,6);
+        line(ink,2,bx-6,by,bx+6,by);line(ink,2,bx,by-6,bx,by+6);c.restore();
+      }
       if (v === marked) {
         line(
           yellow,
@@ -549,6 +600,7 @@ function frame(now) {
       rect(col, x - 8, y, 16, 2);
     }
   }
+  drawMissionLabels();
   c.restore();
   if(pier.area!=="hall")drawRain();
   drawAlarm();

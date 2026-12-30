@@ -73,7 +73,7 @@ function deploy(roster, free = false, campaign = false) {
   team = roster;
   Object.assign(
     pier,
-    { rails: [], buildings: [], theme: null, foes: null, area:null, tiles:null, blocks:null, supplies:null },
+    { rails: [], buildings: [], theme: null, foes: null, area:null, tiles:null, blocks:null, supplies:null, deckCells:null,hullRows:null,shipRails:null },
     team
       ? variant(run?.stage || 0, run ? run.code : newCode(), run?.lab?.foes, run?.area)
       : classicMap,
@@ -106,9 +106,9 @@ function openDraft(initial = false, inspect = false) {
     <div class="briefTop"><div><small>ANIMAL INSTINCT &nbsp; / &nbsp; GREEN VENOM</small>
     <h2>${inspect ? "Dein Einsatzteam" : "Rekrutierung"}</h2></div>
     <div class="briefMap"><em>${inspect && !run?.op?3:6} EINSÄTZE</em> &nbsp; / &nbsp; 5 STUFEN</div>
-    ${inspect ? "" : '<button id="openLab">⚙ Testmodus</button>'}
+    ${inspect ? "" : '<button id="openLab">⚙ Testmodus</button><button id="shipLab">⚓ Schiffsdeck testen</button>'}
     ${initial ? "" : '<button id="leaveDraft" aria-label="Zurück">✕</button>'}</div>
-    <div class="briefLine">${inspect && run ? (run.lab ? "Testmodus" : run.op?"Einsatz "+(run.op.index+1)+" / 6":"Stufe " + team[0].perks.length + " / 5") + " · " + (run.op?contractGoals[currentJob().type]:missions[run.stage][1]) : "Stufe 1 · Wähle je Agent einen Startperk. ✦ Aktive Fähigkeit · einmal je Einsatz mit T. Zeige auf einen Perk für Details."}</div>
+    <div class="briefLine">${!inspect?'<em>MR. PIBBLES</em> &nbsp; Ihr seid meine Auswahl für Operation Green Venom. Unser erstes Ziel: Mantis, eine Fürstin des Syndikats.</div><div class="briefLine">':""}${inspect && run ? (run.lab ? "Testmodus" : run.op?"Einsatz "+(run.op.index+1)+" / 6":"Stufe " + team[0].perks.length + " / 5") + " · " + (run.op?contractGoals[currentJob().type]:missions[run.stage][1]) : "Stufe 1 · Wähle je Agent einen Startperk. ✦ Aktive Fähigkeit · einmal je Einsatz mit T. Zeige auf einen Perk für Details."}</div>
     <div id="recruits"></div>
     <div class="briefLine"><em>${inspect && run ? "AUFTRAG" : "NACHTSCHICHT"}</em> &nbsp; ${inspect && run ? "Z zeigt das Ziel. X öffnet Vorräte oder hackt das Terminal auf dem eigenen oder einem direkt angrenzenden Feld. Der Spielstand enthält den Missionsbeginn." : "Schalte sechs Wachen aus. Nähe, Beschuss oder Markierung alarmieren die Reserve vorzeitig. X öffnet Vorräte für 1 AP."}</div>
     <div class="briefFoot">
@@ -298,6 +298,10 @@ function openDraft(initial = false, inspect = false) {
           perks: [choices.get(a).pick ?? choices.get(a).ids[0]],
         })),
       });
+    $("shipLab").onclick=()=>openLab({
+      stage:0,area:"ship",code:$("mapCode").validity.valid&&+$("mapCode").value||newCode(),
+      assist:$("assist").checked,squad:roster.map(a=>({...a,perks:[choices.get(a).pick??choices.get(a).ids[0]]}))
+    });
     storageControls($("brief"));
     $("campaign").onclick = () => {
       if(!$("mapCode").reportValidity())return;

@@ -31,6 +31,48 @@ function limb(x, y, j, k, w, color, edge) {
   line(color, w, x, y, j, k);
   line(edge, 2, x - 2, y - 2, j - 2, k - 2);
 }
+function articulatedForearm(x,y,j,k,w,color,edge,accent){
+  const angle=Math.atan2(k-y,j-x),length=max(1,hypot(j-x,k-y));
+  c.save();c.translate(x,y);c.rotate(angle);
+  const a=w*.58,b=w*.42;
+  poly(ink,-2,-a-1,2,-a-1,length-1,-b-1,length+2,-b+1,length+2,b-1,length-1,b+1,2,a+1,-2,a-1);
+  poly(color,-1,-a,2,-a,length,-b,length+1,b-1,length-1,b,2,a,-1,a-1);
+  poly(edge,1,-a+1,3,-a+1,length-2,-b+1,length-2,-b+3,3,-a+3,1,-a+3);
+  if(accent)line(accent,1.8,2,-a+1,2,a-1);
+  c.restore();
+}
+function atlasOccluder(body,w,h,left,top,points){
+  c.save();c.beginPath();
+  points.forEach(([x,y],j)=>{const a=left+w*x/180,b=top+h*y/180;if(j)c.lineTo(a,b);else c.moveTo(a,b)});
+  c.closePath();c.clip();body();c.restore();
+}
+// The source bust contains the pauldron and biceps already. Attach the
+// dynamic arm near the lower biceps/elbow contour, using the actual atlas.
+const crewAnchors={
+  0:{front:[44,145],rear:[145,145],far:[146,133],backFar:[27,135]},
+  1:{front:[44,144],rear:[146,144],far:[145,133],backFar:[29,135]},
+  2:{front:[44,145],rear:[147,145],far:[149,133],backFar:[27,135]},
+  3:{front:[43,145],rear:[146,145],far:[145,133],backFar:[27,135]},
+  8:{front:[46,144],rear:[141,141],far:[151,133],backFar:[30,135]},
+  9:{front:[44,143],rear:[140,143],far:[147,133],backFar:[30,135]}
+};
+const crewPoint=(wide,p)=>[-round(wide*.51)+wide*p[0]/180,-75+59*p[1]/180];
+function crewArm(wide,i,rear,far,hx,hy,aim,gait,tone,acc){
+  const r=crewAnchors[i]||crewAnchors[0];
+  const [ax,ay]=crewPoint(wide,far?(rear?r.backFar:r.far):(rear?r.rear:r.front));
+  // Enough flex for animation, but keep the sleeve attached to painted
+  // muscle. The rear elbow bends outward rather than into the back.
+  const ex=ax+(rear?(far?-2:3):(far?1:1.5))+(far?.5:1.1)*aim;
+  const ey=ay+(rear?1:2.5)-aim*1.6+gait*.8;
+  if(hypot(ex-ax,ey-ay)>1.2)limb(ax,ay,ex,ey,7,tone,tone);
+  articulatedForearm(ex,ey,hx,hy,8,"#263651","#687f96",acc);
+  return [ex,ey];
+}
+function crewPad(body,wide,rear){
+  const points=rear?[[118,86],[135,82],[150,88],[161,99],[168,114],[167,123],[158,130],[142,132],[127,127],[117,118],[114,105]]:
+    [[17,113],[19,96],[29,86],[45,82],[58,86],[69,98],[71,110],[65,121],[54,129],[38,130],[23,125]];
+  atlasOccluder(body,wide,59,-round(wide*.51),-75,points);
+}
 // Ordinary Syndikat enemies use a dedicated sprite atlas while recruits keep
 // their original mammal species and Mantis's beetle guards keep their own rig.
 const insectFaces = [], insectBacks = [], insectSheet = new Image(), mantisSheet = new Image();
@@ -81,15 +123,17 @@ function insectPad(rig, wide, rear, body) {
 }
 function insectArm(rig, wide, rear, far, handX, handY, gait, aim, tone) {
   const a=insectPoint(wide,far ? (rear ? rig.backFar : rig.far) : (rear ? rig.rear : rig.front));
+  // The atlas includes a full upper arm below the shell; start lower.
+  if(!far)a[1]+=3.3;
   // The sleeve begins beneath the drawn pauldron; the elbow hangs lower
   // than the joint in a relaxed stance, then bends upward as the weapon lifts.
   const dx=handX-a[0], dy=handY-a[1];
-  const elbowX=a[0]+dx*(far ? .42 : .43)+(rear&&!far?2:0);
-  const elbowY=a[1]+dy*.43+5.0-aim*2.7+gait*.8;
+  const elbowX=a[0]+dx*(far ? .32 : .17)+(rear&&!far?3:0);
+  const elbowY=a[1]+dy*.18+2.7-aim*1.7+gait*.8;
   const elbow=[elbowX,elbowY];
   limb(a[0],a[1]-1,elbowX,elbowY,rig.arm,tone,tone);
   // Articulated dark gauntlet, with a much narrower cuff for fly and wasp.
-  limb(elbowX,elbowY,handX,handY,rig.fore,"#303246","#626a80");
+  articulatedForearm(elbowX,elbowY,handX,handY,rig.fore,"#303246","#626a80",null);
   const vx=handX-elbowX, vy=handY-elbowY, len=max(1,hypot(vx,vy));
   const ux=vx/len, uy=vy/len, cuffX=elbowX+vx*.31,cuffY=elbowY+vy*.31;
   line("#a13d51",1.3,cuffX-uy*rig.fore*.32,cuffY+ux*rig.fore*.32,cuffX+uy*rig.fore*.32,cuffY-ux*rig.fore*.32);
@@ -261,7 +305,7 @@ function sprite(u) {
       oval(ink,side*26,-15,5,5);
     }
     body();
-  }else if (pistol) pistolSprite(pistol, body, i);
+  }else if (pistol) pistolSprite(pistol, body, i, wide,tone);
   else if (
     m?.climb ||
     m?.grenade ||
@@ -278,27 +322,28 @@ function sprite(u) {
       insectPad(rig,wide,true,body);
       insectGlove(rig,-16,-49+reach*9,farElbow);
       insectGlove(rig,hx,hy,nearElbow);
+    } else if(!rig){
+      const rear=pose.rear||!!m.climb;
+      const arm=far=>{
+        const side=far?(rear?-1:1):(rear?1:-1);
+        const x=side*20+(m.grenade||m.kit!=null?reach*14:0),y=-40-side*reach*15;
+        crewArm(wide,i,rear,far,x,y,1,0,tone,acc);
+        oval(ink,x,y,4.6,4.6);rect("#53667a",x-3,y-3,6,5);
+      };
+      arm(true);
+      if(rear){arm(false);body();}else{body();arm(false);crewPad(body,wide,false);}
     } else {
-    for (const side of [-1, 1]) {
-      const x = side * 20 + (m.grenade || m.kit != null ? reach * 14 : 0),
-        y = -40 - side * reach * 15;
-      limb(
-        side * 14,
-        -33,
-        side * 23,
-        -34 - side * reach * 6,
-        8,
-        tone,
-        tone,
-      );
-      limb(side * 23, -34 - side * reach * 6, x, y, 7, "#263651", "#687f96");
-      oval(ink, x, y, 5, 5);
-      rect("#53667a", x - 3, y - 3, 6, 5);
-    }
-    body();
+      const rear=pose.rear;
+      const arm=far=>{
+        const side=far?(rear?-1:1):(rear?1:-1);
+        const x=side*20+reach*14,y=-40-side*reach*15;
+        const elbow=insectArm(rig,wide,rear,far,x,y,0,1,tone);
+        insectGlove(rig,x,y,elbow);
+      };
+      arm(true);
+      if(rear){arm(false);body();}else{body();arm(false);insectPad(rig,wide,false,body);}
     }
   } else {
-    if (!rig && !pose.rear) body();
     const X = gun ? pose.gx : 6 + round(swing * 7 + aim * 2),
       Y = gun ? pose.gy : -27 - round(aim * 6) + round(swing * 5),
       ang = gun
@@ -315,6 +360,7 @@ function sprite(u) {
     const rear = pose.rear,
       shoulder = rear ? 17 : -15;
     const hxNew = rear ? X+3 : X, hyNew=Y+3;
+    const supportX=gun?ex:(rear?-17:21), supportY=gun?ey:-23;
     let farJoint, nearJoint;
     if (rig) {
       const fx=gun ? ex : 18+gait*2, fy=gun ? ey : -21+gait*2;
@@ -327,8 +373,13 @@ function sprite(u) {
         insectPad(rig,wide,false,body);
       } else {
         farJoint=insectArm(rig,wide,true,true,fx,fy,gait,aim,tone);
+        nearJoint=insectArm(rig,wide,true,false,hxNew,hyNew,gait,aim,tone);
       }
-    } else if (!rear) limb(14, -34, ex, ey, 7, tone, "#9cabb6");
+    } else {
+      farJoint=crewArm(wide,i,rear,true,supportX,supportY,aim,gait,tone,acc);
+      if(!rear)body();
+      nearJoint=crewArm(wide,i,rear,false,hxNew,hyNew,aim,gait,tone,acc);
+    }
     c.save();
     c.translate(X, Y);
     c.rotate(ang);
@@ -418,7 +469,7 @@ function sprite(u) {
       rect("#9eabb2", x - 2, y - 3, 5, 1);
       rect("#1c2b42", x - 2, y, 5, 3);
     };
-    if (!rig && !(rear && span < 0.72)) glove(ex, ey);
+    if (!rig && gun && !rear && span>=.72) glove(ex, ey);
     if (gun && w !== 8 && sin(ang) > 0.68 && aim > 0.7) {
       // From the front the bore is visible beyond the gloved support hand.
       const ax = X + (muzzle[w] - 1) * span * cos(ang) + sin(ang),
@@ -430,67 +481,17 @@ function sprite(u) {
       oval(ink, ax, ay, 2.5, 2);
     }
     if (rig) {
-      if (rear) {
-        body();
-        nearJoint=insectArm(rig,wide,true,false,hxNew,hyNew,gait,aim,tone);
-        insectPad(rig,wide,true,body);
-      }
       if (!rear || span>=.72) {
         const fx=gun ? ex : 18+gait*2, fy=gun ? ey : -21+gait*2;
         insectGlove(rig,fx,fy,farJoint);
       }
       insectGlove(rig,hxNew,hyNew,nearJoint);
+      if(rear)body();else insectPad(rig,wide,false,body);
     } else {
-    if (rear) body();
-    // A bent arm reaches the grip with two short segments. In rear views
-    // the trigger hand passes behind the right shoulder and the stock.
-    const hx = rear ? X + 4 : X,
-      hy = Y + 3,
-      sx = shoulder,
-      sy = -31,
-      dx = hx - sx,
-      elbow = rear ? 23 + aim : sx + 0.365 * dx - aim,
-      yy = rear ? -26 - 4 * aim : max(sy, hy) + 2.5 + round(gait * 1.4) - aim;
-    limb(sx, sy, elbow, yy, 10, tone, tone);
-    line("#08122a81", 3, sx + 2, sy + 1, elbow + 2, yy);
-    line("#ffffff55", 2, sx - 3, sy, elbow - 3, yy - 2);
-    if (!rear) {
-      // Keep the illustrated pauldron above the upper arm, below the glove.
-      c.save();
-      c.beginPath();
-      c.moveTo(-26, -46);
-      c.lineTo(-9, -46);
-      c.lineTo(-9, -33);
-      c.lineTo(-15, -30);
-      c.lineTo(-26, -32);
-      c.closePath();
-      c.clip();
-      body();
-      c.restore();
-    }
-    limb(elbow, yy, hx, hy, 8, u.i < 4 ? "#263651" : "#522436", "#657086");
-    line(acc, 2, elbow - 1, yy - 3, elbow + 1, yy + 3);
-    if (!rear) {
-      line("#11172a", 2, hx - 6, hy - 3, hx - 5, hy + 4);
-      glove(hx, hy);
-    } else {
-      glove(hx, hy);
-      // Rim of the shoulder overlaps the forearm.
-      c.imageSmoothingEnabled = true;
-      if (u.i<4 || i < 8)
-        c.drawImage(
-          rearArt,
-          123,
-          78,
-          56,
-          43,
-          -round(wide * 0.51) + (wide * 123) / 180,
-          -75 + (59 * 78) / 180,
-          (wide * 56) / 180,
-          (59 * 43) / 180,
-        );
-      c.imageSmoothingEnabled = false;
-    }
+      if(rear&&gun&&span>=.72)glove(ex,ey);
+      glove(hxNew,hyNew);
+      if(!gun)glove(supportX,supportY);
+      if(rear)body();else crewPad(body,wide,false);
     }
   }
   c.restore();
@@ -516,29 +517,11 @@ function sprite(u) {
   c.drawImage(fig, -75, -111, 160, 134);
   c.restore();
 }
-function pistolSprite(p, body, i) {
-  const { gx, gy, rear, pitch, length, kick } = p;
-  const arm = (side, handX, handY) => {
-    const sx = side * 14,
-      sy = -32,
-      elbow = rear ? 20 : sx + (handX - sx) * 0.44;
-    const elbowY = rear ? -27 : max(gy, -31) + 7;
-    limb(sx, sy, elbow, elbowY, 9, skin[i], skin[i]);
-    limb(elbow, elbowY, handX, handY, 8, "#283850", "#65778b");
-    line(tint[i], 2, elbow - 1, elbowY - 3, elbow + 1, elbowY + 3);
-  };
-  if (rear) body();
-  arm(1, gx + 2, gy + 3);
-  if (!rear) {
-    body();
-    arm(-1, gx - 2, gy + 2);
-    c.save();
-    c.beginPath();
-    c.rect(-26, -46, 17, 14);
-    c.clip();
-    body();
-    c.restore();
-  }
+function pistolSprite(p, body, i, wide,tone) {
+  const { gx, gy, rear, pitch, length, kick,lift } = p;
+  crewArm(wide,i,rear,true,gx+2,gy+3,lift,0,tone,tint[i]);
+  if(!rear)body();
+  crewArm(wide,i,rear,false,gx-2,gy+2,lift,0,tone,tint[i]);
   c.save();
   c.translate(gx, gy);
   c.rotate(pitch);
@@ -559,4 +542,5 @@ function pistolSprite(p, body, i) {
   for (let j = 0; j < 3; j++) rect(ink, -3 + j * 2 - 3 * kick, -6, 1, 3);
   rect(ink, 18, -8, 2, 6);
   c.restore();
+  if(rear)body();else crewPad(body,wide,false);
 }

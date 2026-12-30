@@ -4,6 +4,8 @@ function floor(repaint = false) {
   ground = canvas(112 * size + 156, 48 * size + 224);
   c = ground.getContext("2d");
   c.translate(ground.width / 2, ground.height / 2 - 10);
+  if(pier.area==="ship")drawShipGround();
+  else{
   for (let i = 0; i < size; i++)
     for (let j = 0; j < size; j++) {
       let [x, y] = groundPos(worldCoords({ x: i, y: j }));
@@ -124,6 +126,7 @@ function floor(repaint = false) {
       blockSprite("wall",...groundPos(worldCoords({x:-0.5,y:i})),3);
     }
   }
+  }
   if (!repaint) {
     for (const [x, y, t, w = 1, d = 1, skin] of pier.cargo)
       props.push({ x, y, t, w, d, skin });
@@ -131,7 +134,7 @@ function floor(repaint = false) {
   }
   for (const o of props) {
     const { a, b, t } = projectProp(o);
-    if (t <= 2) {
+    if (t <= 2 && o.skin!=="slidePlatform") {
       c.save();
       c.translate(a, b + 4);
       c.scale(propDepth(o) > 1 ? -1 : 1, 1);
@@ -157,7 +160,7 @@ function floor(repaint = false) {
   if (repaint) seed = oldSeed;
 }
 function prop(o) {
-  if(o.skin&&!o.wreck)return blockSprite(o.skin,o.a,o.b);
+  if(o.skin&&!o.wreck)return blockSprite(o.skin,o.a,o.b,o.renderTurn??viewTurn);
   if (o.t >= 6 && o.t <= 10) return vehicle(o);
   if (o.t === 11) return furniture(o);
   if (o.t === 12 || o.t === 13) return gardenBed(o);

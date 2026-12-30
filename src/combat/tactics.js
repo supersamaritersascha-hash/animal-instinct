@@ -4,6 +4,7 @@ const sameTile = (a, b) =>
 const burning = (f) => fires.some((v) => sameTile(v, f));
 const destructible = (o) => o?.t === 3 || o?.t === 4;
 function cancelAim() {
+  aimView = false;
   mode = null;
   aimTile = null;
   marked = null;
@@ -40,15 +41,10 @@ function aimGrenade(f) {
     return tip(error);
   }
   until = 0;
-  if (!sameTile(aimTile, f)) {
-    aimTile = cellOf(f);
-    refreshActions();
-    return;
-  }
   u.ap--;
   stock[mode]--;
   faceToward(u, f);
-  motion = { u, p: [], t: 0, grenade: mode, to: aimTile };
+  motion = { u, p: [], t: 0, grenade: mode, to: cellOf(f) };
   cancelAim();
   cards();
   sfx(240, 0.12, 0.04);

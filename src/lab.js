@@ -9,7 +9,7 @@ function openLab(source) {
   dlg.innerHTML = `<div id="lab">
  <div class="labHead"><div><small>GREEN VENOM &nbsp; / &nbsp; EINZELTEST</small><h2>Testmodus</h2></div>
  <label>Mission<select id="labStage"></select></label>
- <label id="labRegion">Gebiet<select id="labArea"><option value="random">Zufall</option><option value="dock">Hafen</option><option value="hall">Lagerhalle</option><option value="park">Park</option></select></label>
+ <label id="labRegion">Gebiet<select id="labArea"><option value="random">Zufall</option><option value="dock">Hafen</option><option value="hall">Lagerhalle</option><option value="park">Park</option><option value="ship">Schiffsdeck · Maritimer Prototyp</option></select></label>
  <label title="0 = ursprüngliche Karte">Kartencode<input type="number" id="labCode" min="0" max="999999" step="1" value="${config.code}"></label>
  <button id="labShuffle">⟳ Neue Variante</button></div>
  <div class="labColumns"><div><div class="labTitle">01 &nbsp; Einsatzteam <button id="labCrew">Hahn &amp; Ente testen</button></div>
@@ -109,17 +109,20 @@ function openLab(source) {
       });
   }
   function region(){
-    if(!config.code)return null;
+    if(!config.code&&config.area!="ship")return null;
     return config.area==="random"?["dock","hall","park"][config.code%3]:config.area;
   }
   config.area??="random";
   $("labArea").value=config.area;
   $("labArea").onchange=()=>{
     config.area=$("labArea").value;
+    if(config.area==="ship"&&!config.code)config.code=+$("labCode").value||newCode();
+    $("labCode").value=config.code;
     opposition(false);
   };
   function opposition(randomize = false) {
-    $("labRegion").hidden=config.stage!==0||!config.code;
+    $("labRegion").hidden=config.stage!==0;
+    if(config.stage===0&&config.area==="ship"&&!config.code){config.code=1;$("labCode").value=1}
     const stage = config.stage,
       map = variant(stage, config.code, randomize ? null : config.foes,region());
     config.foes = map.foes;
@@ -159,6 +162,9 @@ function openLab(source) {
       n = 216 / map.size;
     g.fillStyle = "#071422";
     g.fillRect(0, 0, 216, 216);
+    if(map.deckCells)for(let x=0;x<map.size;x++)for(let y=0;y<map.size;y++)if(map.deckCells[x*map.size+y]){
+      g.fillStyle="#69818a";g.fillRect(x*n,y*n,n-.25,n-.25);
+    }
     for (const r of map.buildings) {
       g.fillStyle = "#244059";
       g.fillRect(r.x * n, r.y * n, r.w * n, r.d * n);

@@ -241,22 +241,22 @@ test("Kettenreaktion, Feuer beim Betreten und Reset", () => {
   assert.ok(run("startTurn();!burning(k)"));
   assert.ok(run("reset();propAt(8,2).hp===1&&propAt(7,1).hp===1"));
 });
-test("Granaten verbrauchen beim Markieren nichts und warnen vor Verbündeten", () => {
+test("Granaten warnen vor Verbündeten, verbrauchen erst beim einzelnen Zielklick", () => {
   const run = match();
-  run("selectGrenade('frag');command(people[7]);command(people[0])");
-  assert.ok(run("stock.frag===1&&people[0].ap===2&&aimTile.x===2"));
-  assert.match(run("warning(blast(aimTile,mode))"), /ACHTUNG/);
-  run("command(aimTile);finish()");
+  run("selectGrenade('frag');command(people[7])");
+  assert.ok(run("stock.frag===1&&people[0].ap===2&&!motion"));
+  assert.match(run("warning(blast(people[0],mode))"), /ACHTUNG/);
+  run("command(people[0]);finish()");
   assert.ok(run("people[0].hp===9&&stock.frag===0&&people[0].ap===1"));
   run(
-    "reset();choose(1);selectGrenade('frag');command(people[5]);command(aimTile);finish()",
+    "reset();choose(1);selectGrenade('frag');command(people[5]);finish()",
   );
   assert.ok(run("people[5].hp===4&&!propAt(7,4)&&stock.smoke===1"));
 });
 test("Rauch sperrt Sicht in beiden Richtungen bis zum Rundenwechsel", () => {
   const run = match();
   run(
-    "choose(3);const a=people[3],b=people[7];selectGrenade('smoke');command({x:7,y:8});command(aimTile);finish()",
+    "choose(3);const a=people[3],b=people[7];selectGrenade('smoke');command({x:7,y:8});finish()",
   );
   assert.ok(
     run(
@@ -364,8 +364,8 @@ test("Feuerkegel trifft Freund und Feind, zündet Fässer und verschont den Sch�
 });
 test("Enterhaken und Schläger funktionieren in einer Runde", () => {
   const run = match();
-  run("const a=people[0],v=people[5];selectKit();command(v)");
-  assert.ok(run("aimTile===v&&a.ap===2&&a.uses===2"));
+  run("const a=people[0],v=people[5];selectKit()");
+  assert.ok(run("!kitPlan(a,v).error&&a.ap===2&&a.uses===2"));
   run("command(v);finish()");
   assert.ok(run("v.x===3&&v.y===6&&a.ap===1&&a.uses===1"));
   run("command(v);command(v);finish()");
@@ -374,11 +374,11 @@ test("Enterhaken und Schläger funktionieren in einer Runde", () => {
 test("Pistole nutzt eigene Munition, Messer ist unbegrenzt", () => {
   const run = match();
   run(
-    "loadout[0]=[3,1];reset();const a=people[0],v=people[5];a.ammo=0;selectKit();command(v);command(v);motion.chance=100;finish()",
+    "loadout[0]=[3,1];reset();const a=people[0],v=people[5];a.ammo=0;selectKit();command(v);motion.chance=100;finish()",
   );
   assert.ok(run("a.ammo===0&&a.uses===2&&v.hp===5"));
   run(
-    "a.kit=2;a.uses=0;Object.assign(v,{x:3,y:6});selectKit();command(v);command(v);finish()",
+    "a.kit=2;a.uses=0;Object.assign(v,{x:3,y:6});selectKit();command(v);finish()",
   );
   assert.ok(run("a.uses===0&&v.hp===1"));
 });
@@ -388,11 +388,11 @@ test("Sanitätsset, Schild und Drohne samt Ablauf", () => {
     "loadout[0]=[3,3];reset();const a=people[0],v=people[5];selectKit();command(a)",
   );
   assert.ok(run("!aimTile&&a.uses===2"));
-  run("a.hp=10;command(a);command(a);finish()");
+  run("a.hp=10;command(a);finish()");
   assert.ok(run("a.hp===13&&a.ap===1&&a.uses===1"));
   run("a.kit=5;selectKit();command(aimTile);finish();wound(a,3)");
   assert.ok(run("a.barrier===2&&a.hp===13"));
-  run("choose(3);selectKit();command(v);command(v);finish()");
+  run("choose(3);selectKit();command(v);finish()");
   assert.ok(run("v.tagged&&plan(people[3],v).armor===0"));
   run("startTurn()");
   assert.ok(run("!a.barrier&&!v.tagged"));
@@ -400,11 +400,11 @@ test("Sanitätsset, Schild und Drohne samt Ablauf", () => {
 test("Sprengladung und Betäubung wirken nur im vorgesehenen Bereich und Zeitraum", () => {
   const run = match();
   run(
-    "loadout[0]=[3,6];reset();const v=people[5];Object.assign(v,{x:5,y:6});selectKit();command(v);command(v);finish()",
+    "loadout[0]=[3,6];reset();const v=people[5];Object.assign(v,{x:5,y:6});selectKit();command(v);finish()",
   );
   assert.equal(run("v.hp"), 1);
   run(
-    "reset();const a=people[0];a.kit=7;Object.assign(people[5],{x:4,y:6});selectKit();command(people[5]);command(people[5]);finish();endTurn()",
+    "reset();const a=people[0];a.kit=7;Object.assign(people[5],{x:4,y:6});selectKit();command(people[5]);finish();endTurn()",
   );
   assert.ok(run("people[5].hp===6&&people[5].stunned&&people[5].ap===0"));
   assert.ok(run("startTurn();endTurn();!people[5].stunned&&people[5].ap===2"));
@@ -412,7 +412,7 @@ test("Sprengladung und Betäubung wirken nur im vorgesehenen Bereich und Zeitrau
 test("Pistole zielt unabhängig von der Primärwaffe und feuert synchron aus der Mündung", () => {
   const run = match();
   run(
-    "choose(1);const a=people[1],v=people[5];selectKit();command(v);update(.2);command(v);motion.chance=100;const sounds=[];playSample=i=>sounds.push(i);update(.34)",
+    "choose(1);const a=people[1],v=people[5];selectKit();a.raise=1;command(v);motion.chance=100;const sounds=[];playSample=i=>sounds.push(i);update(.34)",
   );
   assert.ok(run("v.hp===8&&!sounds.length&&motion.primed"));
   run(
@@ -435,7 +435,7 @@ test("Pistole zielt unabhängig von der Primärwaffe und feuert synchron aus der
 test("Drohne markiert erst im Schwebeflug und startet den Rotor nur einmal", () => {
   const run = match();
   run(
-    "const sounds=[];playSample=i=>sounds.push(i);choose(3);const v=people[5];selectKit();command(v);command(v);for(let i=0;i<27;i++)update(.05)",
+    "const sounds=[];playSample=i=>sounds.push(i);choose(3);const v=people[5];selectKit();command(v);for(let i=0;i<27;i++)update(.05)",
   );
   assert.ok(run("!v.tagged&&motion.kit===4"));
   assert.ok(run("for(let i=0;i<4;i++)update(.05);v.tagged&&!!motion"));
@@ -828,7 +828,7 @@ test("Aufklärung · verborgene Ziele, Feldscan, Erinnerung und Ablauf", () => {
   assert.ok(g("const dest=cellOf(b);!kitPlan(a,dest).error"));
   assert.ok(
     g(
-      "selectKit();useKit(dest);useKit(dest);finish();exposed(b)&&!plan(a,b).error&&a.ap===1&&a.uses===1",
+      "selectKit();command(dest);finish();exposed(b)&&!plan(a,b).error&&a.ap===1&&a.uses===1",
     ),
   );
   assert.ok(
@@ -913,7 +913,7 @@ test("Unterdrückung · 1 AP, 1 Munition, keine Verletzung, genau eine Gegnerpha
   g(
     "b.y=10;b.w=3;b.ammo=3;refreshRecon();const before=b.hp;const chance=plan({...b,ap:2},a).chance",
   );
-  assert.ok(g("toggleSuppression();command(b);aimTile===b&&a.ap===2"));
+  assert.ok(g("toggleSuppression();!suppressionPlan(a,b).error&&a.ap===2"));
   assert.ok(
     g("command(b);finish();b.pinned===1&&b.hp===before&&a.ap===1&&a.ammo===2"),
   );
@@ -937,7 +937,7 @@ test("Blutung und Gift · Ablauf, Heilung und Sieg durch Folgeschaden", () => {
     ),
   );
   assert.ok(
-    g("a.kit=3;selectKit();useKit(a);useKit(a);finish();!a.bleed&&!a.poison"),
+    g("a.kit=3;selectKit();command(a);finish();!a.bleed&&!a.poison"),
   );
   assert.ok(
     g(
@@ -1136,11 +1136,11 @@ test("Spezieskräfte kosten genau 1 AP, treffen passende Ziele und sind je Einsa
       const box={x:3,y:3,t:3,w:1,d:1,hp:1};props.push(box);
       const f=[2,7].includes(a.kind)?a:[1,3].includes(a.kind)?b:{x:3,y:2};
       const valid=powerPlan(a,f);
-      mode='power';usePower(f);
+      mode='power';
     `);
     assert.equal(run("valid.error"),undefined);
     assert.equal(run("a.ap"),2);
-    run("usePower(f);finish()");
+    run("command(f);finish()");
     assert.equal(run("a.ap===1&&a.spent&&!!powerPlan(a,f).error"),true);
     assert.equal(run([
       "a.x===3&&b.hp===7&&b.x===5",

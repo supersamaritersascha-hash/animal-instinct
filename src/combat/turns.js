@@ -61,6 +61,11 @@ const circuits = {
 };
 function patrol(v) {
   v.walkedOn = turn;
+  if(pier.area==="ship"){
+    const paths=rangeFor(v,min(3,v.pace)).filter(f=>!f.p.some(burning));
+    if(paths.length)return guardWalk(v,paths[(turn*37+v.i*17)%paths.length].p.slice(0,2),"patrol");
+    return;
+  }
   const routePoints =
     run?.stage === 2
       ? {

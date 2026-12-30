@@ -21,6 +21,7 @@ function edges(b) {
     [-1, 0],
     [0, -1],
   ]) {
+    if(pier.area==="ship"&&!playableDeck(b.x+dx,b.y+dy)){out.push({dx,dy,value:22});continue}
     const wall = partition(b, { x: b.x + dx, y: b.y + dy });
     if (wall && !wall.broken) {
       if (!wall.door) out.push({ dx, dy, value: wall.glass ? 22 : 40 });
@@ -100,7 +101,17 @@ function cornerShot(u, b) {
   }
   return null;
 }
+function rangedLine(u,b){
+  if(dist(u,b)>ranges[u.w]+perk(u,"long"))return {error:"Außer Reichweite"};
+  const error=u.w===7?wallTrace(u,b)&&"Gebäude versperrt die Sicht":obstruction(u,b);
+  const peek=error&&u.w!==7&&u.w!==9?cornerShot(u,b):null;
+  if(error&&!peek)return {error};
+  if(u.w===9&&(dist(u,b)>4||high(u)!==high(b)||lineBlocked(u,b)))
+    return {error:"Feuer nur bis 4 Felder auf gleicher Ebene"};
+  return {peek};
+}
 function plan(u, b) {
+  if(!playableDeck(b.x,b.y))return {error:"Außerhalb des Schiffsdecks"};
   let peek = null;
   const target = b.i != null,
     gun = u.w >= 2,
@@ -110,14 +121,9 @@ function plan(u, b) {
   if (target && u.i < 4 && !exposed(b)) return { error: "Kein Sichtkontakt" };
   if (target && gun && !free) {
     if (!u.ammo) return { error: "Magazin leer · Nachladen mit N" };
-    if (dist(u, b) > ranges[u.w] + perk(u, "long"))
-      return { error: "Außer Reichweite" };
-    const error =
-      u.w === 7
-        ? wallTrace(u, b) && "Gebäude versperrt die Sicht"
-        : obstruction(u, b);
-    if (error && u.w !== 7 && u.w !== 9) peek = cornerShot(u, b);
-    if (error && !peek) return { error };
+    const lineCheck = rangedLine(u,b);
+    if(lineCheck.error)return lineCheck;
+    peek=lineCheck.peek;
   }
   let p = target && gun ? [] : path(u, b, target ? meleeReach : false);
   if (!p || (!target && !p.length)) return { error: "Weg versperrt" };
@@ -360,14 +366,57 @@ function rangeFor(u, limit) {
     .sort((a, b) => a.x - b.x || a.y - b.y)
     .map((f) => ({ ...f, cost: Math.ceil(f.p.length / movePace(u)) }));
 }
+let tacticalOverlayCache=null;
+function tacticalOverlay(u){
+  const key=[u.i,u.ap,u.w,u.kit,u.ammo,u.uses,u.spent,cellId(u),mode,aimView,!!marked,recon?.revision,training].join("/");
+  if(tacticalOverlayCache?.key===key)return tacticalOverlayCache;
+  const cells=new Map(),targets=new Set();
+  const valid=(f)=> {
+    if(mode==="power")return !powerPlan(u,f).error;
+    if(mode==="kit")return !kitPlan(u,f).error;
+    if(mode==="suppress")return !suppressionPlan(u,f).error;
+    if(mode)return !throwError(u,f);
+    return f.i!=null&&!plan(u,f).error;
+  };
+  if(!busy()&&(training||u.ap>0)&&u.hp){
+    const showRanged=u.w>=2&&(!mode)&&(training||u.ammo>0);
+    const candidates=[...contacts(),...props.filter(o=>destructible(o)&&exposed(o))];
+    if(mode)candidates.push(...living(true));
+    if(showRanged)for(const o of props.filter(isCar))
+      for(let x=o.x;x<o.x+o.w;x++)for(let y=o.y;y<o.y+o.d;y++){
+        const fuel=fuelTarget(o,{x,y});
+        if(fuel)candidates.push(fuel);
+      }
+    if(mode||showRanged||aimView||marked)
+      for(const f of candidates)if(valid(f)){
+        targets.add(f);cells.set(cellId(f),{...cellOf(f),target:true});
+      }
+    const gridMode=mode==="frag"||mode==="smoke"||
+      (mode==="kit"&&((u.kit===4&&recon)||u.kit===6))||
+      (mode==="power"&&[0,4,5,6].includes(u.kind));
+    const showGunRange=showRanged&&!training&&(aimView||marked);
+    if(gridMode||showGunRange){
+      const radius=showGunRange?ranges[u.w]+perk(u,"long"):mode==="power"?[3,4,0,2,4,5,4,0,7,0][u.kind]:mode==="kit"?kitStats(u)[1]:6;
+      sweep(u,radius,f=>{
+        if(showGunRange){
+          if(!inSight(f)||sameTile(u,f))return;
+          if(!high(f)&&propAt(f.x,f.y))return;
+          if(!rangedLine(u,f).error&&!cells.has(cellId(f)))cells.set(cellId(f),cellOf(f));
+        }else if(!cells.has(cellId(f))&&discovered(f)&&(!(mode==="power"&&[0,4,6].includes(u.kind))||inSight(f))&&valid(f))cells.set(cellId(f),cellOf(f));
+      });
+    }
+  }
+  return tacticalOverlayCache={key,cells:[...cells.values()],targets};
+}
 function command(b) {
   if (busy() || !b) return;
+  if(!playableDeck(b.x,b.y))return tip("Nur auf dem Schiffsdeck");
   if(mode==="power")return usePower(b);
   if (mode === "suppress") return suppress(b);
   if (mode === "kit") return useKit(b);
   if (mode) return aimGrenade(b);
   if (b.i < 4) return choose(b.i);
-  if (marked && b.i == null) {
+  if ((marked || aimView) && b.i == null) {
     cancelAim();
     refreshActions();
     return;
@@ -381,6 +430,7 @@ function command(b) {
   }
   if (!training && q.target && marked !== b) {
     marked = b;
+    aimView = people[selected].w >= 2;
     until = 0;
     refreshActions();
     return;

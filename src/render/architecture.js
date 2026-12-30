@@ -33,6 +33,98 @@ function block3(x, y, w, d, z, h, top, face, side) {
   );
   plane(top, x, y, w, d, z + h);
 }
+function drawSeaSurface(){
+  c.save();
+  const sea=c.createLinearGradient(0,0,W,H);sea.addColorStop(0,"#0b2f3d");sea.addColorStop(.5,"#164758");sea.addColorStop(1,"#081d34");
+  rect(sea,0,0,W,H);
+  for(let i=0;i<110;i++){
+    const x=(i*173.7+time*(7+i%5))%(W+180)-90,y=(i*219.7+time*.7)%(H+20)-10;
+    const w=12+i%7*8;
+    oval("#77dadd14",x,y,w,1.3);
+    line(i%4?"#69b2b027":"#c0f5dd3c",1,x-w,y,x-5,y-2,x+w,y);
+  }
+  c.restore();
+}
+const shipOutline=[[12.5,-.1],[18.5,3],[18.5,22],[16.5,24.5],[8.5,24.5],[6.5,22],[6.5,3]];
+function drawShipGround(){
+  // Main hull has straight sheer lines and a pointed bow, while the
+  // tactical deck is discretized into complete cells safely inside it.
+  const contour=shipOutline;
+  const edges=contour.map((a,i)=>{
+    const b=contour[(i+1)%contour.length],dx=b[0]-a[0],dy=b[1]-a[1];
+    // Polygon uses the same winding in all four camera views.
+    const [vx,vy]=viewDelta(dy,-dx);
+    return {a,b,near:vx+vy>0,z:groundPos({x:(a[0]+b[0])/2,y:(a[1]+b[1])/2})[1]};
+  }).sort((a,b)=>a.z-b.z);
+  // Broken foam streaks trail the stern at the waterline, not solid wedges.
+  for(let i=0;i<48;i++){
+    const r=(i*17%47)/47,y=24.6+(i%11)*.16,x=12.5+(r-.5)*(7+(y-24.6)*2.5);
+    line(i%4?"#68b7c034":"#b9e8d64a",1.3,...iso(x,y,-73),...iso(x+.12,y+.35+(i%3)*.10,-73));
+  }
+  for(const {a,b,near} of edges){
+    if(!near)continue;
+    poly("#0b2538",...iso(...a),...iso(...b),...iso(...b,-70),...iso(...a,-70));
+    poly("#762f39",...iso(...a,-42),...iso(...b,-42),...iso(...b,-68),...iso(...a,-68));
+    line("#b2524d",2,...iso(...a,-41),...iso(...b,-41));
+    line("#153f50",3,...iso(...a,-17),...iso(...b,-17));
+    line("#a3b8c2",3,...iso(...a,-3),...iso(...b,-3));
+    line("#6cbdc987",3,...iso(...a,-72),...iso(...b,-72));
+  }
+  poly("#637574",...contour.flatMap(p=>iso(...p)));
+  for(const [y,l,r] of pier.hullRows)for(let x=l;x<=r;x++){
+    blockSprite(pier.tiles[x*size+y]||"shipDeck",...groundPos({x,y}),(x+y)%4);
+    if([12,13].includes(x)&&y>4&&y<19&&y%2===0){
+      const offset=x===12?-.43:.38;
+      plane("#e6cca689",x+offset,y-.28,.045,.58);
+    }
+    if([4,9,14,19,23].includes(y)&&x>=9&&x<=16&&x%2===0)
+      plane("#c8d8d27d",x-.38,y-.035,.73,.075);
+  }
+  for(const r of pier.buildings||[])if(r.kind==="bridge"){
+    for(let i=0;i<r.w;i++)for(let j=0;j<r.d;j++){
+      const x=r.x+i-.5,y=r.y+j-.5;
+      plane((i+j)%2?"#53696e":"#5b7176",x+.025,y+.025,.95,.95);
+      for(let k=1;k<5;k++)plane("#95a5a52b",x+.06,y+k*.19,.88,.015);
+      plane("#243c4a",x+.03,y+.03,.94,.025);
+    }
+    for(let i=0;i<r.w;i++)plane("#c8b47e90",r.x+i-.43,r.y+.48,.86,.06);
+  }
+  for(const {a,b} of edges)line("#b8cbd0",2.5,...iso(...a),...iso(...b));
+  // Anchor chain motif, painted loading lane numbers and stern boarding stripes.
+  for(let y=1;y<=2;y++)for(const x of [12,13]){
+    const [a,b]=iso(x,y);oval("#38372c",a,b,8,4);oval("#cbb077",a,b,5,2);
+  }
+  for(let x=10;x<=15;x++)plane("#ecc969ad",x-.38,24-.45,.26,.88);
+  for(const [x,y,label] of [[12,4,"BOW"],[12,9,"01"],[12,14,"02"],[12,19,"03"],[12,23,"STERN"]]){
+    const [a,b]=iso(x,y);c.save();c.translate(a,b);
+    // Flat painted decals face the screen, skewed as the deck isometric plane.
+    c.globalAlpha=.6;c.fillStyle="#e1dfc2";c.font="bold 19px monospace";c.textAlign="center";
+    c.transform(1,-3/7,1,3/7,0,0);c.fillText(label,0,5);c.restore();
+  }
+}
+function shipRailItems(){
+  if(pier.area!=="ship")return [];
+  const items=[];
+  for(let i=0;i<shipOutline.length;i++){
+    const a=shipOutline[i],b=shipOutline[(i+1)%shipOutline.length],n=Math.ceil(hypot(b[0]-a[0],b[1]-a[1])/.9);
+    for(let j=0;j<n;j++){
+      const p=[a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n],
+        q=[a[0]+(b[0]-a[0])*(j+1)/n,a[1]+(b[1]-a[1])*(j+1)/n];
+      items.push({shipRail:[p,q],z:groundPos({x:(p[0]+q[0])/2,y:(p[1]+q[1])/2})[1]});
+    }
+  }
+  return items;
+}
+function drawShipRail(a,b){
+  for(const h of [13,26]){
+    line("#091a29",5,...iso(...a,h),...iso(...b,h));
+    line(h===26?"#e1e2d5":"#a4b8b8",2.3,...iso(...a,h),...iso(...b,h));
+  }
+  for(const p of [a,b]){
+    line("#102638",5,...iso(...p),...iso(...p,28));
+    line("#c8d8d4",2.5,...iso(...p),...iso(...p,28));
+  }
+}
 function districtGround() {
   if (pier.theme === "city") {
     // Two parking lanes, four travel lanes and two continuous sidewalks.
@@ -173,7 +265,7 @@ function drawWall(w, cut) {
   c.translate(a, b);
   c.transform(1, (-h * k * 3) / 7, 0, 1, 0, 0);
   const color = r.color,
-    dark = h * k > 0 ? "#172437" : "#20354a";
+    dark = r.kind==="bridge"?(h*k>0?"#788e96":"#b3c5c6"):(h * k > 0 ? "#172437" : "#20354a");
   if (w.broken) {
     rect("#a0effa", -27, -3, 54, 3);
     for (const i of [-26, 17]) poly("#88ccdaa8", i, 0, i + 9, 0, i + 3, -14);
@@ -186,6 +278,7 @@ function drawWall(w, cut) {
     return;
   }
   if (cut && k > 0) {
+    if(r.kind==="bridge"){c.restore();return;}
     if (!door) {
       rect(ink, -28, -14, 57, 15);
       rect(glass ? "#529ba7" : color, -28, -14, 57, 3);
@@ -193,6 +286,23 @@ function drawWall(w, cut) {
     } else rect(color, -28, -2, 56, 4);
     c.restore();
     return;
+  }
+  if(r.kind==="bridge"&&!door){
+    rect(dark,-28,-92,57,93);
+    if(dy===-1||glass){
+      // Panoramic bridge glazing nearly fills each bay.
+      rect("#142c3d",-27,-83,55,53);rect("#326778",-24,-80,49,47);
+      rect("#70b5c5",-22,-78,45,43);
+      poly("#bdedf061",-22,-78,-8,-78,16,-35,1,-35);
+      line("#d7e9e9",1.3,-22,-77,23,-77);line("#224759",3,-23,-34,24,-34);
+      rect("#bdd4d7",-27,-82,3,53);rect("#263f4c",24,-82,4,53);
+    }else{
+      rect("#80969a",-23,-78,46,43);
+      rect("#dbe6df",-23,-79,46,3);rect("#526b75",-23,-35,46,3);
+      rect("#536c75",-20,-74,4,34);
+    }
+    rect("#863e39",-28,-23,57,8);rect("#25394b",-28,-5,57,5);
+    rect("#dce4db",-28,-93,57,7);c.restore();return;
   }
   if (!door) {
     rect(dark, -28, -92, 57, 93);
@@ -244,6 +354,43 @@ function drawWall(w, cut) {
   rect(color, -28, -87, 57, 3);
   c.restore();
 }
+function bridgeCutWalls(){
+  const result=[];
+  for(const r of pier.buildings||[])if(r.kind==="bridge"&&openRoom(r))
+    for(const w of r.walls){
+      const [u,v]=viewDelta(w.dx,w.dy);
+      if(u+v<=0||w.broken)continue;
+      result.push({bridgeWall:w,z:groundPos({x:w.x+w.dx*.5,y:w.y+w.dy*.5})[1]+.5});
+    }
+  return result;
+}
+function drawBridgeCutWall(w){
+  const [u,v]=viewDelta(w.dx,w.dy),h=u-v,k=u+v;
+  const [a,b]=iso(w.x+w.dx*.5,w.y+w.dy*.5);
+  c.save();c.translate(a,b);c.transform(1,-h*k*3/7,0,1,0,0);
+  // Translucent upper facade retains the shape even with cutaway active.
+  // Lower sill is readable, but does not hide a playable agent behind it.
+  if(!w.door){
+    const glass=w.dy===-1||w.glass;
+    rect("#90a9ac9c",-28,-30,56,30);
+    rect("#c9d9d4c9",-28,-30,56,3);
+    rect("#863e39b8",-28,-19,56,6);
+    rect("#233e50ba",-28,-4,56,4);
+    rect(glass?"#78cfd72e":"#80979b39",-26,-83,52,53);
+    if(glass){
+      poly("#d4f7f336",-24,-81,-11,-81,14,-33,1,-33);
+      line("#b9e5e68b",1.4,-24,-81,24,-81);
+    }
+    rect("#b5ced0a8",-28,-87,4,57);rect("#304b5fa6",24,-87,4,57);
+    rect("#d5e0dba8",-28,-92,56,6);
+  }else{
+    rect("#182f43a8",-28,-92,56,12);
+    for(const x of [-28,24])rect("#9cc6c6bd",x,-81,4,81);
+    if(!w.open){rect("#21485f60",-23,-78,46,78);rect("#a7c7ce88",-1,-78,2,78);rect("#f7d268c0",7,-32,7,3)}
+    rect("#79d7dcbd",-28,-3,56,3);
+  }
+  c.restore();
+}
 function drawBuilding(r) {
   const cut = openRoom(r);
   for (const w of r.walls) drawWall(w, cut);
@@ -256,7 +403,7 @@ function drawBuilding(r) {
       const a = x + i,
         b = y + j;
       plane(
-        r.kind === "lab"
+        r.kind === "bridge" ? "#a4b4b1" : r.kind === "lab"
           ? "#30625f"
           : r.kind === "depot"
             ? "#544855"
@@ -734,8 +881,10 @@ function solidBounds(o, height) {
   };
 }
 let structures = [];
+const surfaceMaskCache = new Map();
 function drawStructures() {
   structures = [];
+  surfaceMaskCache.clear();
   for (const r of pier.buildings || []) structures.push(solidBounds(r, 92));
   for (const o of props) if (o.t <= 2) structures.push(solidBounds(o, 54));
   structures.sort((a, b) => a.z - b.z);
@@ -751,6 +900,76 @@ function drawStructures() {
     drawLadders(o);
   }
 }
+function surfaceMasks(height){
+  if(surfaceMaskCache.has(height))return surfaceMaskCache.get(height);
+  const masks=[];
+  const project=(x,y,h)=>[(x-y)*56,(x+y-size+1)*24-h];
+  const wallMask=(w,bottom,top,left=-28,right=28)=>{
+    if(top<=height)return;
+    const [dx,dy]=viewDelta(w.dx,w.dy),slope=-(dx-dy)*(dx+dy)*3/7;
+    const [x,y]=iso(w.x+w.dx*.5,w.y+w.dy*.5);
+    const low=max(height,bottom);
+    masks.push({outline:[[x+left,y+slope*left-top],[x+right,y+slope*right-top],
+      [x+right,y+slope*right-low],[x+left,y+slope*left-low]]});
+  };
+  for(const {o,l,r,t,d,height:top} of structures){
+    if(top<=height)continue; // Do not mask a field with its own roof.
+    if(o.kind&&openRoom(o)){
+      // Match the visible cutaway walls, leaving the open room's floor and
+      // doorway accessible. Near walls are low; rear walls are full height.
+      for(const w of o.walls){
+        if(w.broken){wallMask(w,0,3);continue}
+        const [dx,dy]=viewDelta(w.dx,w.dy);
+        if(dx+dy>0){wallMask(w,0,w.door?2:o.kind==="bridge"?30:14);continue}
+        if(w.door&&w.open){
+          wallMask(w,74,92);wallMask(w,0,79,-28,-22);wallMask(w,0,79,22,28);
+        }else wallMask(w,0,92);
+      }
+      continue;
+    }
+    if(!o.kind&&groundView&&high(o))continue; // Intentional lower-floor cutaway.
+    masks.push({outline:[
+      project(l,t,top),project(r,t,top),project(r,t,height),
+      project(r,d,height),project(l,d,height),project(l,d,top)
+    ]});
+  }
+  surfaceMaskCache.set(height,masks);
+  return masks;
+}
+function drawSurfaceBatch(fields,draw){
+  // Separate by *actual* floor height, not camera order or AP color.
+  // Clip once per elevation instead of rebuilding a large canvas clip per tile.
+  const groups=new Map();
+  for(const f of fields){
+    if(!onDisplay(f))continue;
+    const h=heightAt(f);
+    if(!groups.has(h))groups.set(h,[]);
+    groups.get(h).push(f);
+  }
+  for(const [h,fs] of [...groups].sort((a,b)=>a[0]-b[0])){
+    c.save();
+    clipSolids(surfaceMasks(h));
+    for(const f of fs)draw(f);
+    c.restore();
+  }
+}
+function drawOnSurface(f,draw){drawSurfaceBatch([f],draw)}
+function bridgeRearMasks(v){
+  if(pier.area!=="ship"||high(v))return [];
+  const result=[];
+  const X=v.x+((v.w&&v.t)?(v.w-1)/2:0),Y=v.y+((v.d&&v.t)?(v.d-1)/2:0);
+  for(const r of pier.buildings||[])if(r.kind==="bridge"&&openRoom(r)&&roomAt(v)!==r)
+    for(const w of r.walls){
+      const [u,q]=viewDelta(w.dx,w.dy);
+      if(u+q>=0||w.broken)continue;
+      if((X-w.x)*w.dx+(Y-w.y)*w.dy<.5)continue;
+      const [a,b]=iso(w.x+w.dx*.5,w.y+w.dy*.5),slope=-(u-q)*(u+q)*3/7;
+      const add=(l,t,lo,hi)=>result.push({outline:[[a+l,b+slope*l-hi],[a+t,b+slope*t-hi],[a+t,b+slope*t-lo],[a+l,b+slope*l-lo]]});
+      if(w.door&&w.open){add(-28,28,74,92);add(-28,-22,0,79);add(23,28,0,79);}
+      else add(-28,28,0,92);
+    }
+  return result;
+}
 function masksFor(v) {
   const f = viewCoords(v),
     [a, b] = pos(v),
@@ -764,7 +983,7 @@ function masksFor(v) {
       b > outline[0][1] - margin * 0.43 &&
       b < z + 90
     );
-  });
+  }).concat(bridgeRearMasks(v));
 }
 function actorWithCover(v) {
   const masks = masksFor(v);

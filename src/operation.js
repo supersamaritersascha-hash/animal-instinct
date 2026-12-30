@@ -199,24 +199,36 @@ function operationGoal(){
   };
   return "0"+(job.index+1)+" / 06 · "+detail[job.type];
 }
+// Narrative radio traffic is separate from the mechanical HUD objectives.
+const greenVenomIntel = [
+  "Nennt mich Mr. Pibbles. Ihr vier wurdet ausgewählt, das Syndikat zu zerschlagen. Den Big Boss erreicht man nicht einfach so: Zwischen uns und ihm stehen seine Sub-Agenten, die Fürsten seines Imperiums.",
+  "Mantis hat jahrelang den Schwarzmarkt um den Hafen unter ihre Kontrolle gebracht. Wer ihre Lieferungen behindert, verliert sein Geschäft. Wer für sie arbeitet, wird reich.",
+  "Mantis ist nicht nur eine Schmugglerin. Sie kauft Informationen, lässt Zeugen verschwinden und setzt ihre Leibgarde gegen jeden ein, der sich dem Schutzgeld verweigert.",
+  "Mantis’ Einfluss reicht bis in die Vergnügungsviertel. Was wie eine harmlose Spielhalle aussieht, kann das Gedächtnis ihres gesamten Netzes sein. Der Big Boss erwartet von ihr, dass nichts nach außen dringt.",
+  "Das Protokoll aus RELAY und unsere übrigen Hinweise ergeben endlich ein Bild: Mantis’ Offiziere halten ihren Rückzugsort geheim. Wir ziehen den Kreis enger. Bald kann sie nirgendwo mehr hin.",
+  "Wir haben Mantis gefunden. Das alte Gewächshaus ist ihre letzte Festung. Sie war früher eine meiner Agentinnen. Heute kommandiert sie eine eigene Armee und ist eine der gefährlichsten Personen des Syndikats."
+];
+const greenVenomPlaces = {
+  dock:"Der Hafenmeister steht auf ihrer Gehaltsliste. Am Kai wird für das Syndikat entladen, ohne dass jemand die Frachtdokumente kontrolliert.",
+  hall:"Die Lagerhalle ist eine Drehscheibe ihres Handels. Nachts werden hier Waren umgeschlagen, die es offiziell gar nicht gibt.",
+  park:"Der Park ist offiziell gesperrt. Mantis nutzt ihn als unauffälligen Treffpunkt für ihre Kuriere und lässt die Zugänge bewachen.",
+  neon:"Im Spielsalon RELAY liegt eine Kopie ihres verschlüsselten Einsatzplans. Darin könnten wir die Verbindungen ihrer Offiziere aufdecken.",
+  glass:"Vier ihrer loyalsten Käfer halten zu ihr. Mantis weiß, dass wir kommen. Sie hat noch nie gelernt, sich kampflos zu ergeben."
+};
+const greenVenomOrders = {
+  clear:"Schaltet die sechs Wachen aus und nehmt dem Syndikat die Kontrolle über dieses Versteck.",
+  cargo:"Bergt die beiden Sendungen. Ihr müsst nicht jede Wache besiegen; bringt mir die Fracht.",
+  hunt:"Zwei ihrer Offiziere sind hier. Schaltet beide aus. Ohne sie verliert Mantis einen Teil ihres Einflusses.",
+  data:"Sichert die Daten aus dem Terminal im Erdgeschoss von RELAY. Mindestens einer von euch muss sie lebend aus dem Viertel bringen.",
+  boss:"Stürzt Mantis. Damit fällt die erste Fürstin des Syndikats. Der Big Boss verliert damit eine seiner wichtigsten Verbündeten. Das ist erst der Anfang."
+};
 function operationBrief(){
   const job=currentJob();
-  const hook={
-    dock:"Am Kai hat gerade ein Frachter ohne Kennung angelegt. Mantis zahlt den Hafenmeister in bar.",
-    park:"Der Park ist offiziell gesperrt. Die Wachen am Spielplatz sind trotzdem im Dienst.",
-    hall:"Die letzte Schicht ist längst zu Hause. Warum laufen in Halle 7 noch die Förderbänder?",
-    neon:"Ein Signal aus der Neon Alley. Im Spielsalon RELAY liegt eine Kopie von Mantis’ Einsatzplan.",
-    glass:"Das alte Gewächshaus. Mantis hat früher für mich gearbeitet. Jetzt kennt sie eure Namen."
-  };
-  const brief={
-    clear:"Räumt das Gebiet. Was ihr in den Kisten findet, gehört euch.",
-    cargo:"Ich brauche die beiden Sendungen. Holt sie euch und verschwindet, bevor die Ablösung kommt.",
-    hunt:"Zwei Offiziere kennen unsere Frequenz. Die beiden müssen weg. Den Rest könnt ihr umgehen.",
-    data:"H öffnet die Innenansicht. Holt das Protokoll und bringt es zur Fluchtzone.",
-    boss:"Vier bewaffnete Käfer stehen ihr bei. Alle sind alarmiert. Achtet auf ihre Sprünge."
-  };
-  return [job.index?hook[job.area]:"Nennt mich Mr. Pibbles. "+hook[job.area],brief[job.type],
-    job.index===0?"Geht jemand zu Boden, stellt euch daneben und helft mit J. Gerettete setzen einmal aus. Wer am Ende noch liegt, kommt nicht zurück.":job.index===5?"Und falls sie euch erzählt, für wen ich arbeite … hört erst mal zu.":"Mein Angebot steht. "+job.pay+" Credits für den Auftrag, dazu der Inhalt der Kisten."];
+  const lines=[greenVenomIntel[job.index]];
+  if(job.index===0)lines.push("Unser erstes Ziel ist Mantis, eine Fürstin des Syndikats. Sie kontrolliert Schmuggel, Schutzgeld und ein Netz von Informanten. Wir reißen ihr Reich Stück für Stück ein, bis wir sie finden.");
+  lines.push(greenVenomPlaces[job.area],greenVenomOrders[job.type]);
+  if(job.type==="boss")lines.push("Und falls sie euch erzählt, für wen ich arbeite … hört erst mal zu.");
+  return lines;
 }
 // Commit the result once. Only a completed deployment advances recovery timers.
 function settleOperation(win){

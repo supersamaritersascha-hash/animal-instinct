@@ -78,14 +78,18 @@ with sync_playwright() as pw:
     assert p.is_disabled("#hqLaunch")
     promote_all()
     p.click('[data-tab="shop"]')
-    p.click('[data-agent="0"]')
+    # Select the actual surviving active agent, never a roster position that
+    # may change when a casualty is removed or a mercenary joins.
+    workshop_name=ev("run.op.active[0]")
+    workshop_index=ev("n=>run.op.roster.findIndex(a=>a.name===n)",workshop_name)
+    p.click(f'[data-agent="{workshop_index}"]')
     capture("op-workshop")
     p.locator('[data-mod="0"]').click()
-    assert ev("run.op.roster[0].upgrades.includes(0)")
+    assert ev("n=>run.op.roster.find(a=>a.name===n).upgrades.includes(0)",workshop_name)
     p.click('[data-tab="loot"]')
     capture("op-loot")
     p.locator("[data-loot]:enabled").first.click()
-    assert ev("run.op.roster[0].module===run.op.reports[0].loot[0]")
+    assert ev("n=>run.op.roster.find(a=>a.name===n).module===run.op.reports[0].loot[0]",workshop_name)
     with p.expect_download() as downloaded:
         p.click("#hqSave")
     exported=downloaded.value.path()
@@ -93,7 +97,7 @@ with sync_playwright() as pw:
     p.set_input_files("#readGame",exported)
     p.wait_for_selector("#hq")
     ev("musicOn=false;noise=false")
-    assert ev("run.op.roster[0].module===run.op.reports[0].loot[0]&&run.op.stash.every(n=>n===0)")
+    assert ev("n=>run.op.roster.find(a=>a.name===n).module===run.op.reports[0].loot[0]&&run.op.stash.every(n=>n===0)",workshop_name)
     p.click('[data-tab="market"]')
     capture("op-market")
     recruit_one()
@@ -103,7 +107,7 @@ with sync_playwright() as pw:
     capture("op-report")
     p.click("#hqLaunch")
     accept()
-    assert ev("people[0].maxHp===maxLife(team[0])&&team[0].upgrades.includes(0)&&team.every(a=>a.name!==run.op.graves[0].name&&!a.rest)")
+    assert ev("n=>team.some((a,i)=>a.name===n&&a.upgrades.includes(0)&&people[i].maxHp===maxLife(a))&&team.every(a=>a.name!==run.op.graves[0].name&&!a.rest)",workshop_name)
     for i in range(1,6):
         assert ev("run.op.index")==i
         print("Job",i,ev("currentJob().type"))

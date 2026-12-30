@@ -1,29 +1,57 @@
+let missionLabels=[];
+function drawMissionLabels(){
+  if(!missionLabels.length)return;
+  // Late billboard pass: crates, vehicles and actors can never cover the words.
+  // The pointer remains attached to the original ground position.
+  c.save();
+  c.font="16px hud";c.textAlign="center";c.textBaseline="alphabetic";
+  const boxes=[];
+  // Reserve actor silhouettes and status bars for noise hints; mission labels
+  // retain their familiar positions and get first priority.
+  const actors=people.filter(v=>v.hp&&exposed(v)&&onDisplay(v)).map(v=>{
+    const [x,y]=pos(v),height=v.boss?150:120;
+    return {x,y:y-height/2,w:v.boss?140:110,h:height+22};
+  });
+  const collide=(a,b)=>abs(a.x-b.x)<(a.w+b.w)/2+4&&abs(a.y-b.y)<(a.h+b.h)/2+4;
+  for(const {f,title,color,noise,source} of missionLabels.slice().sort((a,b)=>(!!a.noise-!!b.noise)||pos(a.f)[1]-pos(b.f)[1])){
+    if(noise){
+      const enemy=people.find(v=>v.i===source);
+      if(!enemy||!enemy.hp||exposed(enemy))continue;
+    }
+    const [x,y]=noise?groundPos(f):pos(f),h=y-19;
+    const w=max(68,c.measureText(title).width+16);
+    let at=h,lx=x;
+    if(noise){
+      const candidates=[[0,0],[-100,0],[100,0],[0,-30],[-100,-30],[100,-30],[0,30],[-100,30],[100,30],[0,-60],[-130,-60],[130,-60],[0,-90],[-160,0],[160,0]];
+      for(let j=0;j<candidates.length;j++){
+        const [dx,dy]=candidates[j],b={x:x+dx,y:h+dy,w,h:21};
+        if(!boxes.concat(actors).some(a=>collide(a,b))){lx=b.x;at=b.y;break;}
+        if(j===candidates.length-1){
+          // Dense scenes: move up until a clear vertical slot is found.
+          while(boxes.concat(actors).some(a=>collide(a,{x:lx,y:at,w,h:21})))at-=25;
+        }
+      }
+    }else while(boxes.some(b=>abs(b.x-x)<(b.w+w)/2+4&&abs(b.y-at)<25))at-=25;
+    boxes.push({x:lx,y:at,w,h:21});
+    if(at!==h||lx!==x)line(color+(noise?"aa":""),1.8,lx,at+6,x,h+6);
+    rect(ink,lx-w/2,at-15,w,21);
+    rect(color+"99",lx-w/2,at-15,w,1.3);
+    c.fillStyle=color;c.fillText(title,lx,at+1);
+    poly(color,x-6,h+7,x+6,h+7,x,h+13);
+  }
+  c.restore();
+}
 function drawMission() {
-  const pulse = 0.6 + 0.32 * sin(time * 4);
   function groundMark(f,draw) {
-    if(!onDisplay(f))return;
-    c.save();
-    clipSolids(masksFor(f));
-    draw(...pos(f));
-    c.restore();
+    drawOnSurface(f,a=>draw(...pos(a)));
   }
   function pin(f, title, color) {
     if(!onDisplay(f))return;
-    c.save();
-    clipSolids(masksFor(f));
-    const [x, y] = pos(f);
-    tile(color + "55", x, y);
-    glow(color + "61", x, y, 58, 25);
-    const h = y - 16 - pulse * 7;
-    rect(ink, x - 34, h - 15, 68, 21);
-    c.save();
-    c.font = "16px hud";
-    c.textAlign = "center";
-    c.fillStyle = color;
-    c.fillText(title, x, h + 1);
-    c.restore();
-    poly(color, x - 6, h + 7, x + 6, h + 7, x, h + 13);
-    c.restore();
+    groundMark(f,(x,y)=>{
+      tile(color + "55",x,y);
+      glow(color + "61",x,y,58,25);
+    });
+    missionLabels.push({f:cellOf(f),title,color});
   }
   for (const v of caches) if ((discovered(v)||run.op&&currentJob().type==="cargo")&&onDisplay(v)) pin(v, run.op?"BEUTE":"VORRAT", yellow);
   if (run.stage === 1) {

@@ -21,7 +21,9 @@ function fogLayer() {
       g.closePath();
     };
     g.beginPath();
-    diamond(0, 0, size * 56 + 18, size * 24 + 12);
+    if(pier.area==="ship"){
+      shipOutline.forEach((p,i)=>{const a=iso(...p);if(i)g.lineTo(...a);else g.moveTo(...a)});g.closePath();
+    }else diamond(0, 0, size * 56 + 18, size * 24 + 12);
     for (const f of roofs.values())
       if (onDisplay(f)) diamond(...pos(f), 59, 27);
     g.fillStyle = "#040c20df";
@@ -93,7 +95,14 @@ function drawIntel() {
     c.fillText("?  R " + p.turn, 0, 0);
     c.restore();
   }
-  for (const p of recon.sounds.values()) {
+  for (const [id,p] of recon.sounds) {
+    // At animation time a patrol may enter view before the next recon refresh.
+    // Re-check the actual source and dismiss its hint immediately.
+    const enemy=people.find(v=>v.i===id);
+    if(!enemy||!enemy.hp||exposed(enemy)){
+      recon.sounds.delete(id);
+      continue;
+    }
     const [x, y] = groundPos(p),
       scale = 1 + 0.14 * sin(time * 4);
     c.save();
@@ -105,11 +114,9 @@ function drawIntel() {
     c.ellipse(0, 0, 86 * scale, 36 * scale, 0, 0, 2 * PI);
     c.stroke();
     c.setLineDash([]);
-    c.font = "15px hud";
-    c.textAlign = "center";
-    rect("#1c1720e6", -36, -12, 72, 22);
-    c.fillStyle = "#ffbe74";
-    c.fillText(p.loud ? "SCHUSS" : "SCHRITTE", 0, 4);
+    // The ring remains a ground-level hint. Text belongs in the last HUD pass
+    // so props and the rotated bridge cannot cover it.
+    missionLabels.push({f:{x:p.x,y:p.y},title:p.loud?"SCHUSS":"SCHRITTE",color:"#ffbe74",noise:true,source:id});
     c.restore();
   }
   if (sightGuide && !busy()) {
@@ -137,7 +144,7 @@ function drawIntel() {
   c.restore();
 }
 function drawScan(f, u) {
-  sweep(f, scanRadius(u), (a) => {
-    if (onDisplay(a)) tile("#3cffe332", ...pos(a), 0.92);
-  });
+  const cells=[];
+  sweep(f,scanRadius(u),a=>cells.push(a));
+  drawSurfaceBatch(cells,a=>tile("#3cffe332",...pos(a),.92));
 }

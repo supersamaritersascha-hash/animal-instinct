@@ -54,6 +54,7 @@ let team = null;
 let originalProps,
   mode = null,
   aimTile = null,
+  aimView = false,
   stock,
   clouds,
   fires;

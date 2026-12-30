@@ -64,7 +64,7 @@ button(
         ? (team
             ? "<p><em>Team (W)</em> zeigt die individuellen Instinkte. Sie gelten für die Primärwaffe. Die Ausrüstung ist für den Einsatz festgelegt. C zeigt die Übersicht, 1–4 fokussiert einen Agenten.</p>"
             : "<p><em>Waffen (W)</em> öffnet die Waffenkammer. Wähle für jeden Agenten eine Primärwaffe und ein Zusatzgerät. Nach der ersten Aktion erfordert der Wechsel einen Neustart. Im Training kannst du jederzeit wechseln.</p>") +
-            "<p><em>Q</em> aktiviert die Sekundärausrüstung für 1 AP. Ziel wählen und bestätigen. Escape bricht ab.</p><p>Erfülle den Auftrag. Jeder Agent erhält zwei Aktionspunkte (AP), im Probelauf drei. Türkise Felder kosten einen, goldene mindestens zwei AP. Die Reichweite hängt von der Spezies ab.</p><p>Klicke einen Gegner für die Vorschau an. Ein zweiter Klick oder die Leertaste bestätigt, Esc bricht ab. Im Nahkampf kostet der Angriff einen AP plus Anlauf. Schüsse außer denen der Maschinenpistole beenden den Agentenzug. Pro Salve wird eine Ladung verbraucht.</p><p>Ein halber Schild zeigt Kisten, Fässer und Dachbrüstungen an (−22 Prozentpunkte), ein voller Schild Container (−40 an der Ecke oder ganz blockierte Sicht). Die Striche am Boden zeigen die geschützte Seite. Beim Zielen bedeutet ein durchgestrichener Schild, dass dein Schuss die Deckung umgeht. Die Flinte reicht sechs Felder weit, das Gewehr zehn. <em>Nachladen (N)</em> kostet einen AP. Wähle dafür einen Agenten mit einer Fernwaffe.</p><p><em>H</em> öffnet die Innenansicht. Klicke auf den Boden im Gebäude. Leuchtende Türen öffnen beim Durchqueren automatisch. Fenster lassen Schüsse durch. Explosionen sprengen Durchgänge ins Glas. Nach zwei Treffern mit Sprengstoff bieten Transporter nur noch Halbdeckung. Die Frontwände senken sich, sobald ein Agent eintritt.</p><p><em>Gelbe Leitern</em> führen automatisch aufs angeklickte Dach. Mit H blendest du Dächer aus, um Felder dahinter anzuklicken. Von oben gibt es 15 Prozentpunkte auf Schüsse nach unten. Ein Sturz kostet 3 LP.</p><p><em>Feuerüberwachung (O)</em> beendet den Agentenzug. Deine Figur schießt einmal auf den ersten sichtbaren laufenden Feind in Reichweite (−15 Prozentpunkte). Nur ein ausgelöster Schuss verbraucht Munition.</p><p>Ein Treffer zerstört eine Kiste oder ein Fass. Fässer explodieren für 6 Schaden, entzünden andere Fässer und hinterlassen bis Ende der Folgerunde Feuer. Betreten kostet 2 LP.</p><p><em>Splitter (F) und Rauch (S)</em> gibt es je einmal pro Team. Der Wurf kostet 1 AP und reicht 6 Felder. Splitter machen 4 Schaden, Rauch blockiert Schüsse bis zur nächsten Runde. Auch Verbündete sind betroffen. Die stärkste Explosion pro Feld zählt.</p><p>A/D Kamera um 90° drehen · 1–4 Agent · N Nachladen · E Zug beenden · G Raster · C Zentrieren · R " + (run?.op?"Kampagne aufgeben":"Neustart") + "</p>"
+            "<p><em>Q</em> aktiviert die Sekundärausrüstung für 1 AP. Ziel auf dem Feld anklicken und sofort einsetzen. Escape bricht ab.</p><p>Erfülle den Auftrag. Jeder Agent erhält zwei Aktionspunkte (AP), im Probelauf drei. Türkise Felder kosten einen, goldene mindestens zwei AP. Die Reichweite hängt von der Spezies ab.</p><p>Klicke einen Gegner für die Vorschau an. Ein zweiter Klick oder die Leertaste bestätigt, Esc bricht ab. Im Nahkampf kostet der Angriff einen AP plus Anlauf. Schüsse außer denen der Maschinenpistole beenden den Agentenzug. Pro Salve wird eine Ladung verbraucht.</p><p>Ein halber Schild zeigt Kisten, Fässer und Dachbrüstungen an (−22 Prozentpunkte), ein voller Schild Container (−40 an der Ecke oder ganz blockierte Sicht). Die Striche am Boden zeigen die geschützte Seite. Beim Zielen bedeutet ein durchgestrichener Schild, dass dein Schuss die Deckung umgeht. Die Flinte reicht sechs Felder weit, das Gewehr zehn. <em>Nachladen (N)</em> kostet einen AP. Wähle dafür einen Agenten mit einer Fernwaffe.</p><p><em>H</em> öffnet die Innenansicht. Klicke auf den Boden im Gebäude. Leuchtende Türen öffnen beim Durchqueren automatisch. Fenster lassen Schüsse durch. Explosionen sprengen Durchgänge ins Glas. Nach zwei Treffern mit Sprengstoff bieten Transporter nur noch Halbdeckung. Die Frontwände senken sich, sobald ein Agent eintritt.</p><p><em>Gelbe Leitern</em> führen automatisch aufs angeklickte Dach. Mit H blendest du Dächer aus, um Felder dahinter anzuklicken. Von oben gibt es 15 Prozentpunkte auf Schüsse nach unten. Ein Sturz kostet 3 LP.</p><p><em>Feuerüberwachung (O)</em> beendet den Agentenzug. Deine Figur schießt einmal auf den ersten sichtbaren laufenden Feind in Reichweite (−15 Prozentpunkte). Nur ein ausgelöster Schuss verbraucht Munition.</p><p>Ein Treffer zerstört eine Kiste oder ein Fass. Fässer explodieren für 6 Schaden, entzünden andere Fässer und hinterlassen bis Ende der Folgerunde Feuer. Betreten kostet 2 LP.</p><p><em>Splitter (F) und Rauch (S)</em> gibt es je einmal pro Team. Der Wurf kostet 1 AP und reicht 6 Felder. Splitter machen 4 Schaden, Rauch blockiert Schüsse bis zur nächsten Runde. Auch Verbündete sind betroffen. Die stärkste Explosion pro Feld zählt.</p><p>A/D Kamera um 90° drehen · 1–4 Agent · N Nachladen · E Zug beenden · G Raster · C Zentrieren · R " + (run?.op?"Kampagne aufgeben":"Neustart") + "</p>"
         : "<p>Am Pier kannst du alle vier Agenten und ihre Waffen ausprobieren. Die Wachen reagieren auf Treffer und bleiben zum Üben stehen. Kisten und Fässer zeigen Halbdeckung, Container Volldeckung. Im Training triffst du immer und hast unbegrenzt Munition. Nachladen, Granaten und Feuerüberwachung gibt es im Gefecht.</p><p>Wähle einen Agenten mit <em>1–4</em> oder per Klick. Klicke auf den Boden zum Laufen oder auf einen Gegner zum Angreifen. Im Nahkampf läuft dein Agent automatisch heran.</p><p><em>Leertaste</em> greift das nächste Ziel an. Mit <em>W</em> wechselst du die Ausrüstung und mit Q setzt du dein Zusatzgerät ein. Ziehe die Karte zum Verschieben und zoome mit dem Mausrad oder ±.</p><p><em>A/D</em> Kamera um 90° drehen &nbsp; · &nbsp; <em>G</em> Raster &nbsp; · &nbsp; <em>C</em> Zentrieren &nbsp; · &nbsp; <em>R</em> Zurücksetzen</p>",
     ),
 );
@@ -198,6 +198,8 @@ $("hit").onclick = () => {
   if (busy()) return;
   if (mode) return command(aimTile);
   if (marked) return command(marked);
+  aimView = people[selected].w >= 2;
+  refreshActions();
   const u = people[selected],
     target = contacts()
       .filter((v) => !plan(u, v).error)
@@ -310,6 +312,7 @@ $("watch").innerHTML = skillLabel(
 for (const kind of ["frag", "smoke"])
   $(kind).onclick = () => selectGrenade(kind);
 function refreshActions() {
+  tacticalOverlayCache=null;
   $("level").classList.toggle("on", groundView);
   const u = people[selected],
     gun = u.w >= 2;
@@ -383,9 +386,9 @@ function refreshActions() {
   $("move").disabled = busy() || (!training && !u.ap);
   $("move").classList.toggle(
     "on",
-    !mode && !marked && !busy() && (training || u.ap > 0),
+    !mode && !marked && !aimView && !busy() && (training || u.ap > 0),
   );
-  $("move").setAttribute("aria-pressed", String(!mode && !marked));
+  $("move").setAttribute("aria-pressed", String(!mode && !marked && !aimView));
   $("skills").classList.toggle("free", training);
   for (const kind of ["frag", "smoke"]) {
     const b = $(kind);
@@ -408,33 +411,27 @@ function refreshActions() {
   $("weapon").title = training ? "Waffe wechseln (W)" : "Nachladen · 1 AP (N)";
   $("weapon").disabled =
     busy() || (!training && (!gun || !u.ap || u.ammo >= maxClip(u)));
-  $("hit").disabled = busy() || (!!mode && !aimTile) || (!training && !u.ap);
+  $("hit").disabled = busy() || !!mode || (!training && !u.ap);
   $("hit").querySelector("span").textContent = mode
-    ? mode === "suppress"
-      ? "FEUER"
-      : mode === "kit" || mode === "power"
-        ? "EINSATZ"
-        : "WERFEN"
+    ? "ZIEL KLICKEN"
     : training
       ? "ANGRIFF"
       : marked
         ? "ANGRIFF"
         : "ZIELEN";
   $("hit").title = mode
-    ? "Einsatz bestätigen (Leertaste)"
+    ? "Fähigkeit direkt auf dem Spielfeld auslösen"
     : marked
       ? "Angriff bestätigen (Leertaste)"
       : "Nächstes Ziel (Leertaste)";
   $("hitDetail").textContent = mode
-    ? aimTile
-      ? "Bestätigen"
-      : "Ziel wählen"
+    ? "Auf dem Feld"
     : marked
       ? "Bestätigen"
       : training
         ? "Freies Training"
         : "Ziel wählen";
-  $("hit").classList.toggle("ready", !!(aimTile || marked));
+  $("hit").classList.toggle("ready", !mode && !!marked);
   $("log").hidden = training;
   $("end").hidden = false;
   $("end").disabled = busy() || training;
@@ -472,6 +469,7 @@ function refreshActions() {
   objectiveHud();
 }
 function cards() {
+  faceIdleGuards();
   reach =
     training || busy() || !people[selected].ap
       ? []

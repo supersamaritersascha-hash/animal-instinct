@@ -263,8 +263,6 @@ function equipmentEffects(m) {
 function kitPreview(u, v) {
   const [label, range] = kitStats(u),
     description = extras[u.kit][3];
-  for (const a of people)
-    if (a.hp && exposed(a) && !kitPlan(u, a).error) tile("#41e7e766", ...pos(a), 0.88);
   if (!v) return label + " · " + description + " · " + range + " Felder";
   const q = kitPlan(u, v);
   if (q.error) return label + " · " + q.error;
@@ -280,7 +278,7 @@ function kitPreview(u, v) {
       : [x, y - 30];
   line(cyan, 2, ...start, a, b - 34 + (v.duck || 0) * 12);
   c.setLineDash([]);
-  return q.summary + (aimTile ? " · Bestätigen" : " · Ziel wählen");
+  return q.summary + " · Klick zum Einsatz";
 }
 
 function drawScout({ u, v, t }) {

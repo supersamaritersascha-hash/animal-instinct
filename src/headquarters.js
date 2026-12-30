@@ -55,7 +55,7 @@ function showConclusion(){
   paintBase(hqHead(op,won?"Mantis ist gefallen":"Operation gescheitert")+
     `<div class="hqBody"><div class="hqPanel">${hqLog(op)}</div>
     <div class="hqPanel hqNext"><h3>${won?"Auftrag erfüllt":"Team verloren"}</h3>
-    <p>${won?"Mr. Pibbles hat den letzten Betrag überwiesen. Die Leitung ist tot.":"Der Funk ist verstummt. Pibbles zieht die verbleibende Crew ab."}</p>
+    <p>${won?"Mr. Pibbles: Mantis ist gefallen. Ihr habt dem Syndikat seine erste Fürstin genommen. Der Big Boss wird davon erfahren. Wir haben noch Arbeit vor uns.":"Der Funk ist verstummt. Pibbles zieht die verbleibende Crew ab."}</p>
     <p>${op.reports.reduce((s,r)=>s+r.kills,0)} Gegner besiegt · ${op.reports.reduce((s,r)=>s+r.cases,0)} Kisten geborgen</p>
     ${memorial(op)}<button class="hqGo" id="newOperation">Neue Rekrutierung →</button></div></div>`);
   $("newOperation").onclick=()=>{run=null;openDraft(true)};
