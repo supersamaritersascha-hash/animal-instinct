@@ -2,16 +2,15 @@
 const classicMap = { size: 12, ...pier };
 
 const species = [
-  ["Rocco", "Nashorn", 13, 4, "Ansturm", "Ziel höchstens 3 Felder entfernt"],
-  ["Finn", "Hai", 10, 5, "Blutspur", "Ziel bereits verwundet"],
-  ["Bruno", "Nilpferd", 15, 4, "Trotz", "Selbst verwundet"],
-  ["Viktor", "Krokodil", 11, 4, "Hinterhalt", "Neben einer Deckung"],
-  ["Pip", "Ratte", 8, 6, "Ausguck", "Auf einer erhöhten Position"],
-  ["Jinx", "Wiesel", 9, 5, "Flanke", "Ziel ohne wirksame Deckung"],
-  ["Boris", "Keiler", 14, 4, "Auftakt", "Angriff mit mindestens 2 AP begonnen"],
-  ["Lupo", "Wolf", 11, 5, "Rudel", "Verbündeter im Umkreis von 3 Feldern"],
-].map(([name, animal, hp, pace, trait, trigger], kind) => ({
-  name,
+  ["Nashorn", 13, 4, "Ansturm", "Ziel höchstens 3 Felder entfernt"],
+  ["Hai", 10, 5, "Blutspur", "Ziel bereits verwundet"],
+  ["Nilpferd", 15, 4, "Trotz", "Selbst verwundet"],
+  ["Krokodil", 11, 4, "Hinterhalt", "Neben einer Deckung"],
+  ["Ratte", 8, 6, "Ausguck", "Auf einer erhöhten Position"],
+  ["Wiesel", 9, 5, "Flanke", "Ziel ohne wirksame Deckung"],
+  ["Keiler", 14, 4, "Auftakt", "Angriff mit mindestens 2 AP begonnen"],
+  ["Wolf", 11, 5, "Rudel", "Verbündeter im Umkreis von 3 Feldern"],
+].map(([animal, hp, pace, trait, trigger], kind) => ({
   animal,
   hp,
   pace,
@@ -196,11 +195,18 @@ function openDraft(initial = false, inspect = false) {
   if (inspect && run) {
     if (!run.lab) careerView();
     if(run.op){
+      const loot=people.slice(0,4).flatMap(u=>u.drops||[]).map(id=>salvageItems[id][0]);
+      const money=people.slice(0,4).reduce((s,u)=>s+(u.salvageCredits||0),0);
+      const parts=people.slice(0,4).reduce((s,u)=>s+(u.salvageParts||0),0);
+      $("recruits").nextElementSibling.textContent="Beute "+loot.length+"/2 · "+(loot.length?loot.join(" + ")+" · "+money+" Cr · "+parts+" Bauteile":"Kisten mit X öffnen")+" · Auftrag +"+currentJob().pay+" Cr und 1 Bauteil";
       $("redraft").hidden=true;
       dlg.querySelectorAll("article").forEach((el,i)=>{
         const a=team[i];
         el.querySelector(".stats").textContent="Stufe "+a.perks.length+" · "+a.xp+" EP · "+maxLife(a)+" LP";
-        el.querySelector(".trait").insertAdjacentHTML("afterend",'<div class="trait">'+(a.upgrades.map(id=>upgradeList(a)[id][0]).join(" · ")||"Standardausrüstung")+'</div>');
+        const u=people[i];
+        const state=!u.hp?(u.revived?"Gefallen":"K. o. · Mit J retten!"):u.revived?"Verletzt · setzt einmal aus":"Einsatzbereit";
+        el.querySelector(".stats").insertAdjacentHTML("afterend",'<div class="fieldState '+(!u.hp?"danger":u.revived?"injury":"")+'">'+state+(u.hp&&u.fieldXP?" · +"+u.fieldXP+" EP":"")+'</div>');
+        el.querySelector(".trait").insertAdjacentHTML("afterend",'<div class="trait">'+(a.upgrades.map(id=>upgradeList(a)[id][0]).concat(a.module===undefined?[]:[salvageItems[a.module][0]]).join(" · ")||"Standardausrüstung")+'</div>');
       });
     }
     $("redraft").insertAdjacentHTML(

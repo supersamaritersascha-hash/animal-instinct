@@ -2,15 +2,16 @@
 
 Isometrisches Taktikspiel im Browser. „Kampagne starten“ beginnt Operation Green Venom. Das Terminal Ost und der klassische Pier bleiben einzeln spielbar. Im freien Training können alle Waffen ohne Rundenlimit getestet werden.
 
-## Version 0.10.0 · Söldnerkampagne
+## Version 0.10.1 · Söldnerkampagne
 
 Wähle zu Beginn für jeden der vier Agenten einen Startperk und starte die voreingestellte **Söldnerkampagne**. Die drei klassischen Einsätze bleiben im Auswahlmenü. Die HTML-Datei läuft offline.
 
 - Sechs Einsätze bis Mantis. Startgebiet und Code legen die Route mit Säuberung, Bergung, Kopfgeld und Datendiebstahl fest. Die Wachen werden präziser und robuster. Ab Einsatz vier erhalten einige einen Schild.
-- **X** öffnet Kisten. Neben Nachschub im Gefecht bekommst du Credits, Bauteile und ein tauschbares Modul. Unter **Beute** lässt sich pro Agent ein Modul anlegen. Ein Wechsel legt das bisherige Modul ins Lager zurück. In der **Werkstatt** verbesserst du Körperpanzerung, Mobilität und Waffen dauerhaft.
+- Über **Basis ansehen** öffnest du die Raumansicht im Neonhafen. Klicke auf Funkzentrale, Rekrutierung, Einsatztisch, Lager oder Werkstatt. Escape bringt dich zurück zur Planung. Die Porträts im Einsatzteam öffnen den jeweiligen Agenten.
+- **X** öffnet Kisten. Neben Nachschub im Gefecht bekommst du Credits, Bauteile und ein tauschbares Modul. Unter **Beute** lässt sich pro Agent ein Modul anlegen. Ein Wechsel legt das bisherige Modul ins Lager zurück. In der **Werkstatt** verbesserst du Körperpanzerung, Mobilität und Waffen dauerhaft. Für Granatwerfer und Flammenwerfer gibt es zusätzlichen Flächenschaden. **W** zeigt im Kampf die bisher geborgene Beute und den Status aller vier Agenten.
 - Jeder Überlebende im Einsatzteam erhält 80 EP pro Sieg und 3 EP pro besiegtem Gegner. Wer eine Kiste öffnet, erhält 12 weitere EP, wer hackt oder rettet, 15. Bei 90, 185, 285 und 400 EP wählst du einen weiteren Perk aus drei Angeboten. Reservisten erhalten keine EP.
-- **J** stellt einen benachbarten Agenten wieder auf. Wer so zurückkehrt, setzt genau den nächsten Einsatz aus. Normale Wunden heilen zwischen Einsätzen. Wer erneut fällt oder bei Missionsende noch am Boden liegt, stirbt und verliert seine Ausrüstung. Beachte, dass ein Auftrag mit dem Erfüllen des Ziels sofort endet.
-- Vier Aktive, bis zu acht im Kader, 100 zufällige Rufnamen. Nach jedem Sieg stehen drei Kandidaten zur Wahl. Ein Vertrag kostet 85 Credits. Sind weniger als vier einsatzbereit, ist ein Vorschuss möglich. Spätere Einnahmen tilgen ihn automatisch.
+- Ein Klick auf ein rotes Gruppenporträt zeigt den Verwundeten auf dem Spielfeld. **J** stellt ihn für 1 AP auf einem angrenzenden Feld wieder auf. Wer so zurückkehrt, setzt genau den nächsten Einsatz aus. Normale Wunden heilen zwischen Einsätzen. Wer erneut fällt oder bei Missionsende noch am Boden liegt, stirbt und verliert seine Ausrüstung. Beachte, dass ein Auftrag mit dem Erfüllen des Ziels sofort endet.
+- Vier Aktive, bis zu acht im Kader, 100 zufällige Rufnamen. Nach jedem Sieg stehen drei Kandidaten zur Wahl, bei komplettem Ausfall des Kaders vier. Ein Vertrag kostet 85 Credits. Sind weniger als vier einsatzbereit, ist ein Vorschuss möglich. Spätere Einnahmen tilgen ihn automatisch.
 - Automatische Kontrollpunkte sichern den Missionsbeginn und jede Entscheidung im Hauptquartier. Über **Exportieren** kannst du eine JSON-Sicherung anlegen. Eine Niederlage oder der Sieg über Mantis beendet den Durchlauf und löscht den automatischen Spielstand.
 
 ## Version 0.9.0 · Modulare Einsatzgebiete und Spezieskräfte
@@ -167,7 +168,7 @@ Der optionale Browsertest läuft nach dem Build mit Python, Playwright und Chrom
 
 Auf dem kleinen Pier öffnet W die Auswahl für alle vier Agenten. Im Training kannst du jederzeit wechseln. Im Gefecht beginnt nach der ersten Aktion beim Übernehmen ein neuer Kampf. Die Auswahl bleibt bei einem Neustart innerhalb der Sitzung erhalten. Q aktiviert das Zusatzgerät für 1 AP. Ziel anklicken und bestätigen. Der Schild wählt den Träger automatisch. Die Teamgranaten bleiben separat verfügbar.
 
-Zum Testen mit Rocco das Wiesel per Enterhaken heranziehen und danach mit dem Schläger zurückstoßen. Weitere Browsertests für alle 18 Animationen laufen mit `python tests/gear.py`.
+Zum Testen mit dem ersten Agenten das Wiesel per Enterhaken heranziehen und danach mit dem Schläger zurückstoßen. Weitere Browsertests für alle 18 Animationen laufen mit `python tests/gear.py`.
 
 ## Versionen
 

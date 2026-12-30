@@ -1,4 +1,6 @@
-const bossPhase = (b) => (b.hp > 30 ? "Jagd" : b.hp > 15 ? "Duell" : "Raserei");
+const hunting = b => 3*b.hp > 2*(b.maxHp||45);
+const enraged = b => 3*b.hp <= (b.maxHp||45);
+const bossPhase = b => hunting(b) ? "Jagd" : enraged(b) ? "Raserei" : "Duell";
 function prey(b) {
   const score = (v) =>
     v.hp +
@@ -12,7 +14,7 @@ function jumpTile(b, target, retreat = false) {
     for (let y = max(0, b.y - 8); y <= min(size - 1, b.y + 8); y++) {
       const f = { x, y };
       if (roomAt(f) || dist(f, b) > 8 || blocked(x, y) || burning(f)) continue;
-      const ideal = retreat ? 5 : b.hp > 30 ? 4 : 1;
+      const ideal = retreat ? 5 : hunting(b) ? 4 : 1;
       options.push({
         ...f,
         value:
@@ -27,7 +29,7 @@ function prepareLeap() {
   if (run?.stage !== 2) return;
   const b = people[8];
   b.warning =
-    b.hp && !b.stunned && (b.hp <= 30 || turn % 2 === 1)
+    b.hp && !b.stunned && (!hunting(b) || turn % 2 === 1)
       ? jumpTile(b, prey(b))
       : null;
 }
@@ -68,7 +70,7 @@ function bossTurn(b) {
   const visible = living(true)
     .filter((a) => dist(a, b) <= 11 && !lineBlocked(b, a))
     .sort((a, c) => a.hp - c.hp);
-  if (near.length && (b.hp <= 30 || !visible.length || b.pattern % 2)) {
+  if (near.length && (!hunting(b) || !visible.length || b.pattern % 2)) {
     b.ap--;
     b.pattern++;
     return bossMove(b, "Klingensturm", near);
@@ -157,9 +159,9 @@ function bossAnimation(m, dt) {
           col: "#bfff61",
         });
       const hit =
-        !gun || Math.random() * 100 < 88 + (v.designated?15:0)+commandBonus(b) - (b.pinned?30:0) - cover(b, v) - perk(v, "avoid");
+        !gun || Math.random() * 100 < min(98,88 + perk(b,"aim") + (v.designated?15:0)+commandBonus(b) - (b.pinned?30:0) - cover(b, v) - perk(v, "avoid"));
       const loss = hit
-        ? wound(v, (to ? 3 : blade ? 4 : cross ? 3 : 4) + (b.hp <= 15 ? 1 : 0))
+        ? wound(v, (to ? 3 : blade ? 4 : cross ? 3 : 4) + (enraged(b) ? 1 : 0))
         : 0;
       hits.push(names[v.i] + (hit ? " −" + loss : " verfehlt"));
     });

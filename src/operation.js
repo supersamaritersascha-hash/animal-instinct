@@ -17,6 +17,11 @@ function rollName(taken){
   taken.add(name);
   return name;
 }
+// The initial pier is already visible behind recruitment before a team is deployed.
+{
+  const used=new Set();
+  for(let i=0;i<4;i++)names[i]=rollName(used);
+}
 const xpRanks=[0,90,185,285,400];
 const levelOf=a=>xpRanks.filter(n=>n<=a.xp).length;
 const maxLife=a=>a.hp+(bonuses(a).hp||0);
@@ -86,13 +91,19 @@ function equipLoot(op,a,id){
 const hireCost=85;
 function candidates(op){
   const taken=new Set([...op.roster,...op.graves].map(a=>a.name));
-  return recruit().slice(0,3).map(a=>{
+  // Even the last survivor may be on medical leave.
+  const count=op.roster.some(a=>!a.rest)?3:4;
+  return recruit().slice(0,count).map(a=>{
     const ids=offerPerks(a);
     return {...a,name:rollName(taken),ids};
   });
 }
 function upgradeList(a){
   const gun=a.w>1,kit=a.kit;
+  // Area weapons bypass the accuracy roll. Boost their damage against enemies only.
+  const primary=a.w===7?["Splitterhülle","+1 Flächenschaden","blast",1]:
+    a.w===9?["Druckdüse","+1 Flächenschaden","blast",1]:
+    gun?["Zieloptik","+10 % Präzision","aim",10]:["Schlagkern","+1 Nahkampfschaden","dmg",1];
   const side=[
     ["Widerhaken","+2 Zugschaden","barb",2],["Starkladung","+1 Pistolenschaden","impact",1],
     ["Keramikklinge","+1 Messerschaden","impact",1],["Traumaset","+3 Heilung","med",3],
@@ -102,7 +113,7 @@ function upgradeList(a){
   return [
     ["Panzerweste","+3 maximale LP","hp",3,35,1],
     ["Servostiefel","+1 Feld pro AP","pace",1,50,2],
-    [...(gun?["Zieloptik","+10 % Präzision","aim",10]:["Schlagkern","+1 Nahkampfschaden","dmg",1]),40,1],
+    [...primary,40,1],
     [...side,35,1],
     [...(gun?["Erweitertes Magazin","+1 Magazinplatz","mag",1]:["Reflexgriff","+1 Konter pro Runde","riposte",1]),55,2],
     ["Schutzmodul","+2 Schild pro Runde","guard",2,65,2]
@@ -156,7 +167,7 @@ function applyThreat(){
     v.maxHp+=bonus;v.hp=v.maxHp;
     v.mods={aim:i*2,crit:i};
     if(v.officer)names[v.i]="Offizier · "+names[v.i];
-    if(i>=3&&!v.boss&&j%2===0)v.barrier=1;
+    if(i>=3&&!v.boss&&j%2===0)v.barrier=v.armorPlate=1;
   });
   caches.forEach((f,j)=>{
     // Each crate has fixed contents for a given layout, even after reloading.
@@ -177,12 +188,13 @@ function operationWon(){
 }
 function operationGoal(){
   const job=currentJob();
+  const officers=living(false).filter(v=>v.officer).length;
   const detail={
-    clear:living(false).length+" Wachen",
-    hunt:living(false).filter(v=>v.officer).length+" Offiziere",
+    clear:living(false).length+(living(false).length===1?" Wache":" Wachen"),
+    hunt:officers+(officers===1?" Offizier":" Offiziere"),
     cargo:(2-caches.length)+"/2 Kisten · X",
     data:hacked?"Fluchtzone erreichen":"RELAY · EG [H] · Hack [X]",
-    boss:exposed(people[8])?"Mantis · "+people[8].hp+"/"+people[8].maxHp+" LP":"Mantis aufspüren"
+    boss:exposed(people[8])?"Mantis · "+people[8].hp+"/"+people[8].maxHp+" LP · "+bossPhase(people[8]):"Mantis aufspüren"
   };
   return "0"+(job.index+1)+" / 06 · "+detail[job.type];
 }
@@ -203,7 +215,7 @@ function operationBrief(){
     boss:"Vier bewaffnete Käfer stehen ihr bei. Alle sind alarmiert. Achtet auf ihre Sprünge."
   };
   return [job.index?hook[job.area]:"Nennt mich Mr. Pibbles. "+hook[job.area],brief[job.type],
-    job.index===0?"Ein Verwundeter braucht eure Hilfe. Mit J stellt ihr ihn neben euch wieder auf. Wer am Ende noch liegt, kommt nicht zurück.":job.index===5?"Und falls sie euch erzählt, für wen ich arbeite … hört erst mal zu.":"Mein Angebot steht. "+job.pay+" Credits für den Auftrag, dazu der Inhalt der Kisten."];
+    job.index===0?"Geht jemand zu Boden, stellt euch daneben und helft mit J. Gerettete setzen einmal aus. Wer am Ende noch liegt, kommt nicht zurück.":job.index===5?"Und falls sie euch erzählt, für wen ich arbeite … hört erst mal zu.":"Mein Angebot steht. "+job.pay+" Credits für den Auftrag, dazu der Inhalt der Kisten."];
 }
 // Commit the result once. Only a completed deployment advances recovery timers.
 function settleOperation(win){
@@ -267,7 +279,7 @@ function restoreOperation(data){
   const op=data.op;
   check(data.format===4&&num(op.seed,1,999999)&&routeAreas.includes(op.first)&&num(op.index,0,5));
   check(typeof op.hq==="boolean"&&(!op.hq||op.index>0)&&num(op.credits,-1600,5000)&&num(op.parts,0,50));
-  check(list(op.roster,8)&&op.roster.length&&list(op.market,3)&&list(op.active,4)&&unique(op.active));
+  check(list(op.roster,8)&&op.roster.length&&list(op.market,4)&&list(op.active,4)&&unique(op.active));
   check(list(op.graves,20)&&list(op.reports,5)&&op.reports.length===op.index);
   const validModule=id=>num(id,0,salvageItems.length-1);
   const stash=op.stash??salvageItems.map(()=>0);
@@ -305,7 +317,13 @@ function restoreOperation(data){
     const a=base(raw);
     return {...a,ids:offers(a,raw.ids)};
   });
-  check(op.hq?roster.filter(a=>!a.rest).length+market.length>=4:!market.length);
+  // Early v0.10.0 checkpoints could be one contract short when all survivors rested.
+  const available=roster.filter(a=>!a.rest).length;
+  if(op.hq&&roster.some(a=>a.rest)&&available+market.length===3&&roster.length+market.length<8){
+    const extra=recruit()[0];
+    market.push({...extra,name:rollName(new Set(known)),ids:offerPerks(extra)});
+  }
+  check(op.hq?available+market.length>=4:!market.length);
   const graves=op.graves.map(({name,kind,at,xp})=>{
     check(num(kind,0,7)&&num(at,1,op.index)&&num(xp,0,3000));
     return {name,kind,at,xp};

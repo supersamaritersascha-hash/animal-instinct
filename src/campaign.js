@@ -471,7 +471,7 @@ function interact() {
     p: [],
     report:
       hacked && f === consoleTile
-        ? "Daten kopiert · Fluchtzone erreichen"
+        ? ("Daten kopiert · Fluchtzone erreichen"+(run.op?" · +15 EP":""))
         : run.op ? salvageItems[f.gearDrop][0]+" · +"+f.credits+" Cr · +"+f.parts+" Teile · +12 EP · Munition & Granate"
         : "Vorräte · Magazin voll, +1 Splitter, +1 Geräteladung falls begrenzt",
   };
@@ -481,6 +481,7 @@ function interact() {
 function objectiveHud() {
   const box = $("mission");
   box.hidden = !run;
+  $("goal").title="Ziel zeigen";
   if (!run) return;
   const s = run.stage,
     u = people[selected],
@@ -511,6 +512,7 @@ function objectiveHud() {
     $("location").firstChild.nodeValue="0"+(job.index+1)+" / "+areaNames[job.area].toUpperCase();
     $("location").querySelector("small").textContent=contractTitles[job.type]+" · Gefahr "+(job.index+1)+"/6";
     $("goal").textContent=operationGoal();
+    $("goal").title=contractGoals[job.type]+" · "+(2-caches.length)+"/2 Kisten · W für Beute und Team";
   }
   $("interact").hidden = !f;
   $("interact").disabled = busy() || !u.ap;

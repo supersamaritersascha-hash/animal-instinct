@@ -300,7 +300,7 @@ test("Schläger stößt Ziel vom Dach, Sturz kostet 3 LP", () => {
 test("Fass im Nahkampf warnt auch vor Schaden nach einem Anlauf", () => {
   const run = match();
   run("const barrel=propAt(3,3),q=plan(people[0],barrel)");
-  assert.match(run("describe(q)"), /ACHTUNG! Rocco −6/);
+  assert.ok(run("describe(q).includes('ACHTUNG! '+names[0]+' −6')"));
   run("perform(q);finish()");
   assert.equal(run("people[0].hp"), 7);
 });
@@ -1230,4 +1230,48 @@ test("Operation · zweites K. o. und Niederlage lassen keinen Wiedereinstieg zu"
   assert.ok(g("people[0].revived=true;wound(people[0],100);debrief();op.graves[0].name===leader.name&&!op.roster.includes(leader)"));
   const lost=mercenaryMatch();
   assert.ok(lost('living(true).forEach(u=>wound(u,100));settleOperation(false);op.result==="lost"&&op.graves.length===4&&!op.hq'));
+});
+test("Operation · auch der letzte Überlebende darf pausieren, vier Ersatzverträge sind möglich",()=>{
+  const g=mercenaryMatch();
+  g(`
+    people[0].revived=true;
+    people.slice(1,4).forEach(v=>wound(v,100));
+    debrief();
+    run=restoreOperation(JSON.parse(operationJSON()));
+    const base=run.op;
+    promote(base.roster[0],base.roster[0].offer[0]);
+  `);
+  assert.ok(g("base.graves.length===3&&base.active.length===0&&base.market.length===4"));
+  assert.ok(g("base.market.slice().every(c=>hire(base,c,c.ids[0]))&&base.active.length===4"));
+  assert.ok(g("leaveBase();base.credits===-210&&!base.hq&&base.roster[0].rest===1"));
+});
+test("Operation · wirksame Waffenumbauten für alle zehn Primärwaffen",()=>{
+  const g=mercenaryMatch();
+  assert.ok(g(`debrief();op.credits=1000;op.parts=20;
+    Array.from({length:10},(_,w)=>{
+      leader.w=w;leader.upgrades=[];
+      if(!installUpgrade(op,leader,2))return false;
+      const mods=bonuses(leader);
+      if(w===7||w===9){
+        const area={damage:new Map([[people[0],5],[people[4],5]])};
+        tuneBlast(area,mods.blast,false);
+        return area.damage.get(people[4])===6&&area.damage.get(people[0])===5;
+      }
+      return w<2?mods.dmg===1:mods.aim===10;
+    }).every(Boolean)`));
+});
+test("Operation · Panzerung bleibt bis zum ersten Treffer, Mantis wechselt bei Dritteln",()=>{
+  const g=mercenaryMatch();
+  g(`op.index=3;setJob();applyThreat();const guard=people[4];guard.kind=4;startTurn()`);
+  assert.ok(g("guard.barrier===1&&wound(guard,2)===1"));
+  assert.ok(g("startTurn();guard.barrier===0"));
+  assert.ok(g('[45,55].every(maxHp=>["Jagd","Duell","Raserei"].every((p,i)=>bossPhase({maxHp,hp:Math.floor(maxHp*(3-i)/3)})===p))'));
+});
+test("Operation · unterbesetztes HQ aus 0.10.0 erhält genau ein ergänzendes Angebot",()=>{
+  const g=mercenaryMatch();
+  g(`people[0].revived=true;people.slice(1,4).forEach(v=>wound(v,100));debrief();
+    const old=JSON.parse(operationJSON());old.op.market.pop();
+    run=restoreOperation(old);`);
+  assert.ok(g("run.op.market.length===4&&old.op.market.every((a,i)=>a.name===run.op.market[i].name)"));
+  assert.ok(g("restoreOperation(JSON.parse(operationJSON())).op.market.length===4"));
 });

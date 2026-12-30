@@ -103,3 +103,37 @@ dialog:has(#hq){
   .hqShop{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hqReturn em{font-size:18px}
 }
+/* Tactical roster and optional full view of the harbour. */
+#squad .agent.sos{border-color:#ff645b;background:#480e1c;opacity:1;color:#ffe5dd}
+#squad .agent.sos small,#squad .agent.kia small,.fieldState.danger{color:#ff9794}
+#squad .agent.kia{filter:grayscale(.8);opacity:.65}
+.fieldState{font:15px hud;color:#6affce;padding:0 10px 6px}
+.fieldState.injury{color:#ffc361}
+#hq [data-member]{padding:0;background:transparent;border:0;width:54px;color:#c3e3ed;font-size:14px}
+#hq [data-member] canvas{margin:0 auto 3px}
+#hq [data-member]:hover canvas{border-color:var(--acid)}
+#hq [data-member] span{display:block;overflow:hidden;text-overflow:ellipsis}
+#hq #hqView{width:auto;margin:0 0 0 auto;color:#a8fffa;border-color:#538892;background:#031528db}
+#hq #hqView:hover{background:#124652}
+#hq:has(.hqStations){position:relative;gap:0}
+#hq .hqStations button{position:absolute;width:clamp(135px,12vw,185px);transform:translate(-50%,-50%);background:linear-gradient(120deg,#061528f5,#123248ee);border:1px solid #68eadf;border-radius:4px;box-shadow:0 8px 26px #000b;font:clamp(18px,1.55vw,24px)/1.1 slash;text-transform:uppercase;padding:10px 6px}
+#hq .hqStations small{display:block;color:var(--cyan);font-size:13px;margin:0 0 3px;letter-spacing:1px}
+#hq .hqStations button:after{content:"";position:absolute;top:calc(100% + 13px);left:50%;width:9px;height:9px;transform:translateX(-50%) rotate(45deg);background:var(--cyan);box-shadow:0 0 0 4px #062d3eaa,0 0 16px cyan}
+#hq .hqStations button:hover,#hq .hqStations button:focus-visible{border-color:var(--acid);color:var(--acid);background:#051423}
+#hq .hqStations button:hover:after{background:var(--acid);box-shadow:0 0 16px #fc4}
+[data-station=report]{top:28%;left:18%}
+[data-station=market]{top:55%;left:31%}
+[data-station=team]{top:39%;left:50%}
+[data-station=loot]{top:59%;left:66%}
+[data-station=shop]{top:31%;left:87%}
+.hqDispatch{align-self:center;text-align:center;padding:12px 24px;border-top:2px solid var(--acid);box-shadow:0 8px 20px #0007;background:#051020ed;max-width:640px;border-radius:5px}
+#hq .hqDispatch small{color:var(--acid)}
+.hqDispatch b{display:block;text-transform:uppercase;font:27px slash;margin:2px 0}
+.hqDispatch span{font:14px/1.35 Arial;color:#c9e2f2}
+@media(max-width:890px){.hqHead{flex-wrap:wrap}.hqStock{flex-grow:1;justify-content:space-around}}
+@media(max-width:720px),(max-height:560px){
+  #hq .hqStations{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:15vh auto 20px}
+  #hq .hqStations button{position:static;transform:none;width:145px}
+  #hq .hqStations button:after{display:none}
+}
+@media(max-width:430px){#hq #hqView{font-size:14px;margin:0}#hq h2{font-size:28px}}

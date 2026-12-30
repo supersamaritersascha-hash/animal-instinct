@@ -16,7 +16,7 @@ function paintBase(html){
 function hqHead(op,title){
   return `<div class="hqHead">
     <div><small>GREEN VENOM &nbsp; / &nbsp; SEKTOR 09</small><h2>${title}</h2></div>
-    <div class="hqStock"><div><small>${op.credits<0?"Vorschuss":"Credits"}</small><b>${op.credits} <em>Cr</em></b></div>
+    ${op.hq?'<button id="hqView">Basis ansehen</button>':""}<div class="hqStock"><div><small>${op.credits<0?"Vorschuss":"Credits"}</small><b>${op.credits} <em>Cr</em></b></div>
     <div><small>Bauteile</small><b>${op.parts} <em>⚙</em></b></div>
     <div><small>Kader</small><b>${op.roster.length} / 8</b></div></div></div>`;
 }
@@ -27,13 +27,13 @@ function hqOffers(a,ids,hireMode=false){
     </button>`).join("")}</div>`;
 }
 function agentDetails(a){
-  const next=xpRanks[levelOf(a)];
+  const next=xpRanks[a.perks.length];
   const mods=bonuses(a);
   return `<div class="hqID">${hqPortrait(a)}<div>
     <small>${a.animal} · ${a.missions} ${a.missions===1?"Einsatz":"Einsätze"}</small>
     <h3>${a.name} <i>ST. ${a.perks.length}</i></h3>
-    <div>${maxLife(a)} LP &nbsp; · &nbsp; ${a.pace+(mods.pace||0)} Felder/AP &nbsp; · &nbsp; ${a.xp}${next&&!a.offer?" / "+next:""} EP</div>
-    <div class="hqBar"><div style="width:${next?Math.floor(a.xp/next*100):100}%"></div></div>
+    <div>${maxLife(a)} LP &nbsp; · &nbsp; ${a.pace+(mods.pace||0)} Felder/AP &nbsp; · &nbsp; ${a.xp}${next?" / "+next:""} EP</div>
+    <div class="hqBar"><div style="width:${next?Math.min(100,Math.floor(a.xp/next*100)):100}%"></div></div>
     </div></div>
     <div class="hqGear">${weapons[a.w]} &nbsp; / &nbsp; ${extras[a.kit][0]}${a.module===undefined?"":" &nbsp; / &nbsp; "+salvageItems[a.module][0]}</div>`;
 }
@@ -101,7 +101,7 @@ function openHQ(){
     const choice=pending?`<div class="hqRank">↑ Stufe ${a.perks.length+1} · Einen Perk wählen</div>${hqOffers(a,a.offer)}`:
       `<div class="hqChips">${a.perks.map(id=>`<span title="${skill(id)[1]}">${perkName(id)}</span>`).join("")}
        ${a.upgrades.map(id=>`<span class="mod">⚙ ${upgradeList(a)[id][0]}</span>`).join("")}</div>
-       <p>${gain?"+"+gain+" EP im letzten Einsatz. ":""}${a.perks.length===5?"Höchste Stufe erreicht.":"Nächste Stufe bei "+xpRanks[a.perks.length]+" EP."}</p>`;
+       <p>${gain?"+"+gain+" EP im letzten Einsatz. ":""}${a.perks.length===5?"Höchste Stufe erreicht.":"Noch "+(xpRanks[a.perks.length]-a.xp)+" EP bis Stufe "+(a.perks.length+1)+"."}</p>`;
     return `<div class="hqList">${list}</div><div class="hqInfo">${details}${choice}${assignment}</div>`;
   }
   function marketView(){
@@ -115,6 +115,27 @@ function openHQ(){
       <small>Startperk wählen</small>${hqOffers(a,a.ids,true)}
       <p>${op.roster.length>=8?"Der Kader ist voll.":credit&&canHire(op)?"Notvertrag auf Vorschuss. Die nächsten Einnahmen gleichen das Minus aus.":credit?"Zu wenig Credits für eine weitere Reserve.":"Der Vertrag gilt bis zum Ende der Operation."}</p>
       <button id="hqSign" class="hqGo" ${!canHire(op)||pick===null?"disabled":""}>${a.name} verpflichten · ${hireCost} Cr</button></div>`;
+  }
+  function showRoom(){
+    const job=currentJob(op);
+    const stations=[
+      ["report","Funkzentrale","Berichte · "+op.reports.length],
+      ["market","Rekrutierung",op.market.length+" verfügbar"],
+      ["team","Einsatztisch","Kader · "+op.active.length+"/4"],
+      ["loot","Lager","Beute · "+op.stash.reduce((n,v)=>n+v,0)],
+      ["shop","Werkstatt",op.parts+" Bauteile"]
+    ];
+    paintBase(hqHead(op,"Hauptquartier")+
+      `<div class="hqStations">${stations.map(([id,label,line])=>
+        `<button data-station="${id}"><small>${line}</small>${label}</button>`).join("")}</div>
+       <div class="hqDispatch"><small>Auftrag 0${op.index+1} / 06 &nbsp; · &nbsp; ${areaNames[job.area]}</small>
+       <b>${contractTitles[job.type]}</b><span>${contractGoals[job.type]}</span></div>`);
+    $("hqView").textContent="Zurück zur Planung";
+    $("hqView").onclick=paint;
+    for(const b of dlg.querySelectorAll("[data-station]")){
+      b.onclick=()=>{tab=b.dataset.station;if(tab==="team")focus=pendingAgent(op)||focus;message="";paint()};
+    }
+    dlg.oncancel=e=>{e.preventDefault();paint()};
   }
   function paint(){
     const next=currentJob(op),last=op.reports.at(-1),waiting=op.roster.filter(a=>a.offer).length;
@@ -138,12 +159,12 @@ function openHQ(){
         <div class="hqPanel hqNext">
           ${tab==="report"?memorial(op):`<small>Nächster Auftrag &nbsp; / &nbsp; 0${op.index+1} von 06</small>
             <h3>${areaNames[next.area]}</h3>
-            <b class="hqJob">${job} · ${next.pay} Cr</b>
+            <b class="hqJob">${job} · ${next.pay} Cr · 1 Bauteil</b>
             <p>${contractGoals[next.type]}</p>
             <div class="hqThreat" aria-label="Gefahr ${next.index+1} von 6">Gefahr ${Array.from({length:6},(_,i)=>`<i class="${i<=next.index?"lit":""}"></i>`).join("")}</div>
-            <p>Wachen +${Math.ceil(next.index*.8)} LP · +${next.index*2} % Präzision${next.index>=3?" · Panzerung":""}</p>`}
+            <p>Wachen +${Math.ceil(next.index*.8)} LP · +${next.index*2} % Präzision${next.index>=3?" · teils gepanzert":""}${next.type==="boss"?" · Mantis 55 LP":""}</p>`}
           <div class="hqTeam"><small>Einsatzteam &nbsp; ${op.active.length}/4</small>
-            <div>${op.active.map(n=>hqPortrait(op.roster.find(a=>a.name===n))).join("")}
+            <div>${op.active.map(n=>`<button data-member="${n}" title="${n} im Kader zeigen">${hqPortrait(op.roster.find(a=>a.name===n))}<span>${n}</span></button>`).join("")}
             ${'<button class="hqVacancy" title="Ersatz wählen">+</button>'.repeat(4-op.active.length)}</div></div>
           <button class="hqGo" id="hqLaunch" ${disabled?"disabled":""}>${hint}</button>
           <div class="hqTools"><button id="hqSave">Exportieren</button><button id="hqMenu">Zum Menü</button></div>
@@ -180,11 +201,23 @@ function openHQ(){
       focus=agent;candidate=op.market[0];pick=null;tab="team";commit(agent.name+" verpflichtet");
     });
     bind("#hqAssign",()=>{selectMember(op,focus);commit("")});
+    bind("[data-member]",b=>{
+      focus=op.roster.find(a=>a.name===b.dataset.member);
+      if(!["shop","loot"].includes(tab))tab="team";
+      message="";paint();
+    });
     bind(".hqVacancy",()=>{
       const spare=op.roster.find(a=>!a.rest&&!op.active.includes(a.name));
       if(spare){focus=spare;tab="team"}else tab="market";
       paint();
     });
+    $("hqView").onclick=showRoom;
+    const activeRow=dlg.querySelector(".hqList [aria-pressed=true]");
+    if(activeRow){
+      const list=activeRow.parentElement;
+      const offset=activeRow.getBoundingClientRect().top-list.getBoundingClientRect().top;
+      if(offset+activeRow.offsetHeight>list.clientHeight)list.scrollTop=offset-list.clientHeight+activeRow.offsetHeight;
+    }
     $("hqLaunch").onclick=leaveBase;
     $("hqSave").onclick=saveFile;
     $("hqMenu").onclick=()=>{checkpoint();run=null;openDraft(true)};

@@ -216,7 +216,8 @@ function startTurn() {
     v.designated = false;
     v.pinned = 0;
     v.tagged = false;
-    v.barrier = 0;
+    // A guard’s single-use plate remains until hit, including on reserve units.
+    v.barrier = min(v.barrier || 0, v.armorPlate || 0);
     v.stunned = false;
   }
   clouds = [];
